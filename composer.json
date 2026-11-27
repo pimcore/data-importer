@@ -35,7 +35,7 @@
     "codeception/codeception": "^5.3.5",
     "codeception/module-asserts": "^3.0",
     "codeception/module-symfony": "^3.8",
-    "mcp/sdk": "^0.7"
+    "mcp/sdk": "^0.10"
   },
   "autoload": {
     "psr-4": {
