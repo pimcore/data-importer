@@ -20,6 +20,9 @@ use Mcp\Capability\Attribute\McpTool;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;
 use Pimcore\Bundle\DataHubBundle\Configuration;
+use Pimcore\Bundle\DataHubBundle\Proposal\ConfigDocument;
+use Pimcore\Bundle\DataHubBundle\Proposal\StoredConfigurationsInterface;
+use Pimcore\Bundle\DataHubBundle\Service\Studio\ConfigurationServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigPolicy;
 use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\ImportConfigProposalBuilder;
 use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\ImportConfigVocabulary;
@@ -109,8 +112,11 @@ class ProposeImportConfigToolTest extends Unit
         $builder = new ImportConfigProposalBuilder(
             new ImportConfigVocabulary([]),
             ImportConfigCheckFixture::check(),
+            $this->policy(),
         );
         static::assertSame($builder->build('dealer-feed', $this->complete(), null), $recorded[1]['subjectState']);
+        // the approval refuses this create once the name has been saved meanwhile
+        static::assertTrue($recorded[1]['subjectState'][ConfigDocument::CREATE_MARKER]);
         static::assertSame('dealer-feed', $this->payload($result)['name']);
     }
 
@@ -136,6 +142,30 @@ class ProposeImportConfigToolTest extends Unit
         static::assertFalse($result->isError);
         static::assertFalse($recorded['isNew']);
         static::assertSame('xml', $recorded['subjectState']['interpreterConfig']['type']);
+        static::assertArrayNotHasKey(ConfigDocument::CREATE_MARKER, $recorded['subjectState']);
+    }
+
+    /** names are unique across adapters: another adapter's document must never reach a review */
+    public function testANameTakenByAnotherAdaptersConfigurationIsRefused(): void
+    {
+        $foreign = $this->createStub(Configuration::class);
+        $foreign->method('getName')->willReturn('vendor-api');
+        $foreign->method('getType')->willReturn('graphql');
+        $foreign->method('getConfiguration')->willReturn([
+            'general' => ['name' => 'vendor-api', 'type' => 'graphql'],
+            'security' => ['method' => 'datahub_apikey', 'apikey' => ['stored-key']],
+        ]);
+
+        $sessions = $this->createMock(AgentSessionServiceInterface::class);
+        $sessions->expects($this->never())->method('setProposalData');
+
+        $result = $this->tool($sessions, static fn (): Configuration => $foreign)->execute('vendor-api', '{}');
+
+        static::assertTrue($result->isError);
+        static::assertSame(
+            'The name "vendor-api" is taken by another Data Hub configuration: choose another name.',
+            $this->payload($result)['error']
+        );
     }
 
     public function testAFailedReadIsAnErrorNotANewConfiguration(): void
@@ -270,6 +300,7 @@ class ProposeImportConfigToolTest extends Unit
             new ImportConfigProposalBuilder(
                 new ImportConfigVocabulary([]),
                 ImportConfigCheckFixture::check(),
+                $this->policy(),
             ),
             $find,
         );
@@ -298,5 +329,14 @@ class ProposeImportConfigToolTest extends Unit
                 'publishingStrategy' => ['type' => 'noChangeUnpublishNew'],
             ],
         ];
+    }
+
+    private function policy(): ImportConfigPolicy
+    {
+        return new ImportConfigPolicy(
+            $this->createStub(ConfigurationServiceInterface::class),
+            ImportConfigCheckFixture::check(),
+            $this->createStub(StoredConfigurationsInterface::class),
+        );
     }
 }

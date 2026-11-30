@@ -32,6 +32,9 @@ final readonly class LoaderSettingsCheck
     /** its file can only be uploaded in the editor once the configuration exists */
     private const array SETTINGS_FILLED_AFTER_CREATE = ['upload'];
 
+    /** stands in for a credential no proposal carries, so the loader judges the other settings */
+    private const string WITHHELD_CREDENTIAL = 'withheld';
+
     /** a loader's own message names one setting; the agent needs the whole shape to fix it */
     private const array SETTINGS_SHAPES = [
         'http' => 'The "http" loader needs settings.schema ("https://" or "http://") and settings.url '
@@ -71,6 +74,12 @@ final readonly class LoaderSettingsCheck
         }
 
         $settings = $loaderConfig['settings'] ?? [];
+        // a person enters the credentials in the editor; their absence is not the proposal's to refuse
+        if (is_array($settings)) {
+            foreach (ImportConfigPolicy::LOADER_CREDENTIALS as $credential) {
+                $settings[$credential] ??= self::WITHHELD_CREDENTIAL;
+            }
+        }
         $problem = SettingsRead::problem(
             'loaderConfig',
             sprintf('the "%s" loader', $type),

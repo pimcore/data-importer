@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace Pimcore\Bundle\DataImporterBundle\ChangeControl;
 
 use function array_filter;
+use const ARRAY_FILTER_USE_BOTH;
 use const ARRAY_FILTER_USE_KEY;
 use function array_is_list;
 use function array_key_exists;
@@ -24,6 +25,7 @@ use Pimcore\Bundle\ChangeControlBundle\Hydrator\DetailHydratorInterface;
 use Pimcore\Bundle\ChangeControlBundle\Hydrator\SlotDetail;
 use Pimcore\Bundle\ChangeControlBundle\Merge\LeafPath;
 use Pimcore\Bundle\ChangeControlBundle\Subject\SubjectRef;
+use Pimcore\Bundle\DataHubBundle\Proposal\ConfigDocument;
 use Pimcore\Model\UserInterface;
 
 /**
@@ -51,6 +53,10 @@ final readonly class ImportConfigDetailHydrator implements DetailHydratorInterfa
     /** additive shape: a list of mapping rows, rendered by the importer's own surface */
     private const string SHAPE_MAPPING_LIST = 'import-mapping-list';
 
+    public function __construct(private ImportConfigPolicy $policy)
+    {
+    }
+
     public function hydrate(SubjectRef $subject, array $tree, array $provisional = []): array
     {
         $slots = [];
@@ -77,7 +83,7 @@ final readonly class ImportConfigDetailHydrator implements DetailHydratorInterfa
 
         // a section this does not name still has to reach the reviewer
         foreach ($tree as $key => $value) {
-            if ($this->isKnown((string) $key)) {
+            if ((string) $key === ConfigDocument::CREATE_MARKER || $this->isKnown((string) $key)) {
                 continue;
             }
             $slots[(string) $key] = new SlotDetail(SlotDetail::SHAPE_RECORD, $this->flatten([(string) $key], $value));
@@ -88,6 +94,21 @@ final readonly class ImportConfigDetailHydrator implements DetailHydratorInterfa
 
     public function dehydrate(SubjectRef $subject, array $patch, array $proposed, ?UserInterface $user = null): array
     {
+        // a withheld credential is never stored through a review, and the create marker only as the
+        // proposal sets it, so a review can never clear it
+        $patch = array_filter(
+            $patch,
+            function (mixed $value, int|string $address): bool {
+                $segments = LeafPath::split((string) $address);
+                if ($segments[0] === ConfigDocument::CREATE_MARKER) {
+                    return $segments === [ConfigDocument::CREATE_MARKER] && $value === true;
+                }
+
+                return !ConfigDocument::withholds($segments, $value, $this->policy);
+            },
+            ARRAY_FILTER_USE_BOTH,
+        );
+
         // a create has no tree yet: the patch IS the document, every section of it
         if ($proposed === []) {
             return $patch;

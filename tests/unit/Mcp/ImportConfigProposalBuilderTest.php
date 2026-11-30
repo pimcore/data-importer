@@ -16,6 +16,8 @@ namespace Pimcore\Bundle\DataImporterBundle\Tests\unit\Mcp;
 
 use Codeception\Test\Unit;
 use Pimcore\Bundle\DataHubBundle\Configuration;
+use Pimcore\Bundle\DataHubBundle\Proposal\StoredConfigurationsInterface;
+use Pimcore\Bundle\DataHubBundle\Service\Studio\ConfigurationServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigPolicy;
 use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\ImportConfigProposalBuilder;
 use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\ImportConfigVocabulary;
@@ -38,6 +40,7 @@ class ImportConfigProposalBuilderTest extends Unit
         $this->builder = new ImportConfigProposalBuilder(
             new ImportConfigVocabulary([]),
             ImportConfigCheckFixture::check(),
+            $this->policy(),
         );
     }
 
@@ -129,6 +132,7 @@ class ImportConfigProposalBuilderTest extends Unit
         $builder = new ImportConfigProposalBuilder(
             new ImportConfigVocabulary(['interpreter' => ['csv' => new \stdClass()]]),
             ImportConfigCheckFixture::check(),
+            $this->policy(),
         );
 
         $this->expectException(ProposalRefusedException::class);
@@ -384,6 +388,7 @@ class ImportConfigProposalBuilderTest extends Unit
         return new ImportConfigProposalBuilder(
             new ImportConfigVocabulary([]),
             ImportConfigCheckFixture::check(),
+            $this->policy(),
         );
     }
 
@@ -411,5 +416,14 @@ class ImportConfigProposalBuilderTest extends Unit
         $stored->method('getType')->willReturn(ImportConfigPolicy::CONFIG_TYPE);
 
         return $stored;
+    }
+
+    private function policy(): ImportConfigPolicy
+    {
+        return new ImportConfigPolicy(
+            $this->createStub(ConfigurationServiceInterface::class),
+            ImportConfigCheckFixture::check(),
+            $this->createStub(StoredConfigurationsInterface::class),
+        );
     }
 }

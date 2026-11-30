@@ -53,6 +53,7 @@ final readonly class ImportConfigProposalBuilder
     public function __construct(
         private ImportConfigVocabulary $vocabulary,
         private ImportConfigCheck $check,
+        private ImportConfigPolicy $policy,
     ) {
     }
 
@@ -71,8 +72,9 @@ final readonly class ImportConfigProposalBuilder
             ));
         }
 
-        // a name nothing is stored under creates: the document is the whole configuration
-        $stored = $existing?->getConfiguration() ?? [];
+        // a name nothing is stored under creates: the document is the whole configuration; a
+        // withheld credential is kept from storage at approval, never carried by the state
+        $stored = ConfigDocument::readable($existing?->getConfiguration() ?? [], $this->policy);
         $state = ProposedImportConfiguration::fold($stored, $this->readSections($configuration, $stored));
 
         $this->assertRecordable($state, $stored, $existing);
@@ -87,7 +89,13 @@ final readonly class ImportConfigProposalBuilder
 
         // the subject reads its state without the editor's row ids; a changed mapping list keeps the
         // stored ids it names, so the approval saves each row under its own
-        return MappingRowIds::recorded($state, $stored);
+        $state = MappingRowIds::recorded($state, $stored);
+        if ($existing === null) {
+            // the approval refuses a create once the name was saved since, instead of merging onto it
+            $state[ConfigDocument::CREATE_MARKER] = true;
+        }
+
+        return $state;
     }
 
     /**
@@ -178,6 +186,15 @@ final readonly class ImportConfigProposalBuilder
             ));
         }
 
+        $withheld = ConfigDocument::refusedPaths($proposed, $this->policy);
+        if ($withheld !== []) {
+            throw new ProposalRefusedException(sprintf(
+                '%s cannot be proposed. %s Send the document back without them.',
+                implode(', ', $withheld),
+                $this->policy->withheldReason(),
+            ));
+        }
+
         // a field the editor binds nothing to reviews as a change and applies as nothing
         $invented = ProposedImportConfiguration::unknownPaths($proposed, $stored);
         if ($invented !== []) {
@@ -232,7 +249,7 @@ final readonly class ImportConfigProposalBuilder
     {
         // identity and adapter type belong to the subject, never to a proposal
         $state['general']['name'] = $name;
-        $state['general']['type'] = $existing?->getType() ?? ImportConfigPolicy::CONFIG_TYPE;
+        $state['general']['type'] = ImportConfigPolicy::CONFIG_TYPE;
 
         if ($existing === null) {
             $missing = ProposedImportConfiguration::missingForCreate($state);

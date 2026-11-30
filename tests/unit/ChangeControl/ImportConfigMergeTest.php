@@ -221,6 +221,7 @@ class ImportConfigMergeTest extends Unit
         $builder = new ImportConfigProposalBuilder(
             new ImportConfigVocabulary([]),
             ImportConfigCheckFixture::check(),
+            $this->policy(),
         );
 
         return $builder->build('dealer-feed', $document, $existing);
