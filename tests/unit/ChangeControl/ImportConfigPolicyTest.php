@@ -94,8 +94,13 @@ class ImportConfigPolicyTest extends Unit
         static::assertSame('get_import_config', $policy->readToolName());
         static::assertSame(ProposedImportConfiguration::SECTIONS, $policy->proposable());
         static::assertSame(ImportConfigPolicy::SLOTS, $policy->slots());
-        static::assertSame([], $policy->withheld());
-        static::assertSame('', $policy->withheldReason());
+        static::assertSame([
+            'loaderConfig.settings.host',
+            'loaderConfig.settings.username',
+            'loaderConfig.settings.password',
+            'loaderConfig.settings.apiKey',
+        ], $policy->withheld());
+        static::assertStringContainsString('changed by a person', $policy->withheldReason());
         static::assertSame([], $policy->problems(['general' => []], true));
         static::assertSame([], $policy->summarize(['general' => []]));
     }

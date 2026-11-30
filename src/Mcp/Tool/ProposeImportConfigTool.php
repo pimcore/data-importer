@@ -68,7 +68,8 @@ final readonly class ProposeImportConfigTool
         description: 'Load the data-importer-configuration skill before the first call. Propose a Data '
             . 'Importer configuration: a change to an existing one, or a new one under an unused name. '
             . 'Does NOT write. Read it with get_import_config first and send the COMPLETE document back '
-            . 'with your changes applied; for a new one, copy a similar configuration and adjust it. '
+            . 'with your changes applied, without the withheld paths; for a new one, copy a '
+            . 'similar configuration and adjust it. '
             . 'Returns {proposalId, name}; end your turn after a successful proposal.',
         annotations: new ToolAnnotations(
             readOnlyHint: false,
@@ -140,11 +141,25 @@ final readonly class ProposeImportConfigTool
         }
     }
 
+    /**
+     * @throws ProposalRefusedException
+     */
     private function load(string $name): ?Configuration
     {
         // only a name nothing is stored under creates: a failed read is an error, never "new"
         $configuration = ($this->find ?? Configuration::getByName(...))($name);
+        if (!is_string($configuration?->getName())) {
+            return null;
+        }
 
-        return is_string($configuration?->getName()) ? $configuration : null;
+        // names are unique across adapters: another adapter's configuration is never folded into a proposal
+        if ($configuration->getType() !== ImportConfigPolicy::CONFIG_TYPE) {
+            throw new ProposalRefusedException(sprintf(
+                'The name "%s" is taken by another Data Hub configuration: choose another name.',
+                $name,
+            ));
+        }
+
+        return $configuration;
     }
 }

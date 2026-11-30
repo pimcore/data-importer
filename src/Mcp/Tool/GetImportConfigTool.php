@@ -42,6 +42,7 @@ final readonly class GetImportConfigTool
         title: 'Get Import Configuration',
         description: 'Read one Data Importer configuration in full: general, loaderConfig, '
             . 'interpreterConfig, resolverConfig, processingConfig, mappingConfig and executionConfig. '
+            . 'Loader credentials are withheld (listed under withheld) and cannot be proposed. '
             . 'Always read a configuration before proposing changes to it — propose_import_config '
             . 'takes the complete document back, not a patch.',
         annotations: new ToolAnnotations(
