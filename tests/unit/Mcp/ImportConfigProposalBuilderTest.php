@@ -103,6 +103,22 @@ class ImportConfigProposalBuilderTest extends Unit
         static::assertArrayNotHasKey('modificationDate', $state['general']);
     }
 
+    public function testAnotherAdaptersConfigurationUnderTheNameIsRefused(): void
+    {
+        $graphql = $this->stored(['security' => ['method' => 'datahub_apikey', 'apikey' => ['graphql-key']]], 'graphql');
+
+        try {
+            $this->builder->build('shop-api', [], $graphql);
+            static::fail('A proposal over another adapter\'s configuration was built.');
+        } catch (ProposalRefusedException $e) {
+            static::assertSame(
+                'The name "shop-api" is taken by another Data Hub configuration: choose another name.',
+                $e->getMessage(),
+            );
+            static::assertStringNotContainsString('graphql-key', $e->getMessage());
+        }
+    }
+
     public function testAnInventedSectionIsRefused(): void
     {
         $this->expectException(ProposalRefusedException::class);
@@ -404,11 +420,11 @@ class ImportConfigProposalBuilderTest extends Unit
     }
 
     /** @param array<string, mixed> $configuration */
-    private function stored(array $configuration): Configuration
+    private function stored(array $configuration, string $type = ImportConfigPolicy::CONFIG_TYPE): Configuration
     {
         $stored = $this->createStub(Configuration::class);
         $stored->method('getConfiguration')->willReturn($configuration);
-        $stored->method('getType')->willReturn(ImportConfigPolicy::CONFIG_TYPE);
+        $stored->method('getType')->willReturn($type);
 
         return $stored;
     }

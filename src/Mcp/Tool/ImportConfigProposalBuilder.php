@@ -71,6 +71,14 @@ final readonly class ImportConfigProposalBuilder
             ));
         }
 
+        // names are unique across adapters: another adapter's configuration is none of the importer's
+        if ($existing !== null && $existing->getType() !== ImportConfigPolicy::CONFIG_TYPE) {
+            throw new ProposalRefusedException(sprintf(
+                'The name "%s" is taken by another Data Hub configuration: choose another name.',
+                $name,
+            ));
+        }
+
         // a name nothing is stored under creates: the document is the whole configuration
         $stored = $existing?->getConfiguration() ?? [];
         $state = ProposedImportConfiguration::fold($stored, $this->readSections($configuration, $stored));
@@ -232,7 +240,7 @@ final readonly class ImportConfigProposalBuilder
     {
         // identity and adapter type belong to the subject, never to a proposal
         $state['general']['name'] = $name;
-        $state['general']['type'] = $existing?->getType() ?? ImportConfigPolicy::CONFIG_TYPE;
+        $state['general']['type'] = ImportConfigPolicy::CONFIG_TYPE;
 
         if ($existing === null) {
             $missing = ProposedImportConfiguration::missingForCreate($state);

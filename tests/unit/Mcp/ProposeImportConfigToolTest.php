@@ -138,6 +138,27 @@ class ProposeImportConfigToolTest extends Unit
         static::assertSame('xml', $recorded['subjectState']['interpreterConfig']['type']);
     }
 
+    public function testAnotherAdaptersConfigurationUnderTheNameIsRefusedAndNothingOfItIsRecorded(): void
+    {
+        $foreign = $this->createMock(Configuration::class);
+        $foreign->method('getName')->willReturn('shop-api');
+        $foreign->method('getType')->willReturn('graphql');
+        $foreign->method('getConfiguration')->willReturn(['security' => ['apikey' => 'graphql-key']]);
+
+        $sessions = $this->createMock(AgentSessionServiceInterface::class);
+        $sessions->expects($this->never())->method('setProposalData');
+
+        $result = $this->tool($sessions, static fn (): Configuration => $foreign)->execute('shop-api', []);
+
+        static::assertTrue($result->isError);
+        static::assertSame('invalid_request', $this->payload($result)['code']);
+        static::assertSame(
+            'The name "shop-api" is taken by another Data Hub configuration: choose another name.',
+            $this->payload($result)['error'],
+        );
+        static::assertStringNotContainsString('graphql-key', $result->content[0]->text);
+    }
+
     public function testAFailedReadIsAnErrorNotANewConfiguration(): void
     {
         $sessions = $this->createMock(AgentSessionServiceInterface::class);
