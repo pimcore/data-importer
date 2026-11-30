@@ -115,7 +115,10 @@ class ImportConfigProposalApprovalTest extends Unit
         $stored = $this->stored($this->sftp());
         $state = $this->builder($stored)->build(
             self::NAME,
-            ['loaderConfig' => ['type' => 'http', 'settings' => ['schema' => 'https://', 'url' => 'example.com/feed.json']]],
+            ['loaderConfig' => [
+                'type' => 'http',
+                'settings' => ['schema' => 'https://', 'url' => 'example.com/feed.json'],
+            ]],
             $stored,
         );
 

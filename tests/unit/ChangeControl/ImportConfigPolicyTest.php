@@ -34,6 +34,8 @@ class ImportConfigPolicyTest extends Unit
 
     private const string MISSING_FIELD = 'doesNotExist';
 
+    private const string HTTPS = 'https://';
+
     public function testAnApprovedConfigurationIsSavedAsProposed(): void
     {
         $configuration = ['general' => ['name' => 'car-import'], 'interpreterConfig' => ['type' => 'csv']];
@@ -91,14 +93,12 @@ class ImportConfigPolicyTest extends Unit
         $credentials = ['host' => 'files.example.com', 'username' => 'feed', 'password' => 'stored-secret'];
         $stored = ['loaderConfig' => ['type' => 'sftp', 'settings' => $credentials + ['remotePath' => '/a.csv']]];
         $kept = ['loaderConfig' => ['type' => 'sftp', 'settings' => ['remotePath' => '/b.csv'] + $credentials]];
-        $switched = ['loaderConfig' => ['type' => 'http', 'settings' => [
-            'schema' => 'https://',
-            'url' => 'example.com/feed.json',
-        ] + $credentials]];
+        $http = ['schema' => self::HTTPS, 'url' => 'example.com/feed.json'];
+        $switched = ['loaderConfig' => ['type' => 'http', 'settings' => $http + $credentials]];
 
         static::assertSame($kept, $policy->restored($kept, $stored));
         static::assertSame(
-            ['loaderConfig' => ['type' => 'http', 'settings' => ['schema' => 'https://', 'url' => 'example.com/feed.json']]],
+            ['loaderConfig' => ['type' => 'http', 'settings' => $http]],
             $policy->restored($switched, $stored),
         );
     }
@@ -150,7 +150,7 @@ class ImportConfigPolicyTest extends Unit
             $policy->problems(
                 ['loaderConfig' => [
                     'type' => 'http',
-                    'settings' => ['schema' => 'https://', 'url' => 'example.com/cars.json'],
+                    'settings' => ['schema' => self::HTTPS, 'url' => 'example.com/cars.json'],
                 ]],
                 false
             )
@@ -219,7 +219,7 @@ class ImportConfigPolicyTest extends Unit
             $policy->problems(
                 ['loaderConfig' => [
                     'type' => 'http',
-                    'settings' => ['url' => ['example.com'], 'schema' => 'https://'],
+                    'settings' => ['url' => ['example.com'], 'schema' => self::HTTPS],
                 ]],
                 true
             )
