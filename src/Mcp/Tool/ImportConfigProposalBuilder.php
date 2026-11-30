@@ -15,17 +15,27 @@ declare(strict_types=1);
 namespace Pimcore\Bundle\DataImporterBundle\Mcp\Tool;
 
 use function array_key_exists;
+use function get_debug_type;
 use function implode;
+use function in_array;
 use function is_array;
 use function json_decode;
+use const JSON_ERROR_NONE;
+use function json_last_error;
+use function json_last_error_msg;
+use function mb_strlen;
+use function mb_substr;
 use Pimcore\Bundle\DataHubBundle\Configuration;
 use Pimcore\Bundle\DataHubBundle\Proposal\ConfigDocument;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigCheck;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigPolicy;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\MappingRowIds;
+use function rtrim;
 use function sprintf;
+use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 use Throwable;
+use function trim;
 
 /**
  * The state propose_import_config records for an agent's document, or a refusal saying what to
@@ -35,6 +45,11 @@ use Throwable;
  */
 final readonly class ImportConfigProposalBuilder
 {
+    private const string NOT_AN_OBJECT = 'The configuration must be an object, or a JSON or YAML object string.';
+
+    // parser messages quote the input near the error; a long document must not flood the refusal
+    private const int MAX_REASON_LENGTH = 200;
+
     public function __construct(
         private ImportConfigVocabulary $vocabulary,
         private ImportConfigCheck $check,
@@ -99,20 +114,57 @@ final readonly class ImportConfigProposalBuilder
     }
 
     /**
-     * The document as it would be recorded, or a refusal saying what to send instead.
-     *
-     * @throws ProposalRefusedException
+     * Why decode() found no object in the string, so an agent can repair it instead of retrying blindly.
      */
+    private function whyUndecodable(string $configuration): ?string
+    {
+        $reasons = [];
+        $trimmed = trim($configuration);
+        $looksLikeJson = $trimmed !== '' && in_array($trimmed[0], ['{', '['], true);
+        if ($looksLikeJson) {
+            json_decode($configuration, true);
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                $reasons[] = 'JSON: ' . self::shortened(json_last_error_msg());
+            }
+        }
+
+        try {
+            $parsed = Yaml::parse($configuration);
+            if (!is_array($parsed)) {
+                $reasons[] = $parsed === null
+                    ? 'It parsed to an empty document, not to an object'
+                    : sprintf('It parsed to a scalar (%s), not to an object', get_debug_type($parsed));
+            }
+        } catch (ParseException $e) {
+            $reasons[] = 'YAML: ' . self::shortened($e->getMessage());
+        }
+
+        return $reasons === [] ? null : implode('; ', $reasons) . '.';
+    }
+
+    private static function shortened(string $message): string
+    {
+        $message = rtrim(trim($message), '.');
+        if (mb_strlen($message) <= self::MAX_REASON_LENGTH) {
+            return $message;
+        }
+
+        return mb_substr($message, 0, self::MAX_REASON_LENGTH) . '…';
+    }
 
     /**
+     * The document as it would be recorded, or a refusal saying what to send instead.
+     *
      * @throws ProposalRefusedException
      */
     private function readSections(array|string $configuration, array $stored): array
     {
         $proposed = $this->decode($configuration);
         if ($proposed === null) {
+            $undecodable = is_array($configuration) ? null : $this->whyUndecodable($configuration);
+
             throw new ProposalRefusedException(
-                'The configuration must be an object, or a JSON or YAML object string.'
+                self::NOT_AN_OBJECT . ($undecodable === null ? '' : ' ' . $undecodable)
             );
         }
 
