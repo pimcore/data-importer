@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace Pimcore\Bundle\DataImporterBundle\ChangeControl;
 
 use function array_map;
+use function is_array;
 use function is_string;
 use Pimcore\Bundle\DataHubBundle\Proposal\ConfigDocument;
 use Pimcore\Bundle\DataHubBundle\Proposal\ConfigProposalPolicyInterface;
@@ -127,7 +128,31 @@ final readonly class ImportConfigPolicy implements ConfigProposalPolicyInterface
 
     public function restored(array $approved, array $stored): array
     {
-        return MappingRowIds::restored($approved, $stored);
+        return self::withoutForeignCredentials(MappingRowIds::restored($approved, $stored), $stored);
+    }
+
+    /**
+     * A stored loader credential belongs to the loader type it was entered for: no proposal
+     * carries one, so under a switched type every credential left is the previous loader's.
+     *
+     * @param array<string, mixed> $configuration with the withheld paths restored from storage
+     * @param array<string, mixed> $stored
+     *
+     * @return array<string, mixed>
+     */
+    public static function withoutForeignCredentials(array $configuration, array $stored): array
+    {
+        $type = $configuration['loaderConfig']['type'] ?? null;
+        if ($type === ($stored['loaderConfig']['type'] ?? null)
+            || !is_array($configuration['loaderConfig']['settings'] ?? null)) {
+            return $configuration;
+        }
+
+        foreach (self::LOADER_CREDENTIALS as $key) {
+            unset($configuration['loaderConfig']['settings'][$key]);
+        }
+
+        return $configuration;
     }
 
     /**

@@ -192,6 +192,47 @@ class ChangeSetPreviewScopeResolverTest extends Unit
         );
     }
 
+    /** the stored SFTP credentials never follow a proposal onto another loader */
+    public function testALoaderSwitchIsPreviewedWithoutThePreviousLoadersCredentials(): void
+    {
+        $subject = new SubjectRef(ImportConfigPolicy::SUBJECT_TYPE, Uuid::v4(), 'car-import');
+        $changeSets = $this->createStub(ChangeSetServiceInterface::class);
+        $changeSets->method('list')->willReturn([$this->item(self::CHANGE_SET)]);
+        $authoring = $this->createStub(ChangeControlAuthoringInterface::class);
+        $authoring->method('subjectsOf')->willReturn([$subject]);
+        $authoring->method('subjectStatesOf')->willReturn([
+            $subject->key() => [
+                'subject' => $subject,
+                'proposed' => [
+                    'loaderConfig' => ['type' => 'http', 'settings' => [
+                        'schema' => 'https://',
+                        'url' => 'example.com/feed.json',
+                    ]],
+                ],
+                'base' => [],
+            ],
+        ]);
+        $stored = $this->createStub(Configuration::class);
+        $stored->method('getType')->willReturn(ImportConfigPolicy::CONFIG_TYPE);
+        $stored->method('getConfiguration')->willReturn([
+            'loaderConfig' => ['type' => 'sftp', 'settings' => [
+                'host' => 'files.example.com',
+                'username' => 'feed',
+                'password' => 'stored-secret',
+                'remotePath' => '/feeds/cars.csv',
+            ]],
+        ]);
+
+        static::assertSame(
+            ['loaderConfig' => ['type' => 'http', 'settings' => [
+                'schema' => 'https://',
+                'url' => 'example.com/feed.json',
+            ]]],
+            $this->resolver($changeSets, $authoring, $stored)
+                ->proposal('car-import', new PreviewScope(self::CHANGE_SET))
+        );
+    }
+
     public function testACreateIsPreviewedWithoutItsMarker(): void
     {
         $subject = new SubjectRef(ImportConfigPolicy::SUBJECT_TYPE, Uuid::v4(), 'car-import');

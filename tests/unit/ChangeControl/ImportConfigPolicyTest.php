@@ -80,6 +80,29 @@ class ImportConfigPolicyTest extends Unit
         static::assertSame($stored, $policy->restored($policy->comparable($stored), $stored));
     }
 
+    /** an approval restores the stored credentials only under the loader type they were entered for */
+    public function testAnApprovalKeepsStoredCredentialsOnlyUnderTheSameLoaderType(): void
+    {
+        $policy = new ImportConfigPolicy(
+            $this->createStub(ConfigurationServiceInterface::class),
+            ImportConfigCheckFixture::check(),
+            $this->createStub(StoredConfigurationsInterface::class),
+        );
+        $credentials = ['host' => 'files.example.com', 'username' => 'feed', 'password' => 'stored-secret'];
+        $stored = ['loaderConfig' => ['type' => 'sftp', 'settings' => $credentials + ['remotePath' => '/a.csv']]];
+        $kept = ['loaderConfig' => ['type' => 'sftp', 'settings' => ['remotePath' => '/b.csv'] + $credentials]];
+        $switched = ['loaderConfig' => ['type' => 'http', 'settings' => [
+            'schema' => 'https://',
+            'url' => 'example.com/feed.json',
+        ] + $credentials]];
+
+        static::assertSame($kept, $policy->restored($kept, $stored));
+        static::assertSame(
+            ['loaderConfig' => ['type' => 'http', 'settings' => ['schema' => 'https://', 'url' => 'example.com/feed.json']]],
+            $policy->restored($switched, $stored),
+        );
+    }
+
     public function testItNamesTheImportConfigurationKind(): void
     {
         $policy = new ImportConfigPolicy(

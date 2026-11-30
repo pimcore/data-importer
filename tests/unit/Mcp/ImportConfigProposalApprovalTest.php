@@ -17,6 +17,7 @@ namespace Pimcore\Bundle\DataImporterBundle\Tests\unit\Mcp;
 use Codeception\Test\Unit;
 use LogicException;
 use Pimcore\Bundle\ChangeControlBundle\Merge\MergeSaveMode;
+use Pimcore\Bundle\ChangeControlBundle\Subject\SubjectHandlerInterface;
 use Pimcore\Bundle\ChangeControlBundle\Subject\SubjectRef;
 use Pimcore\Bundle\DataHubBundle\Configuration;
 use Pimcore\Bundle\DataHubBundle\Proposal\ChangeControl\ConfigSubjectHandler;
@@ -25,6 +26,7 @@ use Pimcore\Bundle\DataHubBundle\Service\AdapterAvailabilityServiceInterface;
 use Pimcore\Bundle\DataHubBundle\Service\Studio\ConfigurationServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigCheck;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigPolicy;
+use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\HttpLoader;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\PushLoader;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\SftpLoader;
 use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\ImportConfigProposalBuilder;
@@ -47,8 +49,11 @@ class ImportConfigProposalApprovalTest extends Unit
 
     protected function _before(): void
     {
-        // the subject comes from Change Control and a Data Hub proposal lane, both optional here
-        if (!class_exists(ConfigSubjectHandler::class) || !class_exists(MergeSaveMode::class)) {
+        // the subject comes from Change Control and a Data Hub proposal lane, both optional here;
+        // Change Control is asked first, since loading the Data Hub's handler without it is fatal
+        if (!interface_exists(SubjectHandlerInterface::class)
+            || !class_exists(MergeSaveMode::class)
+            || !class_exists(ConfigSubjectHandler::class)) {
             static::markTestSkipped('Change Control bundle or Data Hub proposal lane not installed');
         }
         $this->saved = [];
@@ -102,6 +107,38 @@ class ImportConfigProposalApprovalTest extends Unit
             ],
             $this->saved[0]['loaderConfig']['settings']
         );
+    }
+
+    /** the stored SFTP credentials belong to the SFTP loader: a switch away saves none of them */
+    public function testALoaderSwitchSavesNoneOfThePreviousLoadersCredentials(): void
+    {
+        $stored = $this->stored($this->sftp());
+        $state = $this->builder($stored)->build(
+            self::NAME,
+            ['loaderConfig' => ['type' => 'http', 'settings' => ['schema' => 'https://', 'url' => 'example.com/feed.json']]],
+            $stored,
+        );
+
+        $this->handler($stored)->applyMerged($this->subject(), $state, $this->approver(), MergeSaveMode::Publish);
+
+        static::assertSame(
+            ['type' => 'http', 'settings' => ['schema' => 'https://', 'url' => 'example.com/feed.json']],
+            $this->saved[0]['loaderConfig']
+        );
+    }
+
+    public function testASwitchToPushSavesNoSftpCredentialAndNoApiKey(): void
+    {
+        $stored = $this->stored($this->sftp());
+        $state = $this->builder($stored)->build(
+            self::NAME,
+            ['loaderConfig' => ['type' => 'push', 'settings' => ['ignoreNotEmptyQueue' => true]]],
+            $stored,
+        );
+
+        $this->handler($stored)->applyMerged($this->subject(), $state, $this->approver(), MergeSaveMode::Publish);
+
+        static::assertSame(['ignoreNotEmptyQueue' => true], $this->saved[0]['loaderConfig']['settings']);
     }
 
     /** two creates of one name share an empty base: the later one must not merge onto the first */
@@ -162,6 +199,7 @@ class ImportConfigProposalApprovalTest extends Unit
         return ImportConfigCheckFixture::check([
             'sftp' => static fn (): SftpLoader => new SftpLoader(new Filesystem()),
             'push' => static fn (): PushLoader => new PushLoader(new Filesystem()),
+            'http' => static fn (): HttpLoader => new HttpLoader(new Filesystem()),
         ]);
     }
 

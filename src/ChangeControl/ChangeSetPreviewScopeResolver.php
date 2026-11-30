@@ -80,7 +80,7 @@ final readonly class ChangeSetPreviewScopeResolver implements PreviewScopeResolv
 
     /**
      * The proposal as the approval would save it: the loader runs with the stored credentials
-     * no proposal carries.
+     * no proposal carries, as long as it keeps the loader type they were entered for.
      *
      * @param array<string, mixed> $proposed
      *
@@ -96,7 +96,10 @@ final readonly class ChangeSetPreviewScopeResolver implements PreviewScopeResolv
 
         // a section the proposal leaves out is the stored one, whole, in the preview
         return array_intersect_key(
-            ConfigDocument::withStored($proposed, $stored->getConfiguration(), $this->policy),
+            ImportConfigPolicy::withoutForeignCredentials(
+                ConfigDocument::withStored($proposed, $stored->getConfiguration(), $this->policy),
+                $stored->getConfiguration(),
+            ),
             $proposed,
         );
     }
