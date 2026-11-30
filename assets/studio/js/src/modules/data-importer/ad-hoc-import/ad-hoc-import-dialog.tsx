@@ -81,6 +81,21 @@ const useStyles = createStyles(({ token, css }) => ({
     .ant-steps-item-process .ant-steps-item-title {
       font-weight: 700;
     }
+
+    // the number and the check at the design's 12px; small steps set them smaller
+    .ant-steps.ant-steps-small .ant-steps-item-icon .ant-steps-icon {
+      font-size: ${token.fontSizeSM}px;
+    }
+
+    // done steps are tinted with a purple check; Studio's Steps fills them and forces a white check
+    .ant-steps .ant-steps-item-finish .ant-steps-item-icon {
+      background-color: ${token.colorPrimaryBg};
+      border-color: ${token.colorPrimaryBg};
+    }
+
+    .ant-steps .ant-steps-item-finish .ant-steps-item-icon .ant-steps-icon {
+      color: ${token.colorPrimary} !important;
+    }
   `,
   stepsInner: css`
     max-width: ${STEPS_WIDTH}px;
