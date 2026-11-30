@@ -151,10 +151,11 @@ export const useStyles = createStyles(({ token, css }) => ({
     white-space: normal;
     overflow-wrap: anywhere;
   `,
+  // the same 10px from icon to label as the result card's lines
   branchStep: css`
     display: flex;
     align-items: center;
-    gap: ${token.marginXS}px;
+    gap: 10px;
     padding: ${token.paddingXS}px 0;
     border-bottom: 1px solid ${token.colorBorderSecondary};
   `,
