@@ -82,9 +82,9 @@ const useStyles = createStyles(({ token, css }) => ({
       font-weight: 700;
     }
 
-    // the number and the check at the design's 12px; small steps set them smaller
+    // the number and the check at the dialog's text size, as the design; small steps set them smaller
     .ant-steps.ant-steps-small .ant-steps-item-icon .ant-steps-icon {
-      font-size: ${token.fontSizeSM}px;
+      font-size: ${token.fontSize}px;
     }
 
     // done steps are tinted with a purple check; Studio's Steps fills them and forces a white check
@@ -99,6 +99,19 @@ const useStyles = createStyles(({ token, css }) => ({
   `,
   stepsInner: css`
     max-width: ${STEPS_WIDTH}px;
+  `,
+  // the line above the buttons spans the dialog like the one under the steps;
+  // Studio's modal sets the footer to the body's width, so this rule is more specific
+  dialog: css`
+    &.ant-modal .ant-modal-content > .ant-modal-footer {
+      width: calc(100% + ${2 * MODAL_PADDING}px);
+      margin-inline: -${MODAL_PADDING}px;
+    }
+
+    &.ant-modal .ant-modal-footer .ant-modal-footer-container {
+      padding-inline: ${MODAL_PADDING}px;
+      padding-top: ${token.paddingSM}px;
+    }
   `
 }))
 
@@ -540,6 +553,7 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
 
   return (
     <Modal
+      className={ styles.dialog }
       footer={ footer() }
       maskClosable={ false }
       onCancel={ close }

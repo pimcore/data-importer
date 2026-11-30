@@ -77,8 +77,8 @@ export const useStyles = createStyles(({ token, css }) => ({
     display: flex;
     align-items: center;
     gap: ${token.marginXS}px;
-    // the theme's success text is the light green, below AA on white; green 7 reaches it
-    color: ${token.green7};
+    // the theme's success text and green 7 are below AA for 12px text on white; green 8 reaches it
+    color: ${token.green8};
     font-weight: 700;
   `,
   imported: css`
