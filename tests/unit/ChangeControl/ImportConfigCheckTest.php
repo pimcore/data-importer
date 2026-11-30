@@ -338,6 +338,64 @@ class ImportConfigCheckTest extends Unit
     }
 
     /**
+     * @dataProvider unknownScheduleTypes
+     */
+    public function testAScheduleTypeTheSchedulerDoesNotKnowIsAProblem(mixed $scheduleType, string $printed): void
+    {
+        $state = self::with(self::CONFIGURATION, self::EXECUTION, [
+            'scheduleType' => $scheduleType,
+            'scheduledAt' => '31-12-2026 23:30',
+            'cronDefinition' => '0 3 * * *',
+        ]);
+
+        static::assertSame(
+            [sprintf('executionConfig.scheduleType "%s" is not a schedule type; use "cron" or "job".', $printed)],
+            $this->check->problems($state, null)
+        );
+    }
+
+    /**
+     * @return array<string, array{mixed, string}>
+     */
+    public static function unknownScheduleTypes(): array
+    {
+        return [
+            'a misspelt job' => ['Job', 'Job'],
+            'another word' => ['foo', 'foo'],
+            'a number' => [0, '0'],
+            'a list' => [[self::JOB], self::NOT_A_STRING],
+        ];
+    }
+
+    /**
+     * @dataProvider knownScheduleTypes
+     */
+    public function testAScheduleTypeTheSchedulerKnowsIsNoProblem(?string $scheduleType): void
+    {
+        $state = self::with(self::CONFIGURATION, self::EXECUTION, [
+            'scheduleType' => $scheduleType,
+            'scheduledAt' => '31-12-2026 23:30',
+            'cronDefinition' => '0 3 * * *',
+        ]);
+
+        static::assertSame([], $this->check->problems($state, null));
+    }
+
+    /**
+     * @return array<string, array{string|null}>
+     */
+    public static function knownScheduleTypes(): array
+    {
+        return [
+            'cron' => ['cron'],
+            'job' => [self::JOB],
+            // the scheduler reads an unset type as cron
+            'unset' => [null],
+            'empty' => [''],
+        ];
+    }
+
+    /**
      * @dataProvider unloadableCleanupStrategies
      */
     public function testACleanupStrategyTheImportCannotLoadIsAProblem(mixed $strategy, string $printed): void

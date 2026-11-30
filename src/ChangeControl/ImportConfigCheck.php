@@ -32,6 +32,7 @@ use Pimcore\Bundle\DataImporterBundle\Cleanup\CleanupStrategyFactory;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Interpreter\InterpreterFactory;
 use Pimcore\Bundle\DataImporterBundle\Exception\InvalidConfigurationException;
 use Pimcore\Bundle\DataImporterBundle\Mapping\MappingConfigurationFactory;
+use Pimcore\Bundle\DataImporterBundle\Processing\Scheduler\CronScheduler;
 use Pimcore\Bundle\DataImporterBundle\Processing\Scheduler\JobScheduler;
 use Pimcore\Bundle\DataImporterBundle\Resolver\ResolverFactory;
 use Pimcore\Model\DataObject\ClassDefinition;
@@ -234,7 +235,18 @@ final readonly class ImportConfigCheck
      */
     private function scheduleProblem(array $execution): ?string
     {
-        if (($execution['scheduleType'] ?? null) === JobScheduler::NAME) {
+        $type = $execution['scheduleType'] ?? null;
+        // SchedulerFactory reads any type but job as cron, so a misspelt job would run on the cron definition
+        if (!self::isUnset($type) && !in_array($type, [CronScheduler::NAME, JobScheduler::NAME], true)) {
+            return sprintf(
+                'executionConfig.scheduleType "%s" is not a schedule type; use "%s" or "%s".',
+                self::printable($type),
+                CronScheduler::NAME,
+                JobScheduler::NAME,
+            );
+        }
+
+        if ($type === JobScheduler::NAME) {
             $at = $execution['scheduledAt'] ?? null;
             if (self::isUnset($at) || (is_string($at) && $this->isScheduledAt($at))) {
                 return null;
