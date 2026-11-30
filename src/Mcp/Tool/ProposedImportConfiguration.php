@@ -166,6 +166,36 @@ final class ProposedImportConfiguration
     }
 
     /**
+     * Sections sent as something other than an object. The subject's identity is written into
+     * general before anything else reads it, so a null general would turn into one holding only
+     * that identity, and a scalar one cannot hold it at all. A value the stored document already
+     * carries under that section is no change and passes.
+     *
+     * @param array<string, mixed> $proposed
+     * @param array<string, mixed> $stored
+     *
+     * @return list<string>
+     */
+    public static function nonObjectSections(array $proposed, array $stored): array
+    {
+        $sections = [];
+        foreach (self::SECTIONS as $section) {
+            // a mapping list is a list, judged by mappingList()
+            if ($section === 'mappingConfig' || !array_key_exists($section, $proposed)) {
+                continue;
+            }
+
+            $value = $proposed[$section];
+            $unchanged = array_key_exists($section, $stored) && $stored[$section] === $value;
+            if (!is_array($value) && !$unchanged) {
+                $sections[] = $section;
+            }
+        }
+
+        return $sections;
+    }
+
+    /**
      * Every leaf the proposal invents: one the document does not name and the stored
      * configuration does not already carry.
      *
