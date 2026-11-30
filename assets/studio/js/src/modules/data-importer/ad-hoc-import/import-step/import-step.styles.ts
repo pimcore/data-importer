@@ -176,7 +176,8 @@ export const useStyles = createStyles(({ token, css }) => ({
     background: ${token.colorSuccess};
     color: ${token.colorTextLightSolid};
   `,
-  // the spinner takes the box of the other steps' icons, so every label starts at the same place
+  // the spinner takes the box of the other steps' icons, so every label starts at the same place; its arc turns on a
+  // light ring, as the design draws it
   branchStepActiveIcon: css`
     display: inline-flex;
     flex: 0 0 auto;
@@ -184,7 +185,10 @@ export const useStyles = createStyles(({ token, css }) => ({
     justify-content: center;
     width: 16px;
     height: 16px;
-    font-size: 14px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 2px ${token.colorFillSecondary};
+    font-size: 16px;
+    line-height: 0;
     color: ${token.colorPrimary};
   `,
   // a cell of one's own loses the grid's padding
