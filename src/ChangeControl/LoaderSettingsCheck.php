@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\ChangeControl;
 
+use function array_map;
+use function implode;
 use function in_array;
 use function is_array;
 use function is_string;
@@ -43,9 +45,12 @@ final readonly class LoaderSettingsCheck
 
     /**
      * @param ContainerInterface $loaders loader type => loader
+     * @param array<string, string> $doctrineConnections connection name => service id, as the editor offers them
      */
-    public function __construct(private ContainerInterface $loaders)
-    {
+    public function __construct(
+        private ContainerInterface $loaders,
+        private array $doctrineConnections,
+    ) {
     }
 
     /**
@@ -89,7 +94,32 @@ final readonly class LoaderSettingsCheck
             },
         );
 
-        return $problem === null ? [] : [$this->withShape($type, $problem)];
+        if ($problem !== null) {
+            return [$this->withShape($type, $problem)];
+        }
+
+        $connectionProblem = $type === 'sql' && is_array($settings) ? $this->connectionProblem($settings) : null;
+
+        return $connectionProblem === null ? [] : [$connectionProblem];
+    }
+
+    /**
+     * the SQL loader resolves its connection only when an import runs
+     *
+     * @param array<mixed> $settings
+     */
+    private function connectionProblem(array $settings): ?string
+    {
+        $connection = $settings['connection'] ?? null;
+        if (in_array($connection, $this->doctrineConnections, true)) {
+            return null;
+        }
+
+        return sprintf(
+            'loaderConfig: settings.connection %s is not a database connection here; use one of: %s.',
+            is_string($connection) ? sprintf('"%s"', $connection) : 'of this type',
+            implode(', ', array_map(static fn (string $id): string => sprintf('"%s"', $id), $this->doctrineConnections))
+        );
     }
 
     private function withShape(string $type, string $problem): string

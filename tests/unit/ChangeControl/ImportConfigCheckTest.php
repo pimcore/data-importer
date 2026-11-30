@@ -117,10 +117,27 @@ class ImportConfigCheckTest extends Unit
         ]);
         $state = self::with(self::CONFIGURATION, self::LOADER, [
             'type' => 'sql',
-            'settings' => ['connection' => 'default', 'select' => '*', 'from' => 'cars'],
+            'settings' => ['connection' => 'doctrine.dbal.default_connection', 'select' => '*', 'from' => 'cars'],
         ]);
 
         static::assertSame([], $check->problems($state, null));
+    }
+
+    public function testAnSqlLoaderWhoseConnectionIsNoDatabaseConnectionIsAProblem(): void
+    {
+        $check = ImportConfigCheckFixture::check([
+            'sql' => static fn (): SqlLoader => new SqlLoader(new Filesystem()),
+        ]);
+        $state = self::with(self::CONFIGURATION, self::LOADER, [
+            'type' => 'sql',
+            'settings' => ['connection' => 'no_such_service', 'select' => '*', 'from' => 'cars'],
+        ]);
+
+        static::assertSame(
+            ['loaderConfig: settings.connection "no_such_service" is not a database connection here; '
+                . 'use one of: "doctrine.dbal.default_connection".'],
+            $check->problems($state, null)
+        );
     }
 
     public function testAnXmlInterpreterWithoutASchemaIsNoProblem(): void

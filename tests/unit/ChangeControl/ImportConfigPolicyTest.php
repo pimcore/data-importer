@@ -315,7 +315,7 @@ class ImportConfigPolicyTest extends Unit
 
     public function testAStoredLoaderSettingThatChangesOnlyItsTypeIsJudged(): void
     {
-        $settings = ['connection' => 'default', 'select' => '*', 'from' => 'cars', 'where' => ''];
+        $settings = ['connection' => 'doctrine.dbal.default_connection', 'select' => '*', 'from' => 'cars', 'where' => ''];
         $policy = $this->policyStoring(
             ['general' => ['name' => 'dealer-feed'], 'loaderConfig' => ['type' => 'sql', 'settings' => $settings]],
             ['sql' => static fn (): SqlLoader => new SqlLoader(new Filesystem())],
