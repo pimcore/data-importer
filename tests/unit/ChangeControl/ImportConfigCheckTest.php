@@ -54,6 +54,17 @@ class ImportConfigCheckTest extends Unit
 
     private const string NOT_A_STRING = 'non-string';
 
+    private const string NIGHTLY = '0 3 * * *';
+
+    private const string NEW_YEARS_EVE = '31-12-2026 23:30';
+
+    private const string PERMISSIONS = 'permissions';
+
+    private const string EXECUTION_TYPE = 'processingConfig.executionType';
+
+    private const string NOT_AN_EXECUTION_TYPE
+        = 'processingConfig.executionType "%s" is not an execution type: use "sequential" or "parallel".';
+
     private const string TARGET_FIELD = 'dataTarget.settings.fieldName';
 
     private const array CONFIGURATION = [
@@ -117,10 +128,27 @@ class ImportConfigCheckTest extends Unit
         ]);
         $state = self::with(self::CONFIGURATION, self::LOADER, [
             'type' => 'sql',
-            'settings' => ['connection' => 'default', 'select' => '*', 'from' => 'cars'],
+            'settings' => ['connection' => 'doctrine.dbal.default_connection', 'select' => '*', 'from' => 'cars'],
         ]);
 
         static::assertSame([], $check->problems($state, null));
+    }
+
+    public function testAnSqlLoaderWhoseConnectionIsNoDatabaseConnectionIsAProblem(): void
+    {
+        $check = ImportConfigCheckFixture::check([
+            'sql' => static fn (): SqlLoader => new SqlLoader(new Filesystem()),
+        ]);
+        $state = self::with(self::CONFIGURATION, self::LOADER, [
+            'type' => 'sql',
+            'settings' => ['connection' => 'no_such_service', 'select' => '*', 'from' => 'cars'],
+        ]);
+
+        static::assertSame(
+            ['loaderConfig: settings.connection "no_such_service" is not a database connection here; '
+                . 'use one of: "doctrine.dbal.default_connection".'],
+            $check->problems($state, null)
+        );
     }
 
     public function testAnXmlInterpreterWithoutASchemaIsNoProblem(): void
@@ -287,7 +315,7 @@ class ImportConfigCheckTest extends Unit
         );
         static::assertSame(
             [],
-            $this->check->problems(self::with(self::CONFIGURATION, self::CRON, '0 3 * * *'), null)
+            $this->check->problems(self::with(self::CONFIGURATION, self::CRON, self::NIGHTLY), null)
         );
         static::assertSame(
             ['executionConfig.cronDefinition "0" is not a cron expression like "0 3 * * *".'],
@@ -331,10 +359,122 @@ class ImportConfigCheckTest extends Unit
     {
         $state = self::with(self::CONFIGURATION, self::EXECUTION, [
             'scheduleType' => self::JOB,
-            'scheduledAt' => '31-12-2026 23:30',
+            'scheduledAt' => self::NEW_YEARS_EVE,
         ]);
 
         static::assertSame([], $this->check->problems($state, null));
+    }
+
+    /**
+     * @dataProvider unknownScheduleTypes
+     */
+    public function testAScheduleTypeTheSchedulerDoesNotKnowIsAProblem(mixed $scheduleType, string $printed): void
+    {
+        $state = self::with(self::CONFIGURATION, self::EXECUTION, [
+            'scheduleType' => $scheduleType,
+            'scheduledAt' => self::NEW_YEARS_EVE,
+            'cronDefinition' => self::NIGHTLY,
+        ]);
+
+        static::assertSame(
+            [sprintf(
+                'executionConfig.scheduleType "%s" is not a schedule type; use "cron", "recurring" or "job".',
+                $printed,
+            )],
+            $this->check->problems($state, null)
+        );
+    }
+
+    /**
+     * @return array<string, array{mixed, string}>
+     */
+    public static function unknownScheduleTypes(): array
+    {
+        return [
+            'a misspelt job' => ['Job', 'Job'],
+            'another word' => ['foo', 'foo'],
+            'a number' => [0, '0'],
+            'a list' => [[self::JOB], self::NOT_A_STRING],
+        ];
+    }
+
+    /**
+     * @dataProvider knownScheduleTypes
+     */
+    public function testAScheduleTypeTheSchedulerKnowsIsNoProblem(?string $scheduleType): void
+    {
+        $state = self::with(self::CONFIGURATION, self::EXECUTION, [
+            'scheduleType' => $scheduleType,
+            'scheduledAt' => self::NEW_YEARS_EVE,
+            'cronDefinition' => self::NIGHTLY,
+        ]);
+
+        static::assertSame([], $this->check->problems($state, null));
+    }
+
+    /**
+     * @return array<string, array{string|null}>
+     */
+    public static function knownScheduleTypes(): array
+    {
+        return [
+            'cron' => ['cron'],
+            'the editor\'s cron' => ['recurring'],
+            'job' => [self::JOB],
+            // the scheduler reads an unset type as cron
+            'unset' => [null],
+            'empty' => [''],
+        ];
+    }
+
+    /**
+     * The scheduler runs a job only when the configuration was saved before it, and approving saves now.
+     *
+     * @dataProvider scheduledDatesNotInTheFuture
+     */
+    public function testAScheduledDateNotInTheFutureIsAProblem(string $scheduledAt): void
+    {
+        static::assertSame([self::notInTheFuture($scheduledAt)], $this->check->problems(self::job($scheduledAt), null));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function scheduledDatesNotInTheFuture(): array
+    {
+        return [
+            'a past date' => ['01-01-2026 00:00'],
+            'a minute ago' => ['01-06-2026 11:59'],
+            'now' => ['01-06-2026 12:00'],
+        ];
+    }
+
+    public function testAScheduledDateAMinuteFromNowIsNoProblem(): void
+    {
+        static::assertSame([], $this->check->problems(self::job('01-06-2026 12:01'), null));
+    }
+
+    /** an empty schedule never runs, which is the review's to judge */
+    public function testAnUnsetScheduledDateIsNoProblem(): void
+    {
+        static::assertSame([], $this->check->problems(self::job(''), null));
+        static::assertSame([], $this->check->problems(self::job(null), null));
+    }
+
+    /** the check runs again at the approval, which saves at its own time */
+    public function testAScheduledDateThatPassedBeforeTheApprovalIsAProblemThen(): void
+    {
+        $state = self::job('02-06-2026 08:00');
+        static::assertSame([], $this->check->problems($state, null));
+
+        $approvedLater = ImportConfigCheckFixture::check(
+            ['asset' => static fn (): AssetLoader => new AssetLoader()],
+            ImportConfigCheckFixture::clockAt('2026-06-02 08:30:00'),
+        );
+        static::assertSame(
+            [self::notInTheFuture('02-06-2026 08:00')],
+            $approvedLater->problems($state, self::CONFIGURATION),
+        );
     }
 
     /**
@@ -392,6 +532,78 @@ class ImportConfigCheckTest extends Unit
         );
     }
 
+    /**
+     * @dataProvider unprocessedExecutionTypes
+     */
+    public function testAnExecutionTypeNoQueueCommandProcessesIsAProblem(mixed $executionType, string $printed): void
+    {
+        $state = self::with(self::CONFIGURATION, self::EXECUTION_TYPE, $executionType);
+
+        static::assertSame(
+            [sprintf(self::NOT_AN_EXECUTION_TYPE, $printed)],
+            $this->check->problems($state, null)
+        );
+    }
+
+    /**
+     * @return array<string, array{mixed, string}>
+     */
+    public static function unprocessedExecutionTypes(): array
+    {
+        return [
+            'unknown' => ['foo', 'foo'],
+            'capitalised' => ['Sequential', 'Sequential'],
+            'empty' => ['', ''],
+            'a list' => [['parallel'], self::NOT_A_STRING],
+        ];
+    }
+
+    /**
+     * @dataProvider processedExecutionTypes
+     */
+    public function testAnExecutionTypeAQueueCommandProcessesIsNoProblem(?string $executionType): void
+    {
+        // a missing one is queued as sequential
+        $state = self::with(self::CONFIGURATION, self::EXECUTION_TYPE, $executionType);
+
+        static::assertSame([], $this->check->problems($state, null));
+    }
+
+    /**
+     * @return array<string, array{string|null}>
+     */
+    public static function processedExecutionTypes(): array
+    {
+        return [
+            'sequential' => ['sequential'],
+            'parallel' => ['parallel'],
+            'missing' => [null],
+        ];
+    }
+
+    public function testAStoredExecutionTypeIsNotJudgedAgain(): void
+    {
+        $stored = self::with(self::CONFIGURATION, self::EXECUTION_TYPE, 'foo');
+        $state = self::with($stored, 'processingConfig.doDeltaCheck', true);
+
+        static::assertSame([], $this->check->problems($state, $stored));
+        static::assertSame(
+            [sprintf(self::NOT_AN_EXECUTION_TYPE, 'bar')],
+            $this->check->problems(self::with($state, self::EXECUTION_TYPE, 'bar'), $stored)
+        );
+    }
+
+    public function testAStoredExecutionTypeTheInterpreterCannotTakeStillFailsAChangedInterpreter(): void
+    {
+        $stored = self::with(self::CONFIGURATION, self::EXECUTION_TYPE, ['parallel']);
+        $state = self::with($stored, 'interpreterConfig.settings.path', 'cars');
+
+        static::assertSame(
+            ['interpreterConfig: a setting of the "json" interpreter is missing or has the wrong type.'],
+            $this->check->problems($state, $stored)
+        );
+    }
+
     public function testALoaderTheInstallationLacksIsAProblem(): void
     {
         $state = self::with(self::CONFIGURATION, self::LOADER, ['type' => 'vendor.feed']);
@@ -444,6 +656,71 @@ class ImportConfigCheckTest extends Unit
         static::assertSame(
             [sprintf(self::NOT_A_FIELD, 0, self::MISSING_FIELD)],
             $this->check->problems($state, $stored)
+        );
+    }
+
+    /** an entry for nobody would still replace the adapter permission every non-admin has */
+    public function testAPermissionEntryForNoUserHereIsAProblem(): void
+    {
+        $state = self::with(self::CONFIGURATION, self::PERMISSIONS, [
+            'user' => [['name' => 'data-stewrad', 'read' => true, 'update' => true]],
+        ]);
+
+        static::assertSame(
+            ['permissions.user[0].name "data-stewrad" is not a user here; take the name from list_config_principals.'],
+            $this->check->problems($state, null)
+        );
+    }
+
+    public function testExistingPrincipalsWithFlagsAreNoProblem(): void
+    {
+        $state = self::with(self::CONFIGURATION, self::PERMISSIONS, [
+            'user' => [[
+                'id' => 7,
+                'name' => ImportConfigCheckFixture::USER,
+                'read' => true,
+                'update' => false,
+                'delete' => false,
+            ]],
+            'role' => [['name' => ImportConfigCheckFixture::ROLE, 'read' => true]],
+        ]);
+
+        static::assertSame([], $this->check->problems($state, null));
+    }
+
+    /** a stored entry for a user deleted since is not the proposal's to refuse */
+    public function testPermissionsAreJudgedOnlyWhereAnUpdateChangesThem(): void
+    {
+        $gone = ['name' => 'left-the-company', 'read' => true];
+        $stored = self::with(self::CONFIGURATION, self::PERMISSIONS, ['user' => [$gone]]);
+
+        static::assertSame([], $this->check->problems(self::with($stored, 'general.active', false), $stored));
+
+        $state = self::with($stored, self::PERMISSIONS, [
+            'user' => [$gone],
+            'role' => [['name' => ImportConfigCheckFixture::ROLE, 'read' => 'true']],
+        ]);
+        static::assertSame(
+            ['permissions.role[0].read must be true or false, not "true".'],
+            $this->check->problems($state, $stored)
+        );
+    }
+
+    /** @return array<string, mixed> */
+    private static function job(?string $scheduledAt): array
+    {
+        return self::with(self::CONFIGURATION, self::EXECUTION, [
+            'scheduleType' => self::JOB,
+            'scheduledAt' => $scheduledAt,
+        ]);
+    }
+
+    private static function notInTheFuture(string $scheduledAt): string
+    {
+        return sprintf(
+            'executionConfig.scheduledAt "%s" is not in the future: a job is run only when it is scheduled after '
+                . 'the configuration is saved, so this one would never run.',
+            $scheduledAt,
         );
     }
 

@@ -13,6 +13,7 @@ import type { BackendConfiguration } from '../utils/transformers'
 
 const LABELS: Record<string, string> = {
   'data-importer.resolver.class': 'Class',
+  'data-importer.processing.version-note': 'Version note',
   'data-importer.loader.sftp.remote-path': 'Remote path',
   'data-importer.interpreter.csv.skip-first-row': 'Skip first row',
   'data-importer.resolver.create-location-strategy': 'Location Strategy'
@@ -25,6 +26,10 @@ const configuration = { loaderConfig: { type: 'sftp' }, interpreterConfig: { typ
 describe('fieldLabel', () => {
   it('takes the label the editor shows next to the field', () => {
     expect(fieldLabel('resolverConfig.dataObjectClassId', configuration, t)).toBe('Class')
+  })
+
+  it('labels the version note as the processing step does', () => {
+    expect(fieldLabel('processingConfig.versionNote', configuration, t)).toBe('Version note')
   })
 
   it('spells out a labelled field whose label has no translation', () => {

@@ -186,6 +186,26 @@ class ImportConfigPolicyTest extends Unit
         static::assertSame(['loaderConfig: Empty asset path.'], $policy->problems($emptied, true));
     }
 
+    public function testASqlLoaderWhoseConnectionIsNoDatabaseConnectionIsAProblemAtApproval(): void
+    {
+        $policy = $this->policyStoring(
+            ['general' => ['name' => 'dealer-feed']],
+            ['sql' => static fn (): SqlLoader => new SqlLoader(new Filesystem())],
+        );
+        $state = [
+            'general' => ['name' => 'dealer-feed'],
+            'loaderConfig' => [
+                'type' => 'sql',
+                'settings' => ['connection' => 'no_such_service', 'select' => '*', 'from' => 'cars'],
+            ],
+        ];
+        $message = 'loaderConfig: settings.connection "no_such_service" is not a database connection here; '
+            . 'use one of: "doctrine.dbal.default_connection".';
+
+        static::assertSame([$message], $policy->problems($state, false));
+        static::assertSame([$message], $policy->problems($state, true));
+    }
+
     public function testSettingsALoaderReadsButTheStateLacksAreAProblem(): void
     {
         $policy = new ImportConfigPolicy(
@@ -295,6 +315,24 @@ class ImportConfigPolicyTest extends Unit
         );
     }
 
+    /** an entry for nobody would still replace the adapter permission every non-admin has */
+    public function testAPermissionEntryForNoUserIsAProblemAtApproval(): void
+    {
+        $stored = $this->dealerFeed();
+        $stored['permissions'] = ['user' => [['name' => ImportConfigCheckFixture::USER, 'read' => true]], 'role' => []];
+        $policy = $this->policyStoring($stored);
+
+        $amended = $stored;
+        $amended['permissions']['user'][] = ['name' => 'data-stewrad', 'read' => true, 'update' => true];
+
+        static::assertSame(
+            ['permissions.user[1].name "data-stewrad" is not a user here; '
+                . 'take the name from list_config_principals.'],
+            $policy->problems($amended, false)
+        );
+        static::assertSame([], $policy->problems($stored, false));
+    }
+
     /** an approval judges the merged state: a stored section nobody touched never blocks it */
     public function testABrokenStoredSectionTheApprovalLeavesAloneIsNoProblem(): void
     {
@@ -313,9 +351,27 @@ class ImportConfigPolicyTest extends Unit
         static::assertSame([], $policy->problems($approved, false));
     }
 
+    /** the approval saves at its own time, so a job scheduled before it would never run */
+    public function testAnApprovalOfAJobScheduledInThePastIsRefused(): void
+    {
+        $approved = $this->dealerFeed();
+        $approved['executionConfig'] = ['scheduleType' => 'job', 'scheduledAt' => '01-01-2026 00:00'];
+
+        static::assertSame(
+            ['executionConfig.scheduledAt "01-01-2026 00:00" is not in the future: a job is run only when it is '
+                . 'scheduled after the configuration is saved, so this one would never run.'],
+            $this->policyStoring($this->dealerFeed())->problems($approved, false),
+        );
+    }
+
     public function testAStoredLoaderSettingThatChangesOnlyItsTypeIsJudged(): void
     {
-        $settings = ['connection' => 'default', 'select' => '*', 'from' => 'cars', 'where' => ''];
+        $settings = [
+            'connection' => 'doctrine.dbal.default_connection',
+            'select' => '*',
+            'from' => 'cars',
+            'where' => '',
+        ];
         $policy = $this->policyStoring(
             ['general' => ['name' => 'dealer-feed'], 'loaderConfig' => ['type' => 'sql', 'settings' => $settings]],
             ['sql' => static fn (): SqlLoader => new SqlLoader(new Filesystem())],

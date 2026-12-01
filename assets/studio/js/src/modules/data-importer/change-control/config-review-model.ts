@@ -58,6 +58,7 @@ const KNOWN_PATHS = new Set([
   'processingConfig.doDeltaCheck',
   'processingConfig.doArchiveImportFile',
   'processingConfig.disableVersioning',
+  'processingConfig.versionNote',
   'processingConfig.cleanup.doCleanup',
   'processingConfig.cleanup.strategy',
   'processingConfig.logging.disableInfoLogs',

@@ -186,6 +186,17 @@ final readonly class ImportConfigProposalBuilder
             ));
         }
 
+        $notObjects = ProposedImportConfiguration::nonObjectSections($proposed, $stored);
+        if ($notObjects !== []) {
+            throw new ProposalRefusedException(sprintf(
+                '%s must be an object of its settings, as get_import_config returns it. Send the '
+                . 'section as read with your changes applied, or leave it out to keep it as it is.',
+                implode(', ', $notObjects),
+            ));
+        }
+
+        $proposed = ProposedImportConfiguration::withoutEmptySections($proposed);
+
         $withheld = ConfigDocument::refusedPaths($proposed, $this->policy);
         if ($withheld !== []) {
             throw new ProposalRefusedException(sprintf(
@@ -231,8 +242,14 @@ final readonly class ImportConfigProposalBuilder
         }
 
         // a change the import would ignore is not worth a reviewer's turn; a create is
-        // reviewed whole, and a copy legitimately carries the inert values its source has
+        // reviewed whole, and a copy legitimately carries the inert values its source has,
+        // but not a switch that stops every import
         if ($existing === null) {
+            $unusable = ProposedImportConfiguration::switchesWithoutTheirSetting($state);
+            if ($unusable !== []) {
+                throw new ProposalRefusedException(implode("\n", $unusable));
+            }
+
             return;
         }
 

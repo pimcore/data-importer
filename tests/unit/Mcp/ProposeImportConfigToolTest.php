@@ -22,6 +22,7 @@ use Mcp\Server\Capability\Attribute\McpTool;
 use Pimcore\Bundle\DataHubBundle\Configuration;
 use Pimcore\Bundle\DataHubBundle\Proposal\ConfigDocument;
 use Pimcore\Bundle\DataHubBundle\Proposal\StoredConfigurationsInterface;
+use Pimcore\Bundle\DataHubBundle\Service\AdapterAvailabilityServiceInterface;
 use Pimcore\Bundle\DataHubBundle\Service\Studio\ConfigurationServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigPolicy;
 use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\ImportConfigProposalBuilder;
@@ -40,6 +41,7 @@ use Pimcore\Bundle\StudioBackendBundle\Mcp\Exception\InvalidMcpToolArgumentExcep
 use Pimcore\Bundle\StudioBackendBundle\Mcp\Tool\McpToolErrorHandlerInterface;
 use Pimcore\Bundle\StudioBackendBundle\Security\Authenticator\Mcp\McpAccessTokenAuthenticator;
 use Pimcore\Bundle\StudioBackendBundle\Security\Service\SecurityServiceInterface;
+use Pimcore\Model\User;
 use Pimcore\Model\UserInterface;
 use Pimcore\Model\Version\CoauthorContext;
 use ReflectionMethod;
@@ -55,6 +57,9 @@ class ProposeImportConfigToolTest extends Unit
     private const string SESSION = 'session-7';
 
     private const string SECRET = 'test-secret';
+
+    /** may configure imports and create Data Importer configurations */
+    private const array CREATOR = ['plugin_datahub_config', 'plugin_datahub_adapter_dataImporterDataObject'];
 
     protected function _before(): void
     {
@@ -126,6 +131,9 @@ class ProposeImportConfigToolTest extends Unit
         $stored->method('getName')->willReturn('dealer-feed');
         $stored->method('getType')->willReturn(ImportConfigPolicy::CONFIG_TYPE);
         $stored->method('getConfiguration')->willReturn($this->complete());
+        $stored->method('isAllowed')->willReturnCallback(
+            static fn (string $type, ?User $user): bool => $type === 'read' && $user?->getId() === 42
+        );
         $stored->expects($this->never())->method('save');
 
         $recorded = [];
@@ -143,6 +151,31 @@ class ProposeImportConfigToolTest extends Unit
         static::assertFalse($recorded['isNew']);
         static::assertSame('xml', $recorded['subjectState']['interpreterConfig']['type']);
         static::assertArrayNotHasKey(ConfigDocument::CREATE_MARKER, $recorded['subjectState']);
+    }
+
+    /** the create permission is for new configurations only: a readable one may be changed without it */
+    public function testAChangeToAReadableConfigurationNeedsNoCreatePermission(): void
+    {
+        $stored = $this->createStub(Configuration::class);
+        $stored->method('getName')->willReturn('dealer-feed');
+        $stored->method('getType')->willReturn(ImportConfigPolicy::CONFIG_TYPE);
+        $stored->method('getConfiguration')->willReturn($this->complete());
+        $stored->method('isAllowed')->willReturnCallback(static fn (string $type): bool => $type === 'read');
+
+        $recorded = [];
+        $sessions = $this->createMock(AgentSessionServiceInterface::class);
+        $sessions->expects($this->once())
+            ->method('setProposalData')
+            ->willReturnCallback(static function (string $session, string $id, array $data) use (&$recorded): void {
+                $recorded = $data;
+            });
+
+        $result = $this->tool($sessions, static fn (): Configuration => $stored, permissions: ['plugin_datahub_config'])
+            ->execute('dealer-feed', ['interpreterConfig' => self::XML_INTERPRETER]);
+
+        static::assertFalse($result->isError);
+        static::assertFalse($recorded['isNew']);
+        static::assertSame('Proposed changes to the dealer-feed configuration', $recorded['label']);
     }
 
     /** names are unique across adapters: another adapter's document must never reach a review */
@@ -166,6 +199,93 @@ class ProposeImportConfigToolTest extends Unit
             'The name "vendor-api" is taken by another Data Hub configuration: choose another name.',
             $this->payload($result)['error']
         );
+    }
+
+    /** a configuration the user may not open must not show through the card label or the review */
+    public function testAConfigurationTheUserMayNotReadIsAnsweredAsMissing(): void
+    {
+        $hidden = $this->createMock(Configuration::class);
+        $hidden->method('getName')->willReturn('QA-hidden');
+        $hidden->method('getType')->willReturn(ImportConfigPolicy::CONFIG_TYPE);
+        $hidden->method('isAllowed')->willReturn(false);
+        $hidden->expects($this->never())->method('getConfiguration');
+
+        $sessions = $this->createMock(AgentSessionServiceInterface::class);
+        $sessions->expects($this->never())->method('setProposalData');
+
+        $result = $this->tool($sessions, static fn (): Configuration => $hidden)
+            ->execute('QA-hidden', ['interpreterConfig' => self::XML_INTERPRETER]);
+
+        static::assertTrue($result->isError);
+        static::assertSame(
+            ['error' => 'No import configuration named "QA-hidden".', 'code' => 'invalid_request'],
+            $this->payload($result)
+        );
+    }
+
+    public function testACreateWithoutTheCreatePermissionIsRefused(): void
+    {
+        $sessions = $this->createMock(AgentSessionServiceInterface::class);
+        $sessions->expects($this->never())->method('setProposalData');
+
+        $result = $this->tool($sessions, static fn (): null => null, permissions: ['plugin_datahub_config'])
+            ->execute('dealer-feed', $this->complete());
+
+        static::assertTrue($result->isError);
+        static::assertSame(
+            ['error' => 'Missing permission to create an import configuration.', 'code' => 'invalid_request'],
+            $this->payload($result)
+        );
+    }
+
+    public function testADataHubAdminMayProposeACreate(): void
+    {
+        $sessions = $this->createMock(AgentSessionServiceInterface::class);
+        $sessions->expects($this->once())->method('setProposalData');
+
+        $result = $this->tool(
+            $sessions,
+            static fn (): null => null,
+            permissions: ['plugin_datahub_config', 'plugin_datahub_admin'],
+        )->execute('dealer-feed', $this->complete());
+
+        static::assertFalse($result->isError);
+    }
+
+    /** as in the Data Hub, a switched-off adapter is unavailable to admins too */
+    public function testADisabledAdapterIsRefusedBeforeAnythingIsRead(): void
+    {
+        $sessions = $this->createMock(AgentSessionServiceInterface::class);
+        $sessions->expects($this->never())->method('setProposalData');
+        $find = static fn (): never => throw new UnexpectedValueException('must not be read');
+
+        $result = $this->tool(
+            $sessions,
+            $find,
+            permissions: ['plugin_datahub_config', 'plugin_datahub_admin'],
+            adapterEnabled: false,
+        )->execute('dealer-feed', $this->complete());
+
+        static::assertTrue($result->isError);
+        static::assertSame(
+            [
+                'error' => 'The dataImporterDataObject adapter is not enabled on this installation.',
+                'code' => 'not_found',
+            ],
+            $this->payload($result)
+        );
+    }
+
+    public function testACurrentUserThatIsNoPimcoreUserRecordsNothing(): void
+    {
+        $sessions = $this->createMock(AgentSessionServiceInterface::class);
+        $sessions->expects($this->never())->method('setProposalData');
+
+        $result = $this->tool($sessions, static fn (): null => null, pimcoreUser: false)
+            ->execute('dealer-feed', $this->complete());
+
+        static::assertTrue($result->isError);
+        static::assertSame('permission_denied', $this->payload($result)['code']);
     }
 
     public function testAFailedReadIsAnErrorNotANewConfiguration(): void
@@ -210,7 +330,7 @@ class ProposeImportConfigToolTest extends Unit
         $sessions = $this->createMock(AgentSessionServiceInterface::class);
         $sessions->expects($this->never())->method('setProposalData');
 
-        $result = $this->tool($sessions, static fn (): null => null, allowed: false)
+        $result = $this->tool($sessions, static fn (): null => null, permissions: [])
             ->execute('dealer-feed', $this->complete());
 
         static::assertTrue($result->isError);
@@ -248,16 +368,29 @@ class ProposeImportConfigToolTest extends Unit
         static::assertSame([McpProposalContext::sessionIdOf(self::SECRET, 42, 'erp-sync')], $recorded);
     }
 
+    /** @param list<string> $permissions */
     private function tool(
         AgentSessionServiceInterface $sessions,
         Closure $find,
-        bool $allowed = true,
+        array $permissions = self::CREATOR,
         ?string $session = self::SESSION,
         ?string $mcpServer = null,
+        bool $adapterEnabled = true,
+        bool $pimcoreUser = true,
     ): ProposeImportConfigTool {
-        $user = $this->createStub(UserInterface::class);
-        $user->method('isAllowed')->willReturn($allowed);
-        $user->method('getId')->willReturn(42);
+        if ($pimcoreUser) {
+            $user = new User();
+            $user->setId(42);
+            $user->setPermissions($permissions);
+        } else {
+            $user = $this->createStub(UserInterface::class);
+            $user->method('isAllowed')->willReturn(true);
+            $user->method('getId')->willReturn(42);
+        }
+        $adapters = $this->createStub(AdapterAvailabilityServiceInterface::class);
+        $adapters->method('isEnabled')->willReturnCallback(
+            static fn (string $type): bool => $adapterEnabled && $type === ImportConfigPolicy::CONFIG_TYPE
+        );
         $security = $this->createStub(SecurityServiceInterface::class);
         $security->method('getCurrentUser')->willReturn($user);
 
@@ -302,6 +435,7 @@ class ProposeImportConfigToolTest extends Unit
                 ImportConfigCheckFixture::check(),
                 $this->policy(),
             ),
+            $adapters,
             $find,
         );
     }
