@@ -101,6 +101,14 @@ final class ProposedImportConfiguration
     ];
 
     /**
+     * The switches the import itself cannot run without their GATED setting: delta check reads
+     * the id column of every row. Cleanup takes its identifiers from the resolver instead.
+     */
+    private const array NEEDS_ITS_SETTING = [
+        'processingConfig.doDeltaCheck',
+    ];
+
+    /**
      * Every field the document fixes the spelling of. A path outside this list is either one
      * the installation already stores or a key nobody can act on: the editor binds no field
      * to it and the import never reads it, so a proposal carrying it would review as a change
@@ -467,11 +475,12 @@ final class ProposedImportConfiguration
     {
         $problems = [];
         foreach (self::GATED as $path => $switch) {
-            $gate = self::at($state, $switch);
+            $gateOff = self::isOffAt($switch, self::at($state, $switch));
             if (
-                self::isOff($gate)
+                $gateOff
+                && in_array($path, self::NEEDS_ITS_SETTING, true)
                 && self::isOnSwitch($path, self::at($state, $path))
-                && !self::isOff(self::at($stored, $switch))
+                && !self::isOffAt($switch, self::at($stored, $switch))
             ) {
                 $problems[] = sprintf(
                     '%s needs %s; switch %s off in the same proposal, or keep %s',
@@ -486,10 +495,10 @@ final class ProposedImportConfiguration
 
             $before = self::at($stored, $path);
             $after = self::at($state, $path);
-            if ($before === $after || self::isOff($after)) {
+            if ($before === $after || self::isOffAt($path, $after)) {
                 continue;
             }
-            if (self::isOff($gate)) {
+            if ($gateOff) {
                 $problems[] = sprintf(
                     '%s has no effect while %s is off; switch it on in the same proposal, or leave %s as it is',
                     $path,
@@ -504,7 +513,7 @@ final class ProposedImportConfiguration
 
     /**
      * The switches a new configuration turns on without the setting they read: delta check
-     * or cleanup without an id column never queues a row. A create is reviewed whole, so
+     * without an id column never queues a row. A create is reviewed whole, so
      * only this is judged, not the inert values a copy carries.
      *
      * @param array<string, mixed> $state
@@ -514,7 +523,7 @@ final class ProposedImportConfiguration
     public static function switchesWithoutTheirSetting(array $state): array
     {
         $problems = [];
-        foreach (self::SWITCHES as $path) {
+        foreach (self::NEEDS_ITS_SETTING as $path) {
             $needed = self::GATED[$path];
             if (self::isOnSwitch($path, self::at($state, $path)) && self::isOff(self::at($state, $needed))) {
                 $problems[] = sprintf('%s needs %s; set %s, or switch %s off', $path, $needed, $needed, $path);
@@ -527,6 +536,12 @@ final class ProposedImportConfiguration
     private static function isOff(mixed $value): bool
     {
         return $value === null || $value === '' || $value === false;
+    }
+
+    /** A switch is off as the importer reads it (`0` and `"0"` too); any other setting only when empty. */
+    private static function isOffAt(string $path, mixed $value): bool
+    {
+        return in_array($path, self::SWITCHES, true) ? !self::isOnSwitch($path, $value) : self::isOff($value);
     }
 
     /** The importer reads a switch as on whenever it is truthy (`empty()`, a loose bool cast), not only `true`. */

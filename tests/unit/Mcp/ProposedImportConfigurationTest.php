@@ -19,8 +19,6 @@ use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\ProposedImportConfiguration;
 
 class ProposedImportConfigurationTest extends Unit
 {
-    private const CLEANUP_NEEDS_ID_COLUMN = 'processingConfig.cleanup.doCleanup needs processingConfig.idDataIndex;';
-
     public function testASectionLeftOutKeepsItsStoredValue(): void
     {
         $folded = ProposedImportConfiguration::fold($this->stored(), [
@@ -327,11 +325,11 @@ class ProposedImportConfigurationTest extends Unit
         ], $problems);
     }
 
-    public function testRemovingTheIdColumnUnderAnActiveCleanupIsRefused(): void
+    public function testRemovingTheIdColumnUnderAnActiveDeltaCheckIsRefused(): void
     {
         $stored = $this->stored();
         $stored['processingConfig']['idDataIndex'] = 'id';
-        $stored['processingConfig']['cleanup']['doCleanup'] = true;
+        $stored['processingConfig']['doDeltaCheck'] = true;
         $state = $stored;
         unset($state['processingConfig']['idDataIndex']);
 
@@ -339,7 +337,7 @@ class ProposedImportConfigurationTest extends Unit
 
         static::assertCount(1, $problems);
         static::assertStringStartsWith(
-            self::CLEANUP_NEEDS_ID_COLUMN,
+            'processingConfig.doDeltaCheck needs processingConfig.idDataIndex;',
             $problems[0],
         );
     }
@@ -364,9 +362,11 @@ class ProposedImportConfigurationTest extends Unit
     }
 
     /**
+     * cleanup takes its identifiers from the resolver, not from the id column
+     *
      * @dataProvider truthySwitchValues
      */
-    public function testClearingTheIdColumnUnderATruthyCleanupIsRefused(mixed $switch): void
+    public function testClearingTheIdColumnUnderAnActiveCleanupIsFine(mixed $switch): void
     {
         $stored = $this->stored();
         $stored['processingConfig']['idDataIndex'] = 'id';
@@ -374,13 +374,7 @@ class ProposedImportConfigurationTest extends Unit
         $state = $stored;
         $state['processingConfig']['idDataIndex'] = '';
 
-        $problems = ProposedImportConfiguration::ineffectiveChanges($stored, $state);
-
-        static::assertCount(1, $problems);
-        static::assertStringStartsWith(
-            self::CLEANUP_NEEDS_ID_COLUMN,
-            $problems[0],
-        );
+        static::assertSame([], ProposedImportConfiguration::ineffectiveChanges($stored, $state));
     }
 
     /**
@@ -415,16 +409,38 @@ class ProposedImportConfigurationTest extends Unit
         return ['int 0' => [0], 'string 0' => ['0'], 'false' => [false]];
     }
 
-    public function testClearingTheIdColumnTogetherWithTheDeltaCheckIsFine(): void
+    /**
+     * @dataProvider falsySwitchValues
+     */
+    public function testClearingTheIdColumnTogetherWithTheDeltaCheckIsFine(mixed $switch): void
     {
         $stored = $this->stored();
         $stored['processingConfig']['idDataIndex'] = 'id';
         $stored['processingConfig']['doDeltaCheck'] = true;
         $state = $stored;
         $state['processingConfig']['idDataIndex'] = '';
-        $state['processingConfig']['doDeltaCheck'] = false;
+        $state['processingConfig']['doDeltaCheck'] = $switch;
 
         static::assertSame([], ProposedImportConfiguration::ineffectiveChanges($stored, $state));
+    }
+
+    /**
+     * a cleanup switch the importer reads as off hides the strategy too
+     *
+     * @dataProvider falsySwitchValues
+     */
+    public function testAStrategyChangedBehindAFalsyCleanupIsIneffective(mixed $switch): void
+    {
+        $stored = $this->stored();
+        $stored['processingConfig']['idDataIndex'] = 'id';
+        $stored['processingConfig']['cleanup'] = ['doCleanup' => $switch, 'strategy' => 'unpublish'];
+        $state = $stored;
+        $state['processingConfig']['cleanup']['strategy'] = 'delete';
+
+        static::assertSame([
+            'processingConfig.cleanup.strategy has no effect while processingConfig.cleanup.doCleanup is off; '
+            . 'switch it on in the same proposal, or leave processingConfig.cleanup.strategy as it is',
+        ], ProposedImportConfiguration::ineffectiveChanges($stored, $state));
     }
 
     /** a strategy is a choice, not a switch: it simply rests while cleanup is off */
@@ -469,7 +485,7 @@ class ProposedImportConfigurationTest extends Unit
         );
     }
 
-    public function testANewConfigurationWithBothSwitchesButNoIdColumnNamesBoth(): void
+    public function testANewConfigurationWithBothSwitchesButNoIdColumnNamesOnlyTheDeltaCheck(): void
     {
         $state = $this->stored();
         $state['processingConfig']['doDeltaCheck'] = true;
@@ -477,15 +493,19 @@ class ProposedImportConfigurationTest extends Unit
 
         $problems = ProposedImportConfiguration::switchesWithoutTheirSetting($state);
 
-        static::assertCount(2, $problems);
-        static::assertStringStartsWith(
-            self::CLEANUP_NEEDS_ID_COLUMN,
-            $problems[0],
-        );
+        static::assertCount(1, $problems);
         static::assertStringStartsWith(
             'processingConfig.doDeltaCheck needs processingConfig.idDataIndex;',
-            $problems[1],
+            $problems[0],
         );
+    }
+
+    public function testANewConfigurationWithCleanupButNoIdColumnIsUsable(): void
+    {
+        $state = $this->stored();
+        $state['processingConfig']['cleanup'] = ['doCleanup' => true, 'strategy' => 'delete'];
+
+        static::assertSame([], ProposedImportConfiguration::switchesWithoutTheirSetting($state));
     }
 
     /**
@@ -494,8 +514,7 @@ class ProposedImportConfigurationTest extends Unit
     public function testANewConfigurationWithItsIdColumnOrItsSwitchesOffIsUsable(
         mixed $idDataIndex,
         mixed $switch,
-    ): void
-    {
+    ): void {
         $state = $this->stored();
         $state['processingConfig']['idDataIndex'] = $idDataIndex;
         $state['processingConfig']['doDeltaCheck'] = $switch;
