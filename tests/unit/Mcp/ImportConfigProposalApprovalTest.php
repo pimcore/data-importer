@@ -46,6 +46,8 @@ class ImportConfigProposalApprovalTest extends Unit
 {
     private const string NAME = 'sftp-feed';
 
+    private const string REMOTE_PATH = '/feeds/cars.csv';
+
     /** @var list<array<string, mixed>> */
     private array $saved = [];
 
@@ -152,13 +154,13 @@ class ImportConfigProposalApprovalTest extends Unit
         // a person enters the credentials in the editor once the configuration exists
         $document = $this->sftp();
         unset($document['general']);
-        $document['loaderConfig']['settings'] = ['port' => 22, 'remotePath' => '/feeds/cars.csv'];
+        $document['loaderConfig']['settings'] = ['port' => 22, 'remotePath' => self::REMOTE_PATH];
         $state = $this->builder(null)->build(self::NAME, $document, null);
 
         $this->expectException(InvalidChangeException::class);
         $this->expectExceptionMessage(
-            'The import configuration "sftp-feed" was saved after this proposal to create it was made, so it was not changed. '
-            . 'Reject this proposal and propose it again as a change of the saved configuration.'
+            'The import configuration "sftp-feed" was saved after this proposal to create it was made, '
+            . 'so it was not changed. Reject this proposal and propose it again as a change of the saved configuration.'
         );
         $this->handler($this->stored($this->sftp()))
             ->applyMerged($this->subject(), $state, $this->approver(), MergeSaveMode::Publish);
@@ -170,7 +172,8 @@ class ImportConfigProposalApprovalTest extends Unit
         $state = $this->builder(null)->build(self::NAME, $this->proposable(), null);
 
         try {
-            $this->handler($this->stored(['general' => ['name' => self::NAME, 'type' => ImportConfigPolicy::CONFIG_TYPE]]))
+            $added = ['general' => ['name' => self::NAME, 'type' => ImportConfigPolicy::CONFIG_TYPE]];
+            $this->handler($this->stored($added))
                 ->applyMerged($this->subject(), $state, $this->approver(), MergeSaveMode::Publish);
             static::fail('the create was applied onto the configuration added since');
         } catch (InvalidChangeException $e) {
@@ -199,7 +202,7 @@ class ImportConfigProposalApprovalTest extends Unit
 
         $this->handler(null)->applyMerged($this->subject(), $state, $this->approver(), MergeSaveMode::Publish);
 
-        static::assertSame('/feeds/cars.csv', $this->saved[0]['loaderConfig']['settings']['remotePath']);
+        static::assertSame(self::REMOTE_PATH, $this->saved[0]['loaderConfig']['settings']['remotePath']);
     }
 
     private function builder(?Configuration $stored): ImportConfigProposalBuilder
@@ -282,7 +285,7 @@ class ImportConfigProposalApprovalTest extends Unit
     private function proposable(): array
     {
         $document = $this->sftp();
-        $document['loaderConfig']['settings'] = ['port' => 22, 'remotePath' => '/feeds/cars.csv'];
+        $document['loaderConfig']['settings'] = ['port' => 22, 'remotePath' => self::REMOTE_PATH];
 
         return $document;
     }
@@ -297,7 +300,7 @@ class ImportConfigProposalApprovalTest extends Unit
                 'port' => 22,
                 'username' => 'feed',
                 'password' => 'stored-secret',
-                'remotePath' => '/feeds/cars.csv',
+                'remotePath' => self::REMOTE_PATH,
             ]],
             'interpreterConfig' => ['type' => 'json'],
             'resolverConfig' => [

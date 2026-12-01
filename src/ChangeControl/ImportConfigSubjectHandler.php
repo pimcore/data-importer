@@ -75,7 +75,8 @@ final readonly class ImportConfigSubjectHandler implements SubjectHandlerInterfa
         if (($finalData[ConfigDocument::CREATE_MARKER] ?? false) === true
             && $this->stored->find($name)?->getType() === ImportConfigPolicy::CONFIG_TYPE) {
             throw InvalidChangeException::because(sprintf(
-                'The import configuration "%s" was saved after this proposal to create it was made, so it was not changed. '
+                'The import configuration "%s" was saved after this proposal to create it was made, '
+                . 'so it was not changed. '
                 . 'Reject this proposal and propose it again as a change of the saved configuration.',
                 $name,
             ));

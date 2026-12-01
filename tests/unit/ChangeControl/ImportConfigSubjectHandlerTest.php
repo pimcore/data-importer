@@ -83,7 +83,9 @@ class ImportConfigSubjectHandlerTest extends Unit
         $inner->expects(static::never())->method('applyMerged');
 
         $this->expectException(InvalidChangeException::class);
-        $this->expectExceptionMessage('The import configuration "car-feed" was saved after this proposal to create it was made');
+        $this->expectExceptionMessage(
+            'The import configuration "car-feed" was saved after this proposal to create it was made'
+        );
         (new ImportConfigSubjectHandler($inner, $this->stored(ImportConfigPolicy::CONFIG_TYPE)))
             ->applyMerged($this->subject(), $state, $this->createStub(UserInterface::class), MergeSaveMode::Publish);
     }
