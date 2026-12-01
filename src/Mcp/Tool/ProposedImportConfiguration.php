@@ -468,7 +468,11 @@ final class ProposedImportConfiguration
         $problems = [];
         foreach (self::GATED as $path => $switch) {
             $gate = self::at($state, $switch);
-            if (self::isOff($gate) && self::isOnSwitch($path, self::at($state, $path)) && !self::isOff(self::at($stored, $switch))) {
+            if (
+                self::isOff($gate)
+                && self::isOnSwitch($path, self::at($state, $path))
+                && !self::isOff(self::at($stored, $switch))
+            ) {
                 $problems[] = sprintf(
                     '%s needs %s; switch %s off in the same proposal, or keep %s',
                     $path,
