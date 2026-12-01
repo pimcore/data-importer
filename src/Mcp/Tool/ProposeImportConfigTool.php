@@ -22,12 +22,15 @@ use Mcp\Capability\Attribute\Schema;
 use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 use Pimcore\Bundle\DataHubBundle\Configuration;
+use Pimcore\Bundle\DataHubBundle\Service\AdapterAvailabilityServiceInterface;
+use Pimcore\Bundle\DataHubBundle\Utils\Constants\PermissionConstants as DataHubPermissions;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigPolicy;
 use Pimcore\Bundle\PimcoreAgentBundle\Proposal\ProposalWidgetEmitter;
 use Pimcore\Bundle\PimcoreAgentBundle\Security\BoundSessionReferenceResolver;
 use Pimcore\Bundle\PimcoreAgentBundle\Service\AgentSessionServiceInterface;
 use Pimcore\Bundle\StudioBackendBundle\Mcp\Tool\McpToolErrorHandlerInterface;
 use Pimcore\Bundle\StudioBackendBundle\Security\Service\SecurityServiceInterface;
+use Pimcore\Model\User;
 use function random_bytes;
 use function sprintf;
 use Throwable;
@@ -50,6 +53,8 @@ final readonly class ProposeImportConfigTool
 
     private const string PROPOSAL_TYPE = 'subject-update';
 
+    private const string CODE_NOT_FOUND = 'not_found';
+
     public function __construct(
         private AgentSessionServiceInterface $sessionService,
         private ProposalWidgetEmitter $widgetEmitter,
@@ -57,6 +62,7 @@ final readonly class ProposeImportConfigTool
         private SecurityServiceInterface $securityService,
         private McpToolErrorHandlerInterface $errorHandler,
         private ImportConfigProposalBuilder $proposals,
+        private AdapterAvailabilityServiceInterface $adapters,
         /** the configuration stored under a name, null when there is none */
         private ?Closure $find = null,
     ) {
@@ -98,6 +104,13 @@ final readonly class ProposeImportConfigTool
         if ($denied !== null) {
             return $denied;
         }
+        // a disabled adapter type is unavailable to everyone, admins included, as in the Data Hub
+        if (!$this->adapters->isEnabled(ImportConfigPolicy::CONFIG_TYPE)) {
+            return $this->errorResult(
+                sprintf('The %s adapter is not enabled on this installation.', ImportConfigPolicy::CONFIG_TYPE),
+                self::CODE_NOT_FOUND
+            );
+        }
 
         try {
             // the chat's session, or in a configured MCP server the acting user's session on that server
@@ -106,7 +119,16 @@ final readonly class ProposeImportConfigTool
                 return $this->errorResult('No chat session context.');
             }
 
+            $user = $this->securityService->getCurrentUser();
+            if (!$user instanceof User) {
+                return $this->errorResult(
+                    'Missing permission to propose import configurations.',
+                    self::CODE_PERMISSION_DENIED
+                );
+            }
+
             $existing = $this->load($name);
+            $this->assertMayPropose($user, $name, $existing);
             $state = $this->proposals->build($name, $configuration, $existing);
 
             $proposalId = bin2hex(random_bytes(16));
@@ -122,7 +144,7 @@ final readonly class ProposeImportConfigTool
                 'label' => $label,
                 // the card and the review title say "new" rather than "changed" on this
                 'isNew' => $existing === null,
-            ], (int) $this->securityService->getCurrentUser()->getId());
+            ], (int) $user->getId());
 
             $result = ['proposalId' => $proposalId, 'name' => $name];
             $result += $this->widgetEmitter->buildAutoEmit(
@@ -161,5 +183,27 @@ final readonly class ProposeImportConfigTool
         }
 
         return $configuration;
+    }
+
+    /**
+     * The Data Hub's own checks: a configuration the user may not open does not exist for them,
+     * and an agent proposes no create its user could not make by hand.
+     *
+     * @throws ProposalRefusedException
+     */
+    private function assertMayPropose(User $user, string $name, ?Configuration $existing): void
+    {
+        if ($existing !== null) {
+            if (!$existing->isAllowed(DataHubPermissions::PLUGIN_DATA_HUB_PERMISSION_READ, $user)) {
+                throw new ProposalRefusedException(sprintf('No import configuration named "%s".', $name));
+            }
+
+            return;
+        }
+
+        $createPermission = DataHubPermissions::PLUGIN_DATA_HUB_ADAPTER_PREFIX . ImportConfigPolicy::CONFIG_TYPE;
+        if (!$user->isAllowed(DataHubPermissions::PLUGIN_DATA_HUB_ADMIN) && !$user->isAllowed($createPermission)) {
+            throw new ProposalRefusedException('Missing permission to create an import configuration.');
+        }
     }
 }
