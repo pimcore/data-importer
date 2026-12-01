@@ -160,7 +160,12 @@ class ImportConfigProposalBuilderTest extends Unit
     public function testAnEmptyGeneralKeepsTheStoredOne(): void
     {
         $stored = $this->complete();
-        $stored['general'] = ['name' => 'dealer-feed', 'active' => true, 'description' => 'Nightly feed', 'group' => 'feeds'];
+        $stored['general'] = [
+            'name' => 'dealer-feed',
+            'active' => true,
+            'description' => 'Nightly feed',
+            'group' => 'feeds',
+        ];
         $document = $stored;
         $document['general'] = [];
         $document['interpreterConfig'] = self::XML_INTERPRETER;
@@ -188,7 +193,11 @@ class ImportConfigProposalBuilderTest extends Unit
     public function testAnEmptyMappingListStillClearsTheMappings(): void
     {
         $stored = $this->complete();
-        $stored['mappingConfig'] = [['label' => 'vin', 'dataSourceIndex' => ['0'], 'dataTarget' => ['type' => 'direct', 'settings' => ['fieldName' => 'vin']]]];
+        $stored['mappingConfig'] = [[
+            'label' => 'vin',
+            'dataSourceIndex' => ['0'],
+            'dataTarget' => ['type' => 'direct', 'settings' => ['fieldName' => 'vin']],
+        ]];
         $document = $stored;
         $document['mappingConfig'] = [];
 
