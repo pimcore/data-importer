@@ -27,6 +27,8 @@ use function sprintf;
 /**
  * Import configurations as a Change Control subject: the Data Hub's handler, with the refusals an
  * approver can act on worded for them.
+ *
+ * @internal
  */
 final readonly class ImportConfigSubjectHandler implements SubjectHandlerInterface
 {
