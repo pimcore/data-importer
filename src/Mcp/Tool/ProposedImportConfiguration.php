@@ -169,8 +169,8 @@ final class ProposedImportConfiguration
      * Sections sent as something other than an object. The subject's identity is written into
      * general before anything else reads it, so a null general would turn into one holding only
      * that identity, and a scalar or a list cannot hold it at all. An empty object decodes to an
-     * empty list and is withoutEmptySections' to drop. A value the stored document already
-     * carries under that section is no change and passes.
+     * empty list and passes here; withoutEmptySections() drops it. A value the stored document
+     * already carries under that section is no change and passes.
      *
      * @param array<string, mixed> $proposed
      * @param array<string, mixed> $stored
