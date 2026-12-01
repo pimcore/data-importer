@@ -32,4 +32,7 @@ They reach a caller in one of two ways:
   the proposal is stored in the chat session and reviewed on its card; from a Studio-managed server it is stored in the
   calling user's session on that server and reviewed in Studio's change requests.
 - **Permissions:** every tool runs as the calling user. It needs the `plugin_datahub_config` permission and, for a
-  single configuration, read access to it (`list_import_configs` lists only those).
+  single configuration, read access to it (`list_import_configs` lists only those). `propose_import_config` refuses a
+  change to a configuration the user may not read, and a new configuration unless the user has the
+  `plugin_datahub_admin` permission or the adapter permission `plugin_datahub_adapter_dataImporterDataObject`, as
+  creating one by hand needs.
