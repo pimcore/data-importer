@@ -101,10 +101,12 @@ final class ProposedImportConfiguration
     ];
 
     /**
-     * The switches the import itself cannot run without their GATED setting: delta check reads
-     * the id column of every row. Cleanup takes its identifiers from the resolver instead.
+     * The switches that must not stay on without their GATED setting: delta check reads the id
+     * column of every row; cleanup does not, but the editor hides its switch and strategy without
+     * an id column, so an active delete or unpublish could no longer be seen or switched off.
      */
     private const array NEEDS_ITS_SETTING = [
+        'processingConfig.cleanup.doCleanup',
         'processingConfig.doDeltaCheck',
     ];
 
@@ -464,7 +466,7 @@ final class ProposedImportConfiguration
      *
      * The other way round, a switch the proposal turns off while a setting behind it stays on
      * leaves that setting hidden in the editor but still read by the import: delta check
-     * without an id column queues no row at all.
+     * without an id column queues no row at all, and a cleanup could not be switched off.
      *
      * @param array<string, mixed> $stored
      * @param array<string, mixed> $state
@@ -512,8 +514,8 @@ final class ProposedImportConfiguration
     }
 
     /**
-     * The switches a new configuration turns on without the setting they read: delta check
-     * without an id column never queues a row. A create is reviewed whole, so
+     * The switches a new configuration turns on without their id column: delta check would
+     * never queue a row, cleanup would run hidden in the editor. A create is reviewed whole, so
      * only this is judged, not the inert values a copy carries.
      *
      * @param array<string, mixed> $state
