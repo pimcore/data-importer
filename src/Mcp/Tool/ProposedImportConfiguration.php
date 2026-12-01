@@ -502,6 +502,28 @@ final class ProposedImportConfiguration
         return $problems;
     }
 
+    /**
+     * The switches a new configuration turns on without the setting they read: delta check
+     * or cleanup without an id column never queues a row. A create is reviewed whole, so
+     * only this is judged, not the inert values a copy carries.
+     *
+     * @param array<string, mixed> $state
+     *
+     * @return list<string>
+     */
+    public static function switchesWithoutTheirSetting(array $state): array
+    {
+        $problems = [];
+        foreach (self::SWITCHES as $path) {
+            $needed = self::GATED[$path];
+            if (self::isOnSwitch($path, self::at($state, $path)) && self::isOff(self::at($state, $needed))) {
+                $problems[] = sprintf('%s needs %s; set %s, or switch %s off', $path, $needed, $needed, $path);
+            }
+        }
+
+        return $problems;
+    }
+
     private static function isOff(mixed $value): bool
     {
         return $value === null || $value === '' || $value === false;

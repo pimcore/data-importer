@@ -450,6 +450,72 @@ class ProposedImportConfigurationTest extends Unit
     }
 
     /**
+     * a create is judged whole: a switch the import reads without its id column stops every run
+     *
+     * @dataProvider truthySwitchValues
+     */
+    public function testANewConfigurationWithADeltaCheckButNoIdColumnIsUnusable(mixed $switch): void
+    {
+        $state = $this->stored();
+        $state['processingConfig']['idDataIndex'] = '';
+        $state['processingConfig']['doDeltaCheck'] = $switch;
+
+        static::assertSame(
+            ['processingConfig.doDeltaCheck needs processingConfig.idDataIndex; set processingConfig.idDataIndex, '
+            . 'or switch processingConfig.doDeltaCheck off'],
+            ProposedImportConfiguration::switchesWithoutTheirSetting($state),
+        );
+    }
+
+    public function testANewConfigurationWithBothSwitchesButNoIdColumnNamesBoth(): void
+    {
+        $state = $this->stored();
+        $state['processingConfig']['doDeltaCheck'] = true;
+        $state['processingConfig']['cleanup']['doCleanup'] = 1;
+
+        $problems = ProposedImportConfiguration::switchesWithoutTheirSetting($state);
+
+        static::assertCount(2, $problems);
+        static::assertStringStartsWith(
+            'processingConfig.cleanup.doCleanup needs processingConfig.idDataIndex;',
+            $problems[0],
+        );
+        static::assertStringStartsWith(
+            'processingConfig.doDeltaCheck needs processingConfig.idDataIndex;',
+            $problems[1],
+        );
+    }
+
+    /**
+     * @dataProvider usableSwitchSettings
+     */
+    public function testANewConfigurationWithItsIdColumnOrItsSwitchesOffIsUsable(
+        mixed $idDataIndex,
+        mixed $switch,
+    ): void
+    {
+        $state = $this->stored();
+        $state['processingConfig']['idDataIndex'] = $idDataIndex;
+        $state['processingConfig']['doDeltaCheck'] = $switch;
+        $state['processingConfig']['cleanup']['doCleanup'] = $switch;
+
+        static::assertSame([], ProposedImportConfiguration::switchesWithoutTheirSetting($state));
+    }
+
+    /**
+     * @return array<string, array{mixed, mixed}>
+     */
+    public static function usableSwitchSettings(): array
+    {
+        return [
+            'switches on, id column set' => ['id', true],
+            'switches on, id column "0"' => ['0', true],
+            'switches off, no id column' => ['', false],
+            'switches "0", no id column' => [null, '0'],
+        ];
+    }
+
+    /**
      * @return array<string, list<string>>
      */
     private function vocabulary(): array
