@@ -157,6 +157,23 @@ class LoaderSettingsCheckTest extends Unit
         static::assertCount(1, $this->realLoaders()->problems($this->sqlConfiguration('default')));
     }
 
+    public function testASqlLoaderWhoseConnectionIsNoStringIsAProblem(): void
+    {
+        // the SQL loader itself refuses it as the wrong type; a loader that reads it still meets the connection check
+        $check = $this->check(static function (): void {
+        }, 'sql');
+        $configuration = ['loaderConfig' => [
+            'type' => 'sql',
+            'settings' => ['connection' => 5, 'select' => '*', 'from' => 'vendor_items'],
+        ]];
+
+        static::assertSame(
+            ['loaderConfig: settings.connection of this type is not a database connection here; '
+                . 'use one of: "doctrine.dbal.default_connection", "doctrine.dbal.vendor_connection".'],
+            $check->problems($configuration)
+        );
+    }
+
     public function testASqlLoaderWithADatabaseConnectionIsNoProblem(): void
     {
         static::assertSame(
@@ -186,11 +203,14 @@ class LoaderSettingsCheckTest extends Unit
 
     private function realLoaders(): LoaderSettingsCheck
     {
-        return new LoaderSettingsCheck(new ServiceLocator([
-            'asset' => static fn (): AssetLoader => new AssetLoader(),
-            'http' => static fn (): HttpLoader => new HttpLoader(new Filesystem()),
-            'sql' => static fn (): SqlLoader => new SqlLoader(new Filesystem()),
-        ]), self::CONNECTIONS);
+        return new LoaderSettingsCheck(
+            new ServiceLocator([
+                'asset' => static fn (): AssetLoader => new AssetLoader(),
+                'http' => static fn (): HttpLoader => new HttpLoader(new Filesystem()),
+                'sql' => static fn (): SqlLoader => new SqlLoader(new Filesystem()),
+            ]),
+            self::CONNECTIONS
+        );
     }
 
     private function check(callable $onSettings, string $type = 'vendor.loader'): LoaderSettingsCheck

@@ -186,6 +186,26 @@ class ImportConfigPolicyTest extends Unit
         static::assertSame(['loaderConfig: Empty asset path.'], $policy->problems($emptied, true));
     }
 
+    public function testASqlLoaderWhoseConnectionIsNoDatabaseConnectionIsAProblemAtApproval(): void
+    {
+        $policy = $this->policyStoring(
+            ['general' => ['name' => 'dealer-feed']],
+            ['sql' => static fn (): SqlLoader => new SqlLoader(new Filesystem())],
+        );
+        $state = [
+            'general' => ['name' => 'dealer-feed'],
+            'loaderConfig' => [
+                'type' => 'sql',
+                'settings' => ['connection' => 'no_such_service', 'select' => '*', 'from' => 'cars'],
+            ],
+        ];
+        $message = 'loaderConfig: settings.connection "no_such_service" is not a database connection here; '
+            . 'use one of: "doctrine.dbal.default_connection".';
+
+        static::assertSame([$message], $policy->problems($state, false));
+        static::assertSame([$message], $policy->problems($state, true));
+    }
+
     public function testSettingsALoaderReadsButTheStateLacksAreAProblem(): void
     {
         $policy = new ImportConfigPolicy(
@@ -315,7 +335,12 @@ class ImportConfigPolicyTest extends Unit
 
     public function testAStoredLoaderSettingThatChangesOnlyItsTypeIsJudged(): void
     {
-        $settings = ['connection' => 'doctrine.dbal.default_connection', 'select' => '*', 'from' => 'cars', 'where' => ''];
+        $settings = [
+            'connection' => 'doctrine.dbal.default_connection',
+            'select' => '*',
+            'from' => 'cars',
+            'where' => '',
+        ];
         $policy = $this->policyStoring(
             ['general' => ['name' => 'dealer-feed'], 'loaderConfig' => ['type' => 'sql', 'settings' => $settings]],
             ['sql' => static fn (): SqlLoader => new SqlLoader(new Filesystem())],
