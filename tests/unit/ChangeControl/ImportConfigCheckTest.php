@@ -343,6 +343,56 @@ class ImportConfigCheckTest extends Unit
     }
 
     /**
+     * The scheduler runs a job only when the configuration was saved before it, and approving saves now.
+     *
+     * @dataProvider scheduledDatesNotInTheFuture
+     */
+    public function testAScheduledDateNotInTheFutureIsAProblem(string $scheduledAt): void
+    {
+        static::assertSame([self::notInTheFuture($scheduledAt)], $this->check->problems(self::job($scheduledAt), null));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function scheduledDatesNotInTheFuture(): array
+    {
+        return [
+            'a past date' => ['01-01-2026 00:00'],
+            'a minute ago' => ['01-06-2026 11:59'],
+            'now' => ['01-06-2026 12:00'],
+        ];
+    }
+
+    public function testAScheduledDateAMinuteFromNowIsNoProblem(): void
+    {
+        static::assertSame([], $this->check->problems(self::job('01-06-2026 12:01'), null));
+    }
+
+    /** an empty schedule never runs, which is the review's to judge */
+    public function testAnUnsetScheduledDateIsNoProblem(): void
+    {
+        static::assertSame([], $this->check->problems(self::job(''), null));
+        static::assertSame([], $this->check->problems(self::job(null), null));
+    }
+
+    /** the check runs again at the approval, which saves at its own time */
+    public function testAScheduledDateThatPassedBeforeTheApprovalIsAProblemThen(): void
+    {
+        $state = self::job('02-06-2026 08:00');
+        static::assertSame([], $this->check->problems($state, null));
+
+        $approvedLater = ImportConfigCheckFixture::check(
+            ['asset' => static fn (): AssetLoader => new AssetLoader()],
+            ImportConfigCheckFixture::clockAt('2026-06-02 08:30:00'),
+        );
+        static::assertSame(
+            [self::notInTheFuture('02-06-2026 08:00')],
+            $approvedLater->problems($state, self::CONFIGURATION),
+        );
+    }
+
+    /**
      * @dataProvider unloadableCleanupStrategies
      */
     public function testACleanupStrategyTheImportCannotLoadIsAProblem(mixed $strategy, string $printed): void
@@ -521,6 +571,24 @@ class ImportConfigCheckTest extends Unit
         static::assertSame(
             [sprintf(self::NOT_A_FIELD, 0, self::MISSING_FIELD)],
             $this->check->problems($state, $stored)
+        );
+    }
+
+    /** @return array<string, mixed> */
+    private static function job(?string $scheduledAt): array
+    {
+        return self::with(self::CONFIGURATION, self::EXECUTION, [
+            'scheduleType' => self::JOB,
+            'scheduledAt' => $scheduledAt,
+        ]);
+    }
+
+    private static function notInTheFuture(string $scheduledAt): string
+    {
+        return sprintf(
+            'executionConfig.scheduledAt "%s" is not in the future: a job is run only when it is scheduled after '
+                . 'the configuration is saved, so this one would never run.',
+            $scheduledAt,
         );
     }
 

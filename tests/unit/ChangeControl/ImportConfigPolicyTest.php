@@ -313,6 +313,19 @@ class ImportConfigPolicyTest extends Unit
         static::assertSame([], $policy->problems($approved, false));
     }
 
+    /** the approval saves at its own time, so a job scheduled before it would never run */
+    public function testAnApprovalOfAJobScheduledInThePastIsRefused(): void
+    {
+        $approved = $this->dealerFeed();
+        $approved['executionConfig'] = ['scheduleType' => 'job', 'scheduledAt' => '01-01-2026 00:00'];
+
+        static::assertSame(
+            ['executionConfig.scheduledAt "01-01-2026 00:00" is not in the future: a job is run only when it is '
+                . 'scheduled after the configuration is saved, so this one would never run.'],
+            $this->policyStoring($this->dealerFeed())->problems($approved, false),
+        );
+    }
+
     public function testAStoredLoaderSettingThatChangesOnlyItsTypeIsJudged(): void
     {
         $settings = ['connection' => 'default', 'select' => '*', 'from' => 'cars', 'where' => ''];
