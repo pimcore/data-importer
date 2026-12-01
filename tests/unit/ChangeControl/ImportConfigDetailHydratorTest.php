@@ -17,9 +17,13 @@ namespace Pimcore\Bundle\DataImporterBundle\Tests\unit\ChangeControl;
 use Codeception\Test\Unit;
 use Pimcore\Bundle\ChangeControlBundle\Hydrator\SlotDetail;
 use Pimcore\Bundle\ChangeControlBundle\Subject\SubjectRef;
+use Pimcore\Bundle\DataHubBundle\Proposal\ConfigDocument;
 use Pimcore\Bundle\DataHubBundle\Proposal\ConfigProposalPolicyInterface;
+use Pimcore\Bundle\DataHubBundle\Proposal\StoredConfigurationsInterface;
+use Pimcore\Bundle\DataHubBundle\Service\Studio\ConfigurationServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigDetailHydrator;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigPolicy;
+use Pimcore\Bundle\DataImporterBundle\Tests\Fixture\ImportConfigCheckFixture;
 use Symfony\Component\Uid\Uuid;
 
 class ImportConfigDetailHydratorTest extends Unit
@@ -36,7 +40,11 @@ class ImportConfigDetailHydratorTest extends Unit
             static::markTestSkipped('Change Control bundle or Data Hub proposal lane not installed');
         }
 
-        $this->hydrator = new ImportConfigDetailHydrator();
+        $this->hydrator = new ImportConfigDetailHydrator(new ImportConfigPolicy(
+            $this->createStub(ConfigurationServiceInterface::class),
+            ImportConfigCheckFixture::check(),
+            $this->createStub(StoredConfigurationsInterface::class),
+        ));
         $this->subject = new SubjectRef(ImportConfigPolicy::SUBJECT_TYPE, Uuid::v4(), 'car-import');
     }
 
@@ -107,6 +115,32 @@ class ImportConfigDetailHydratorTest extends Unit
 
         static::assertArrayHasKey('workspaces', $slots);
         static::assertSame(true, $slots['workspaces']->values['workspaces.object.read']);
+    }
+
+    public function testTheCreateMarkerIsNoSectionToReview(): void
+    {
+        $slots = $this->hydrator->hydrate($this->subject, [
+            'general' => ['name' => 'car-import'],
+            ConfigDocument::CREATE_MARKER => true,
+        ]);
+
+        static::assertSame(['general'], array_keys($slots));
+    }
+
+    /** a credential is a person's to change in the editor, and a review never clears the create marker */
+    public function testDehydrateDropsLoaderCredentialsAndAClearedCreateMarker(): void
+    {
+        $kept = $this->hydrator->dehydrate(
+            $this->subject,
+            [
+                'loaderConfig.settings.remotePath' => '/feeds/new.csv',
+                'loaderConfig.settings.password' => 'typed-in-review',
+                ConfigDocument::CREATE_MARKER => false,
+            ],
+            ['loaderConfig' => ['type' => 'sftp'], ConfigDocument::CREATE_MARKER => true]
+        );
+
+        static::assertSame(['loaderConfig.settings.remotePath' => '/feeds/new.csv'], $kept);
     }
 
     public function testDehydrateKeepsOnlyAddressesTheProposedTreeCanTakeBack(): void

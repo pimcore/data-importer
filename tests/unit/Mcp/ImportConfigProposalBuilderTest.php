@@ -16,6 +16,8 @@ namespace Pimcore\Bundle\DataImporterBundle\Tests\unit\Mcp;
 
 use Codeception\Test\Unit;
 use Pimcore\Bundle\DataHubBundle\Configuration;
+use Pimcore\Bundle\DataHubBundle\Proposal\StoredConfigurationsInterface;
+use Pimcore\Bundle\DataHubBundle\Service\Studio\ConfigurationServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigPolicy;
 use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\ImportConfigProposalBuilder;
 use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\ImportConfigVocabulary;
@@ -38,6 +40,7 @@ class ImportConfigProposalBuilderTest extends Unit
         $this->builder = new ImportConfigProposalBuilder(
             new ImportConfigVocabulary([]),
             ImportConfigCheckFixture::check(),
+            $this->policy(),
         );
     }
 
@@ -129,6 +132,7 @@ class ImportConfigProposalBuilderTest extends Unit
         $builder = new ImportConfigProposalBuilder(
             new ImportConfigVocabulary(['interpreter' => ['csv' => new \stdClass()]]),
             ImportConfigCheckFixture::check(),
+            $this->policy(),
         );
 
         $this->expectException(ProposalRefusedException::class);
@@ -140,6 +144,62 @@ class ImportConfigProposalBuilderTest extends Unit
         $this->expectException(ProposalRefusedException::class);
         $this->expectExceptionMessage('The configuration must be an object');
         $this->builder->build('dealer-feed', 'interpreterConfig: [json', $this->stored($this->complete()));
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function unreadableStrings(): iterable
+    {
+        yield 'malformed JSON' => [
+            '{"interpreterConfig": {"type": "j\\q"}',
+            ['JSON: Syntax error', 'YAML: '],
+        ];
+        yield 'broken YAML' => ["interpreterConfig: [\n", ['YAML: Malformed inline YAML string at line 2']];
+        yield 'a scalar' => ['just words', ['It parsed to a scalar (string), not to an object.']];
+        yield 'an empty document' => ['~', ['It parsed to an empty document, not to an object.']];
+    }
+
+    /**
+     * @param list<string> $reasons
+     *
+     * @dataProvider unreadableStrings
+     */
+    public function testAnUnreadableStringIsRefusedWithTheParsersReason(string $document, array $reasons): void
+    {
+        try {
+            $this->builder->build('dealer-feed', $document, $this->stored($this->complete()));
+            static::fail('The document was not refused.');
+        } catch (ProposalRefusedException $e) {
+            static::assertStringStartsWith('The configuration must be an object', $e->getMessage());
+            foreach ($reasons as $reason) {
+                static::assertStringContainsString($reason, $e->getMessage());
+            }
+        }
+    }
+
+    public function testTheReasonQuotesALongDocumentOnlyInPart(): void
+    {
+        $document = '{"interpreterConfig": {"type": "' . str_repeat('x', 5000) . '"';
+
+        try {
+            $this->builder->build('dealer-feed', $document, $this->stored($this->complete()));
+            static::fail('The document was not refused.');
+        } catch (ProposalRefusedException $e) {
+            static::assertLessThan(600, mb_strlen($e->getMessage()));
+        }
+    }
+
+    public function testAJsonStringAndAnArrayAreBothAccepted(): void
+    {
+        $stored = $this->stored($this->complete());
+        $change = ['interpreterConfig' => self::XML_INTERPRETER];
+
+        $fromString = $this->builder->build('dealer-feed', json_encode($change, JSON_THROW_ON_ERROR), $stored);
+        $fromArray = $this->builder->build('dealer-feed', $change, $stored);
+
+        static::assertSame('xml', $fromString['interpreterConfig']['type']);
+        static::assertSame($fromArray, $fromString);
     }
 
     public function testAnInventedFieldIsRefused(): void
@@ -328,6 +388,7 @@ class ImportConfigProposalBuilderTest extends Unit
         return new ImportConfigProposalBuilder(
             new ImportConfigVocabulary([]),
             ImportConfigCheckFixture::check(),
+            $this->policy(),
         );
     }
 
@@ -355,5 +416,14 @@ class ImportConfigProposalBuilderTest extends Unit
         $stored->method('getType')->willReturn(ImportConfigPolicy::CONFIG_TYPE);
 
         return $stored;
+    }
+
+    private function policy(): ImportConfigPolicy
+    {
+        return new ImportConfigPolicy(
+            $this->createStub(ConfigurationServiceInterface::class),
+            ImportConfigCheckFixture::check(),
+            $this->createStub(StoredConfigurationsInterface::class),
+        );
     }
 }

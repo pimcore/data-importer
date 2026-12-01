@@ -34,6 +34,8 @@ class ImportConfigPolicyTest extends Unit
 
     private const string MISSING_FIELD = 'doesNotExist';
 
+    private const string HTTPS = 'https://';
+
     public function testAnApprovedConfigurationIsSavedAsProposed(): void
     {
         $configuration = ['general' => ['name' => 'car-import'], 'interpreterConfig' => ['type' => 'csv']];
@@ -80,6 +82,27 @@ class ImportConfigPolicyTest extends Unit
         static::assertSame($stored, $policy->restored($policy->comparable($stored), $stored));
     }
 
+    /** an approval restores the stored credentials only under the loader type they were entered for */
+    public function testAnApprovalKeepsStoredCredentialsOnlyUnderTheSameLoaderType(): void
+    {
+        $policy = new ImportConfigPolicy(
+            $this->createStub(ConfigurationServiceInterface::class),
+            ImportConfigCheckFixture::check(),
+            $this->createStub(StoredConfigurationsInterface::class),
+        );
+        $credentials = ['host' => 'files.example.com', 'username' => 'feed', 'password' => 'stored-secret'];
+        $stored = ['loaderConfig' => ['type' => 'sftp', 'settings' => $credentials + ['remotePath' => '/a.csv']]];
+        $kept = ['loaderConfig' => ['type' => 'sftp', 'settings' => ['remotePath' => '/b.csv'] + $credentials]];
+        $http = ['schema' => self::HTTPS, 'url' => 'example.com/feed.json'];
+        $switched = ['loaderConfig' => ['type' => 'http', 'settings' => $http + $credentials]];
+
+        static::assertSame($kept, $policy->restored($kept, $stored));
+        static::assertSame(
+            ['loaderConfig' => ['type' => 'http', 'settings' => $http]],
+            $policy->restored($switched, $stored),
+        );
+    }
+
     public function testItNamesTheImportConfigurationKind(): void
     {
         $policy = new ImportConfigPolicy(
@@ -94,8 +117,13 @@ class ImportConfigPolicyTest extends Unit
         static::assertSame('get_import_config', $policy->readToolName());
         static::assertSame(ProposedImportConfiguration::SECTIONS, $policy->proposable());
         static::assertSame(ImportConfigPolicy::SLOTS, $policy->slots());
-        static::assertSame([], $policy->withheld());
-        static::assertSame('', $policy->withheldReason());
+        static::assertSame([
+            'loaderConfig.settings.host',
+            'loaderConfig.settings.username',
+            'loaderConfig.settings.password',
+            'loaderConfig.settings.apiKey',
+        ], $policy->withheld());
+        static::assertStringContainsString('changed by a person', $policy->withheldReason());
         static::assertSame([], $policy->problems(['general' => []], true));
         static::assertSame([], $policy->summarize(['general' => []]));
     }
@@ -122,7 +150,7 @@ class ImportConfigPolicyTest extends Unit
             $policy->problems(
                 ['loaderConfig' => [
                     'type' => 'http',
-                    'settings' => ['schema' => 'https://', 'url' => 'example.com/cars.json'],
+                    'settings' => ['schema' => self::HTTPS, 'url' => 'example.com/cars.json'],
                 ]],
                 false
             )
@@ -191,7 +219,7 @@ class ImportConfigPolicyTest extends Unit
             $policy->problems(
                 ['loaderConfig' => [
                     'type' => 'http',
-                    'settings' => ['url' => ['example.com'], 'schema' => 'https://'],
+                    'settings' => ['url' => ['example.com'], 'schema' => self::HTTPS],
                 ]],
                 true
             )
