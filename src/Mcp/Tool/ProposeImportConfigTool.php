@@ -201,8 +201,8 @@ final readonly class ProposeImportConfigTool
             return;
         }
 
-        if (!$user->isAllowed(DataHubPermissions::PLUGIN_DATA_HUB_ADMIN)
-            && !$user->isAllowed(DataHubPermissions::PLUGIN_DATA_HUB_ADAPTER_PREFIX . ImportConfigPolicy::CONFIG_TYPE)) {
+        $createPermission = DataHubPermissions::PLUGIN_DATA_HUB_ADAPTER_PREFIX . ImportConfigPolicy::CONFIG_TYPE;
+        if (!$user->isAllowed(DataHubPermissions::PLUGIN_DATA_HUB_ADMIN) && !$user->isAllowed($createPermission)) {
             throw new ProposalRefusedException('Missing permission to create an import configuration.');
         }
     }

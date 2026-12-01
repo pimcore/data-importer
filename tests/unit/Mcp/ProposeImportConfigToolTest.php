@@ -153,6 +153,31 @@ class ProposeImportConfigToolTest extends Unit
         static::assertArrayNotHasKey(ConfigDocument::CREATE_MARKER, $recorded['subjectState']);
     }
 
+    /** the create permission is for new configurations only: a readable one may be changed without it */
+    public function testAChangeToAReadableConfigurationNeedsNoCreatePermission(): void
+    {
+        $stored = $this->createStub(Configuration::class);
+        $stored->method('getName')->willReturn('dealer-feed');
+        $stored->method('getType')->willReturn(ImportConfigPolicy::CONFIG_TYPE);
+        $stored->method('getConfiguration')->willReturn($this->complete());
+        $stored->method('isAllowed')->willReturnCallback(static fn (string $type): bool => $type === 'read');
+
+        $recorded = [];
+        $sessions = $this->createMock(AgentSessionServiceInterface::class);
+        $sessions->expects($this->once())
+            ->method('setProposalData')
+            ->willReturnCallback(static function (string $session, string $id, array $data) use (&$recorded): void {
+                $recorded = $data;
+            });
+
+        $result = $this->tool($sessions, static fn (): Configuration => $stored, permissions: ['plugin_datahub_config'])
+            ->execute('dealer-feed', ['interpreterConfig' => self::XML_INTERPRETER]);
+
+        static::assertFalse($result->isError);
+        static::assertFalse($recorded['isNew']);
+        static::assertSame('Proposed changes to the dealer-feed configuration', $recorded['label']);
+    }
+
     /** names are unique across adapters: another adapter's document must never reach a review */
     public function testANameTakenByAnotherAdaptersConfigurationIsRefused(): void
     {
@@ -243,7 +268,10 @@ class ProposeImportConfigToolTest extends Unit
 
         static::assertTrue($result->isError);
         static::assertSame(
-            ['error' => 'The dataImporterDataObject adapter is not enabled on this installation.', 'code' => 'not_found'],
+            [
+                'error' => 'The dataImporterDataObject adapter is not enabled on this installation.',
+                'code' => 'not_found',
+            ],
             $this->payload($result)
         );
     }
