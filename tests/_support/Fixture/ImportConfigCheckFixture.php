@@ -14,8 +14,10 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\Tests\Fixture;
 
+use Pimcore\Bundle\DataImporterBundle\ChangeControl\ConfigPrincipalsInterface;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigCheck;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\LoaderSettingsCheck;
+use Pimcore\Bundle\DataImporterBundle\ChangeControl\PermissionsCheck;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\AssetLoader;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\HttpLoader;
 use Pimcore\Cache\RuntimeCache;
@@ -37,6 +39,10 @@ final class ImportConfigCheckFixture
 
     public const string BRICK_NAME = 'DiConfigCheckEngine';
 
+    public const string USER = 'data-steward';
+
+    public const string ROLE = 'catalog-editors';
+
     /**
      * @param array<string, callable> $loaders loader type => factory, besides asset and http
      */
@@ -53,7 +59,26 @@ final class ImportConfigCheckFixture
             ResolverBlueprints::resolvers(),
             ImporterBlueprints::mappings(),
             ImporterBlueprints::cleanupStrategies(),
+            new PermissionsCheck(self::principals()),
         );
+    }
+
+    /**
+     * The one user and the one role this installation has.
+     */
+    public static function principals(): ConfigPrincipalsInterface
+    {
+        return new class() implements ConfigPrincipalsInterface {
+            public function hasUser(string $name): bool
+            {
+                return $name === ImportConfigCheckFixture::USER;
+            }
+
+            public function hasRole(string $name): bool
+            {
+                return $name === ImportConfigCheckFixture::ROLE;
+            }
+        };
     }
 
     /**

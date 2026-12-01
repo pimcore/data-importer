@@ -61,6 +61,8 @@ final readonly class ImportConfigCheck
 
     private const string EXECUTION = 'executionConfig';
 
+    private const string PERMISSIONS = 'permissions';
+
     /** sections the importer reads as objects */
     private const array OBJECT_SECTIONS = [
         'general', 'loaderConfig', self::INTERPRETER, self::RESOLVER, self::PROCESSING, self::EXECUTION,
@@ -92,6 +94,7 @@ final readonly class ImportConfigCheck
         private ResolverFactory $resolvers,
         private MappingConfigurationFactory $mappings,
         private CleanupStrategyFactory $cleanupStrategies,
+        private PermissionsCheck $permissions,
     ) {
     }
 
@@ -129,6 +132,12 @@ final readonly class ImportConfigCheck
         }
         if ($judged(self::EXECUTION)) {
             $problems[] = $this->scheduleProblem($state[self::EXECUTION]);
+        }
+        if ($judged(self::PERMISSIONS)) {
+            $problems = [
+                ...$problems,
+                ...$this->permissions->problems($state[self::PERMISSIONS], $stored[self::PERMISSIONS] ?? null),
+            ];
         }
 
         // rows written for another class are judged again when the class changes

@@ -49,6 +49,9 @@ services:
             $loaders: !tagged_locator { tag: 'pimcore.datahub.data_importer.loader', index_by: 'type' }
 
     Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigCheck: ~
+    Pimcore\Bundle\DataImporterBundle\ChangeControl\PermissionsCheck: ~
+    Pimcore\Bundle\DataImporterBundle\ChangeControl\ConfigPrincipalsInterface:
+        class: Pimcore\Bundle\DataImporterBundle\ChangeControl\ConfigPrincipals
 
     Pimcore\Bundle\DataImporterBundle\DataSource\Loader\AssetLoader:
         tags:
