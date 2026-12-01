@@ -54,6 +54,11 @@ class ImportConfigCheckTest extends Unit
 
     private const string NOT_A_STRING = 'non-string';
 
+    private const string EXECUTION_TYPE = 'processingConfig.executionType';
+
+    private const string NOT_AN_EXECUTION_TYPE
+        = 'processingConfig.executionType "%s" is not an execution type: use "sequential" or "parallel".';
+
     private const string TARGET_FIELD = 'dataTarget.settings.fieldName';
 
     private const array CONFIGURATION = [
@@ -389,6 +394,78 @@ class ImportConfigCheckTest extends Unit
         static::assertSame(
             ['processingConfig.cleanup.strategy "archive" is not a cleanup strategy here.'],
             $this->check->problems($state, null)
+        );
+    }
+
+    /**
+     * @dataProvider unprocessedExecutionTypes
+     */
+    public function testAnExecutionTypeNoQueueCommandProcessesIsAProblem(mixed $executionType, string $printed): void
+    {
+        $state = self::with(self::CONFIGURATION, self::EXECUTION_TYPE, $executionType);
+
+        static::assertSame(
+            [sprintf(self::NOT_AN_EXECUTION_TYPE, $printed)],
+            $this->check->problems($state, null)
+        );
+    }
+
+    /**
+     * @return array<string, array{mixed, string}>
+     */
+    public static function unprocessedExecutionTypes(): array
+    {
+        return [
+            'unknown' => ['foo', 'foo'],
+            'capitalised' => ['Sequential', 'Sequential'],
+            'empty' => ['', ''],
+            'a list' => [['parallel'], self::NOT_A_STRING],
+        ];
+    }
+
+    /**
+     * @dataProvider processedExecutionTypes
+     */
+    public function testAnExecutionTypeAQueueCommandProcessesIsNoProblem(?string $executionType): void
+    {
+        // a missing one is queued as sequential
+        $state = self::with(self::CONFIGURATION, self::EXECUTION_TYPE, $executionType);
+
+        static::assertSame([], $this->check->problems($state, null));
+    }
+
+    /**
+     * @return array<string, array{string|null}>
+     */
+    public static function processedExecutionTypes(): array
+    {
+        return [
+            'sequential' => ['sequential'],
+            'parallel' => ['parallel'],
+            'missing' => [null],
+        ];
+    }
+
+    public function testAStoredExecutionTypeIsNotJudgedAgain(): void
+    {
+        $stored = self::with(self::CONFIGURATION, self::EXECUTION_TYPE, 'foo');
+        $state = self::with($stored, 'processingConfig.doDeltaCheck', true);
+
+        static::assertSame([], $this->check->problems($state, $stored));
+        static::assertSame(
+            [sprintf(self::NOT_AN_EXECUTION_TYPE, 'bar')],
+            $this->check->problems(self::with($state, self::EXECUTION_TYPE, 'bar'), $stored)
+        );
+    }
+
+    public function testAStoredExecutionTypeTheInterpreterCannotTakeStillFailsAChangedInterpreter(): void
+    {
+        $stored = self::with(self::CONFIGURATION, self::EXECUTION_TYPE, ['parallel']);
+        $state = self::with($stored, 'interpreterConfig.settings.path', 'cars');
+
+        static::assertSame(
+            ['interpreterConfig: a setting of the "json" interpreter is missing or has the wrong type.'],
+            $this->check->problems($state, $stored)
         );
     }
 
