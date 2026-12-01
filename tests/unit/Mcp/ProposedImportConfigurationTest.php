@@ -348,6 +348,18 @@ class ProposedImportConfigurationTest extends Unit
         );
     }
 
+    /** the editor offers it and the import reads it, so a configuration without one may still get it */
+    public function testAVersionNoteIsKnownWhenNoneIsStored(): void
+    {
+        static::assertSame(
+            [],
+            ProposedImportConfiguration::unknownPaths(
+                ['processingConfig' => ['versionNote' => 'Imported by QA']],
+                $this->stored()
+            )
+        );
+    }
+
     /** the editor shows these per loader type; the document does not fix their spelling */
     public function testSettingsKeysAreNotTheDocumentsToFix(): void
     {

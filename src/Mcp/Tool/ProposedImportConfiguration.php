@@ -119,6 +119,7 @@ final class ProposedImportConfiguration
         'processingConfig.doDeltaCheck',
         'processingConfig.doArchiveImportFile',
         'processingConfig.disableVersioning',
+        'processingConfig.versionNote',
         'processingConfig.cleanup.doCleanup',
         'processingConfig.cleanup.strategy',
         'processingConfig.logging.disableInfoLogs',
