@@ -26,6 +26,7 @@ const LABEL_KEYS: Record<string, string> = {
   'processingConfig.doDeltaCheck': 'data-importer.processing.delta-check',
   'processingConfig.doArchiveImportFile': 'data-importer.processing.archive-import-file',
   'processingConfig.disableVersioning': 'data-importer.processing.disable-versioning',
+  'processingConfig.versionNote': 'data-importer.processing.version-note',
   'processingConfig.cleanup.doCleanup': 'data-importer.processing.cleanup.do-cleanup',
   'processingConfig.cleanup.strategy': 'data-importer.processing.cleanup.strategy',
   'processingConfig.logging.disableInfoLogs': 'data-importer.processing.logging.info.disable-logs',
