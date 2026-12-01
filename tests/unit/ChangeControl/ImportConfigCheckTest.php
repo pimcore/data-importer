@@ -19,7 +19,6 @@ use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigCheck;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\AssetLoader;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\SqlLoader;
 use Pimcore\Bundle\DataImporterBundle\Tests\Fixture\ImportConfigCheckFixture;
-use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Filesystem\Filesystem;
 
 class ImportConfigCheckTest extends Unit
@@ -380,7 +379,7 @@ class ImportConfigCheckTest extends Unit
 
         $approvedLater = ImportConfigCheckFixture::check(
             ['asset' => static fn (): AssetLoader => new AssetLoader()],
-            new MockClock('2026-06-02 08:30:00'),
+            ImportConfigCheckFixture::clockAt('2026-06-02 08:30:00'),
         );
         static::assertSame(
             [self::notInTheFuture('02-06-2026 08:00')],

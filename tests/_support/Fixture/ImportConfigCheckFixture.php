@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\Tests\Fixture;
 
+use DateTimeImmutable;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigCheck;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\LoaderSettingsCheck;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\AssetLoader;
@@ -58,8 +59,14 @@ final class ImportConfigCheckFixture
             ResolverBlueprints::resolvers(),
             ImporterBlueprints::mappings(),
             ImporterBlueprints::cleanupStrategies(),
-            $clock ?? new MockClock(self::NOW),
+            $clock ?? self::clockAt(self::NOW),
         );
+    }
+
+    /** MockClock reads a string as UTC, the scheduler reads scheduledAt in the default time zone */
+    public static function clockAt(string $now): MockClock
+    {
+        return new MockClock(new DateTimeImmutable($now));
     }
 
     /**
