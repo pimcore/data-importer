@@ -19,6 +19,7 @@ use Pimcore\Bundle\DataImporterBundle\ChangeControl\LoaderSettingsCheck;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\AssetLoader;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\DataLoaderInterface;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\HttpLoader;
+use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\SqlLoader;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -27,6 +28,11 @@ class LoaderSettingsCheckTest extends Unit
     private const array CONFIGURATION = ['loaderConfig' => ['type' => 'vendor.loader', 'settings' => ['a' => 1]]];
 
     private const string MISSING_SETTING = 'a missing setting';
+
+    private const array CONNECTIONS = [
+        'default' => 'doctrine.dbal.default_connection',
+        'vendor' => 'doctrine.dbal.vendor_connection',
+    ];
 
     private int $errorReporting;
 
@@ -137,12 +143,74 @@ class LoaderSettingsCheckTest extends Unit
         );
     }
 
+    public function testASqlLoaderWhoseConnectionIsNoDatabaseConnectionIsAProblem(): void
+    {
+        static::assertSame(
+            ['loaderConfig: settings.connection "no_such_service" is not a database connection here; '
+                . 'use one of: "doctrine.dbal.default_connection", "doctrine.dbal.vendor_connection".'],
+            $this->realLoaders()->problems($this->sqlConfiguration('no_such_service'))
+        );
+    }
+
+    public function testASqlLoaderNamingAConnectionByItsNameInsteadOfItsServiceIsAProblem(): void
+    {
+        static::assertCount(1, $this->realLoaders()->problems($this->sqlConfiguration('default')));
+    }
+
+    public function testASqlLoaderWhoseConnectionIsNoStringIsAProblem(): void
+    {
+        $check = $this->check(static function (): void {
+            // accepts it: the SQL loader itself refuses the wrong type, a loader that reads it still meets the check
+        }, 'sql');
+        $configuration = ['loaderConfig' => [
+            'type' => 'sql',
+            'settings' => ['connection' => 5, 'select' => '*', 'from' => 'vendor_items'],
+        ]];
+
+        static::assertSame(
+            ['loaderConfig: settings.connection of this type is not a database connection here; '
+                . 'use one of: "doctrine.dbal.default_connection", "doctrine.dbal.vendor_connection".'],
+            $check->problems($configuration)
+        );
+    }
+
+    public function testASqlLoaderWithADatabaseConnectionIsNoProblem(): void
+    {
+        static::assertSame(
+            [],
+            $this->realLoaders()->problems($this->sqlConfiguration('doctrine.dbal.vendor_connection'))
+        );
+    }
+
+    public function testASqlLoaderWithoutAConnectionKeepsItsOwnMessage(): void
+    {
+        static::assertSame(
+            ['loaderConfig: Empty connection.'],
+            $this->realLoaders()->problems($this->sqlConfiguration(''))
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function sqlConfiguration(string $connection): array
+    {
+        return ['loaderConfig' => [
+            'type' => 'sql',
+            'settings' => ['connection' => $connection, 'select' => '*', 'from' => 'vendor_items'],
+        ]];
+    }
+
     private function realLoaders(): LoaderSettingsCheck
     {
-        return new LoaderSettingsCheck(new ServiceLocator([
-            'asset' => static fn (): AssetLoader => new AssetLoader(),
-            'http' => static fn (): HttpLoader => new HttpLoader(new Filesystem()),
-        ]));
+        return new LoaderSettingsCheck(
+            new ServiceLocator([
+                'asset' => static fn (): AssetLoader => new AssetLoader(),
+                'http' => static fn (): HttpLoader => new HttpLoader(new Filesystem()),
+                'sql' => static fn (): SqlLoader => new SqlLoader(new Filesystem()),
+            ]),
+            self::CONNECTIONS
+        );
     }
 
     private function check(callable $onSettings, string $type = 'vendor.loader'): LoaderSettingsCheck
@@ -173,7 +241,8 @@ class LoaderSettingsCheckTest extends Unit
         };
 
         return new LoaderSettingsCheck(
-            new ServiceLocator([$type => static fn (): DataLoaderInterface => $loader])
+            new ServiceLocator([$type => static fn (): DataLoaderInterface => $loader]),
+            self::CONNECTIONS
         );
     }
 }

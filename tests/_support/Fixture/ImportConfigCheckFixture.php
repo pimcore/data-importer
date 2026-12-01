@@ -57,10 +57,13 @@ final class ImportConfigCheckFixture
         self::registerClass();
 
         return new ImportConfigCheck(
-            new LoaderSettingsCheck(new ServiceLocator($loaders + [
-                'asset' => static fn (): AssetLoader => new AssetLoader(),
-                'http' => static fn (): HttpLoader => new HttpLoader(new Filesystem()),
-            ])),
+            new LoaderSettingsCheck(
+                new ServiceLocator($loaders + [
+                    'asset' => static fn (): AssetLoader => new AssetLoader(),
+                    'http' => static fn (): HttpLoader => new HttpLoader(new Filesystem()),
+                ]),
+                ['default' => 'doctrine.dbal.default_connection'],
+            ),
             ImporterBlueprints::interpreters(),
             ResolverBlueprints::resolvers(),
             ImporterBlueprints::mappings(),
