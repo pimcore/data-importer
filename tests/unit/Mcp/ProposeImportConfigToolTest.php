@@ -16,9 +16,9 @@ namespace Pimcore\Bundle\DataImporterBundle\Tests\unit\Mcp;
 
 use Closure;
 use Codeception\Test\Unit;
-use Mcp\Capability\Attribute\McpTool;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;
+use Mcp\Server\Capability\Attribute\McpTool;
 use Pimcore\Bundle\DataHubBundle\Configuration;
 use Pimcore\Bundle\DataHubBundle\Proposal\ConfigDocument;
 use Pimcore\Bundle\DataHubBundle\Proposal\StoredConfigurationsInterface;

@@ -14,9 +14,9 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\Mcp\Tool;
 
-use Mcp\Capability\Attribute\McpTool;
 use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
 use Pimcore\Bundle\DataHubBundle\Proposal\Mcp\ConfigProposalTools;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigPolicy;
 
