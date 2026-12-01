@@ -22,6 +22,8 @@ use Pimcore\Cache\RuntimeCache;
 use Pimcore\Model\DataObject\ClassDefinition;
 use Pimcore\Model\DataObject\ClassDefinition\Data;
 use Pimcore\Model\DataObject\Objectbrick;
+use Psr\Clock\ClockInterface;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -37,10 +39,13 @@ final class ImportConfigCheckFixture
 
     public const string BRICK_NAME = 'DiConfigCheckEngine';
 
+    /** a fixed now, so a scheduled date in a test stays in the future */
+    public const string NOW = '2026-06-01 12:00:00';
+
     /**
      * @param array<string, callable> $loaders loader type => factory, besides asset and http
      */
-    public static function check(array $loaders = []): ImportConfigCheck
+    public static function check(array $loaders = [], ?ClockInterface $clock = null): ImportConfigCheck
     {
         self::registerClass();
 
@@ -53,6 +58,7 @@ final class ImportConfigCheckFixture
             ResolverBlueprints::resolvers(),
             ImporterBlueprints::mappings(),
             ImporterBlueprints::cleanupStrategies(),
+            $clock ?? new MockClock(self::NOW),
         );
     }
 
