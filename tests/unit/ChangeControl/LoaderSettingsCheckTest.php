@@ -159,8 +159,8 @@ class LoaderSettingsCheckTest extends Unit
 
     public function testASqlLoaderWhoseConnectionIsNoStringIsAProblem(): void
     {
-        // the SQL loader itself refuses it as the wrong type; a loader that reads it still meets the connection check
         $check = $this->check(static function (): void {
+            // accepts it: the SQL loader itself refuses the wrong type, a loader that reads it still meets the check
         }, 'sql');
         $configuration = ['loaderConfig' => [
             'type' => 'sql',
