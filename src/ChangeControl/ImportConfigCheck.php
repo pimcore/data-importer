@@ -41,7 +41,9 @@ use Pimcore\Model\DataObject\ClassDefinition;
 use Pimcore\Model\DataObject\ClassDefinition\Data;
 use Pimcore\Model\DataObject\Concrete;
 use Pimcore\Model\DataObject\Objectbrick;
+use Psr\Clock\ClockInterface;
 use function sprintf;
+use Symfony\Component\Clock\NativeClock;
 use function ucfirst;
 
 /**
@@ -104,6 +106,7 @@ final readonly class ImportConfigCheck
         private ResolverFactory $resolvers,
         private MappingConfigurationFactory $mappings,
         private CleanupStrategyFactory $cleanupStrategies,
+        private ClockInterface $clock = new NativeClock(),
     ) {
     }
 
@@ -270,7 +273,7 @@ final readonly class ImportConfigCheck
 
     /**
      * An empty schedule never runs, which is the review's to judge; one the scheduler cannot read
-     * fails every run.
+     * fails every run, and a job scheduled before the save never runs.
      *
      * @param array<string, mixed> $execution
      */
@@ -291,14 +294,28 @@ final readonly class ImportConfigCheck
 
         if ($type === JobScheduler::NAME) {
             $at = $execution['scheduledAt'] ?? null;
-            if (self::isUnset($at) || (is_string($at) && $this->isScheduledAt($at))) {
+            if (self::isUnset($at)) {
                 return null;
             }
 
-            return sprintf(
-                'executionConfig.scheduledAt "%s" is not a date and time like "31-12-2026 23:30" (d-m-Y H:i).',
-                self::printable($at),
-            );
+            $scheduledAt = is_string($at) ? $this->scheduledAt($at) : null;
+            if ($scheduledAt === null) {
+                return sprintf(
+                    'executionConfig.scheduledAt "%s" is not a date and time like "31-12-2026 23:30" (d-m-Y H:i).',
+                    self::printable($at),
+                );
+            }
+
+            // JobScheduler runs a job only when the configuration was saved before it, and a save stamps now
+            if ($scheduledAt <= $this->clock->now()) {
+                return sprintf(
+                    'executionConfig.scheduledAt "%s" is not in the future: a job is run only when it is '
+                        . 'scheduled after the configuration is saved, so this one would never run.',
+                    $at,
+                );
+            }
+
+            return null;
         }
 
         $cron = $execution['cronDefinition'] ?? null;
@@ -312,13 +329,14 @@ final readonly class ImportConfigCheck
         );
     }
 
-    private function isScheduledAt(string $at): bool
+    /** read as SchedulerFactory reads it, in the default time zone */
+    private function scheduledAt(string $at): ?DateTime
     {
         $parsed = DateTime::createFromFormat(self::SCHEDULED_AT_FORMAT, $at);
         $errors = DateTime::getLastErrors();
 
         // an overflowing date ("32-13-2026") parses with a warning into another day
-        return $parsed !== false && ($errors === false || $errors['warning_count'] === 0);
+        return $parsed !== false && ($errors === false || $errors['warning_count'] === 0) ? $parsed : null;
     }
 
     /**
