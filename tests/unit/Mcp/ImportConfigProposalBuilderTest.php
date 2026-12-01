@@ -226,6 +226,30 @@ class ImportConfigProposalBuilderTest extends Unit
         );
     }
 
+    /** a copy of a configuration whose id column was dropped must not create one that never imports a row */
+    public function testANewConfigurationWithADeltaCheckButNoIdColumnIsRefused(): void
+    {
+        $document = $this->complete();
+        $document['processingConfig'] = ['doDeltaCheck' => true, 'idDataIndex' => ''];
+
+        $this->expectException(ProposalRefusedException::class);
+        $this->expectExceptionMessage(
+            'processingConfig.doDeltaCheck needs processingConfig.idDataIndex; set processingConfig.idDataIndex'
+        );
+        $this->builder->build('dealer-feed', $document, null);
+    }
+
+    public function testANewConfigurationWithADeltaCheckAndItsIdColumnIsProposed(): void
+    {
+        $document = $this->complete();
+        $document['processingConfig'] = ['doDeltaCheck' => true, 'idDataIndex' => 'vin'];
+
+        $state = $this->builder->build('dealer-feed', $document, null);
+
+        static::assertTrue($state['processingConfig']['doDeltaCheck']);
+        static::assertSame('vin', $state['processingConfig']['idDataIndex']);
+    }
+
     public function testAnHttpLoaderWithoutItsSchemaIsRefused(): void
     {
         $this->expectException(ProposalRefusedException::class);
