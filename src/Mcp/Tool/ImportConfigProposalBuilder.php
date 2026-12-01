@@ -231,8 +231,14 @@ final readonly class ImportConfigProposalBuilder
         }
 
         // a change the import would ignore is not worth a reviewer's turn; a create is
-        // reviewed whole, and a copy legitimately carries the inert values its source has
+        // reviewed whole, and a copy legitimately carries the inert values its source has,
+        // but not a switch that stops every import
         if ($existing === null) {
+            $unusable = ProposedImportConfiguration::switchesWithoutTheirSetting($state);
+            if ($unusable !== []) {
+                throw new ProposalRefusedException(implode("\n", $unusable));
+            }
+
             return;
         }
 

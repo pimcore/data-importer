@@ -23,6 +23,7 @@ use function count;
 use Cron\CronExpression;
 use DateTime;
 use function explode;
+use function implode;
 use function in_array;
 use function is_array;
 use function is_scalar;
@@ -32,6 +33,7 @@ use Pimcore\Bundle\DataImporterBundle\Cleanup\CleanupStrategyFactory;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Interpreter\InterpreterFactory;
 use Pimcore\Bundle\DataImporterBundle\Exception\InvalidConfigurationException;
 use Pimcore\Bundle\DataImporterBundle\Mapping\MappingConfigurationFactory;
+use Pimcore\Bundle\DataImporterBundle\Processing\ImportProcessingService;
 use Pimcore\Bundle\DataImporterBundle\Processing\Scheduler\JobScheduler;
 use Pimcore\Bundle\DataImporterBundle\Resolver\ResolverFactory;
 use Pimcore\Model\DataObject\ClassDefinition;
@@ -79,6 +81,12 @@ final readonly class ImportConfigCheck
     /** container.brick.field */
     private const int BRICK_PARTS = 3;
 
+    /** what the queue commands process; an item of any other type is never processed */
+    private const array EXECUTION_TYPES = [
+        ImportProcessingService::EXECUTION_TYPE_SEQUENTIAL,
+        ImportProcessingService::EXECUTION_TYPE_PARALLEL,
+    ];
+
     /** what JobScheduler reads */
     private const string SCHEDULED_AT_FORMAT = 'd-m-Y H:i';
 
@@ -118,17 +126,21 @@ final readonly class ImportConfigCheck
         $judged = static fn (string $section): bool => array_key_exists($section, $state) && $changed($section);
 
         $problems = $changed('loaderConfig') ? $this->loaderSettings->problems($state) : [];
+        $executionTypeProblem = $judged(self::PROCESSING)
+            ? self::executionTypeProblem($state[self::PROCESSING], $stored[self::PROCESSING] ?? null)
+            : null;
         // the interpreter is built with the processing settings too
         $interpreterJudged = array_key_exists(self::INTERPRETER, $state)
             && ($changed(self::INTERPRETER) || $changed(self::PROCESSING));
         if ($interpreterJudged) {
-            $problems[] = $this->interpreterProblem($state);
+            $problems[] = $this->interpreterProblem($state, $executionTypeProblem !== null);
         }
         if ($judged(self::RESOLVER)) {
             $problems[] = $this->resolverProblem($state);
         }
         if ($judged(self::PROCESSING)) {
             $problems[] = $this->cleanupProblem($state[self::PROCESSING]);
+            $problems[] = $executionTypeProblem;
         }
         if ($judged(self::EXECUTION)) {
             $problems[] = $this->scheduleProblem($state[self::EXECUTION]);
@@ -172,7 +184,7 @@ final readonly class ImportConfigCheck
     /**
      * @param array<string, mixed> $state
      */
-    private function interpreterProblem(array $state): ?string
+    private function interpreterProblem(array $state, bool $executionTypeRefused): ?string
     {
         $config = $state[self::INTERPRETER];
         $type = $config['type'] ?? null;
@@ -181,6 +193,10 @@ final readonly class ImportConfigCheck
         }
 
         $processing = $state[self::PROCESSING] ?? [];
+        // a refused type the interpreter cannot take is named once, by its own problem
+        if ($executionTypeRefused && !is_string($processing['executionType'])) {
+            unset($processing['executionType']);
+        }
 
         return SettingsRead::problem(
             self::INTERPRETER,
@@ -233,6 +249,28 @@ final readonly class ImportConfigCheck
         }
 
         return null;
+    }
+
+    /**
+     * Queued items of another type block every later run of the configuration.
+     *
+     * @param array<string, mixed> $processing
+     */
+    private static function executionTypeProblem(array $processing, mixed $storedProcessing): ?string
+    {
+        // a missing type is queued as sequential
+        $type = $processing['executionType'] ?? null;
+        $storedType = is_array($storedProcessing) ? ($storedProcessing['executionType'] ?? null) : null;
+        // a stored type the update leaves alone is not the update's to refuse
+        if ($type === null || $type === $storedType || in_array($type, self::EXECUTION_TYPES, true)) {
+            return null;
+        }
+
+        return sprintf(
+            'processingConfig.executionType "%s" is not an execution type: use "%s".',
+            self::printable($type),
+            implode('" or "', self::EXECUTION_TYPES),
+        );
     }
 
     /**
