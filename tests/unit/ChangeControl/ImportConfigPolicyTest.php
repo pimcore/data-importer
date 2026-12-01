@@ -295,6 +295,24 @@ class ImportConfigPolicyTest extends Unit
         );
     }
 
+    /** an entry for nobody would still replace the adapter permission every non-admin has */
+    public function testAPermissionEntryForNoUserIsAProblemAtApproval(): void
+    {
+        $stored = $this->dealerFeed();
+        $stored['permissions'] = ['user' => [['name' => ImportConfigCheckFixture::USER, 'read' => true]], 'role' => []];
+        $policy = $this->policyStoring($stored);
+
+        $amended = $stored;
+        $amended['permissions']['user'][] = ['name' => 'data-stewrad', 'read' => true, 'update' => true];
+
+        static::assertSame(
+            ['permissions.user[1].name "data-stewrad" is not a user here; '
+                . 'take the name from list_config_principals.'],
+            $policy->problems($amended, false)
+        );
+        static::assertSame([], $policy->problems($stored, false));
+    }
+
     /** an approval judges the merged state: a stored section nobody touched never blocks it */
     public function testABrokenStoredSectionTheApprovalLeavesAloneIsNoProblem(): void
     {
