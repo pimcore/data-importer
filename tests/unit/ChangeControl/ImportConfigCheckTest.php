@@ -54,6 +54,10 @@ class ImportConfigCheckTest extends Unit
 
     private const string NOT_A_STRING = 'non-string';
 
+    private const string NIGHTLY = '0 3 * * *';
+
+    private const string NEW_YEARS_EVE = '31-12-2026 23:30';
+
     private const string PERMISSIONS = 'permissions';
 
     private const string EXECUTION_TYPE = 'processingConfig.executionType';
@@ -294,7 +298,7 @@ class ImportConfigCheckTest extends Unit
         );
         static::assertSame(
             [],
-            $this->check->problems(self::with(self::CONFIGURATION, self::CRON, '0 3 * * *'), null)
+            $this->check->problems(self::with(self::CONFIGURATION, self::CRON, self::NIGHTLY), null)
         );
         static::assertSame(
             ['executionConfig.cronDefinition "0" is not a cron expression like "0 3 * * *".'],
@@ -338,10 +342,72 @@ class ImportConfigCheckTest extends Unit
     {
         $state = self::with(self::CONFIGURATION, self::EXECUTION, [
             'scheduleType' => self::JOB,
-            'scheduledAt' => '31-12-2026 23:30',
+            'scheduledAt' => self::NEW_YEARS_EVE,
         ]);
 
         static::assertSame([], $this->check->problems($state, null));
+    }
+
+    /**
+     * @dataProvider unknownScheduleTypes
+     */
+    public function testAScheduleTypeTheSchedulerDoesNotKnowIsAProblem(mixed $scheduleType, string $printed): void
+    {
+        $state = self::with(self::CONFIGURATION, self::EXECUTION, [
+            'scheduleType' => $scheduleType,
+            'scheduledAt' => self::NEW_YEARS_EVE,
+            'cronDefinition' => self::NIGHTLY,
+        ]);
+
+        static::assertSame(
+            [sprintf(
+                'executionConfig.scheduleType "%s" is not a schedule type; use "cron", "recurring" or "job".',
+                $printed,
+            )],
+            $this->check->problems($state, null)
+        );
+    }
+
+    /**
+     * @return array<string, array{mixed, string}>
+     */
+    public static function unknownScheduleTypes(): array
+    {
+        return [
+            'a misspelt job' => ['Job', 'Job'],
+            'another word' => ['foo', 'foo'],
+            'a number' => [0, '0'],
+            'a list' => [[self::JOB], self::NOT_A_STRING],
+        ];
+    }
+
+    /**
+     * @dataProvider knownScheduleTypes
+     */
+    public function testAScheduleTypeTheSchedulerKnowsIsNoProblem(?string $scheduleType): void
+    {
+        $state = self::with(self::CONFIGURATION, self::EXECUTION, [
+            'scheduleType' => $scheduleType,
+            'scheduledAt' => self::NEW_YEARS_EVE,
+            'cronDefinition' => self::NIGHTLY,
+        ]);
+
+        static::assertSame([], $this->check->problems($state, null));
+    }
+
+    /**
+     * @return array<string, array{string|null}>
+     */
+    public static function knownScheduleTypes(): array
+    {
+        return [
+            'cron' => ['cron'],
+            'the editor\'s cron' => ['recurring'],
+            'job' => [self::JOB],
+            // the scheduler reads an unset type as cron
+            'unset' => [null],
+            'empty' => [''],
+        ];
     }
 
     /**

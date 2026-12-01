@@ -34,6 +34,7 @@ use Pimcore\Bundle\DataImporterBundle\DataSource\Interpreter\InterpreterFactory;
 use Pimcore\Bundle\DataImporterBundle\Exception\InvalidConfigurationException;
 use Pimcore\Bundle\DataImporterBundle\Mapping\MappingConfigurationFactory;
 use Pimcore\Bundle\DataImporterBundle\Processing\ImportProcessingService;
+use Pimcore\Bundle\DataImporterBundle\Processing\Scheduler\CronScheduler;
 use Pimcore\Bundle\DataImporterBundle\Processing\Scheduler\JobScheduler;
 use Pimcore\Bundle\DataImporterBundle\Resolver\ResolverFactory;
 use Pimcore\Model\DataObject\ClassDefinition;
@@ -94,6 +95,9 @@ final readonly class ImportConfigCheck
 
     /** what a problem prints for a value that cannot be printed */
     private const string NOT_A_STRING = 'non-string';
+
+    /** Studio's execution tab stores this for a cron schedule */
+    private const string RECURRING = 'recurring';
 
     /** keeps enrichment, which may ask options providers, out of a field lookup */
     private const array NO_ENRICHMENT = ['suppressEnrichment' => true];
@@ -284,7 +288,20 @@ final readonly class ImportConfigCheck
      */
     private function scheduleProblem(array $execution): ?string
     {
-        if (($execution['scheduleType'] ?? null) === JobScheduler::NAME) {
+        $type = $execution['scheduleType'] ?? null;
+        // SchedulerFactory reads any type but job as cron, so a misspelt job would run on the cron definition
+        $known = [CronScheduler::NAME, self::RECURRING, JobScheduler::NAME];
+        if (!self::isUnset($type) && !in_array($type, $known, true)) {
+            return sprintf(
+                'executionConfig.scheduleType "%s" is not a schedule type; use "%s", "%s" or "%s".',
+                self::printable($type),
+                CronScheduler::NAME,
+                self::RECURRING,
+                JobScheduler::NAME,
+            );
+        }
+
+        if ($type === JobScheduler::NAME) {
             $at = $execution['scheduledAt'] ?? null;
             if (self::isUnset($at)) {
                 return null;
