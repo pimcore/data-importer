@@ -15,8 +15,10 @@ declare(strict_types=1);
 namespace Pimcore\Bundle\DataImporterBundle\Tests\Fixture;
 
 use DateTimeImmutable;
+use Pimcore\Bundle\DataImporterBundle\ChangeControl\ConfigPrincipalsInterface;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigCheck;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\LoaderSettingsCheck;
+use Pimcore\Bundle\DataImporterBundle\ChangeControl\PermissionsCheck;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\AssetLoader;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\HttpLoader;
 use Pimcore\Cache\RuntimeCache;
@@ -40,6 +42,10 @@ final class ImportConfigCheckFixture
 
     public const string BRICK_NAME = 'DiConfigCheckEngine';
 
+    public const string USER = 'data-steward';
+
+    public const string ROLE = 'catalog-editors';
+
     /** a fixed now, so a scheduled date in a test stays in the future */
     public const string NOW = '2026-06-01 12:00:00';
 
@@ -59,6 +65,7 @@ final class ImportConfigCheckFixture
             ResolverBlueprints::resolvers(),
             ImporterBlueprints::mappings(),
             ImporterBlueprints::cleanupStrategies(),
+            new PermissionsCheck(self::principals()),
             $clock ?? self::clockAt(self::NOW),
         );
     }
@@ -67,6 +74,24 @@ final class ImportConfigCheckFixture
     public static function clockAt(string $now): MockClock
     {
         return new MockClock(new DateTimeImmutable($now));
+    }
+
+    /**
+     * The one user and the one role this installation has.
+     */
+    public static function principals(): ConfigPrincipalsInterface
+    {
+        return new class() implements ConfigPrincipalsInterface {
+            public function hasUser(string $name): bool
+            {
+                return $name === ImportConfigCheckFixture::USER;
+            }
+
+            public function hasRole(string $name): bool
+            {
+                return $name === ImportConfigCheckFixture::ROLE;
+            }
+        };
     }
 
     /**

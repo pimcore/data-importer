@@ -58,6 +58,8 @@ class ImportConfigCheckTest extends Unit
 
     private const string NEW_YEARS_EVE = '31-12-2026 23:30';
 
+    private const string PERMISSIONS = 'permissions';
+
     private const string EXECUTION_TYPE = 'processingConfig.executionType';
 
     private const string NOT_AN_EXECUTION_TYPE
@@ -636,6 +638,53 @@ class ImportConfigCheckTest extends Unit
 
         static::assertSame(
             [sprintf(self::NOT_A_FIELD, 0, self::MISSING_FIELD)],
+            $this->check->problems($state, $stored)
+        );
+    }
+
+    /** an entry for nobody would still replace the adapter permission every non-admin has */
+    public function testAPermissionEntryForNoUserHereIsAProblem(): void
+    {
+        $state = self::with(self::CONFIGURATION, self::PERMISSIONS, [
+            'user' => [['name' => 'data-stewrad', 'read' => true, 'update' => true]],
+        ]);
+
+        static::assertSame(
+            ['permissions.user[0].name "data-stewrad" is not a user here; take the name from list_config_principals.'],
+            $this->check->problems($state, null)
+        );
+    }
+
+    public function testExistingPrincipalsWithFlagsAreNoProblem(): void
+    {
+        $state = self::with(self::CONFIGURATION, self::PERMISSIONS, [
+            'user' => [[
+                'id' => 7,
+                'name' => ImportConfigCheckFixture::USER,
+                'read' => true,
+                'update' => false,
+                'delete' => false,
+            ]],
+            'role' => [['name' => ImportConfigCheckFixture::ROLE, 'read' => true]],
+        ]);
+
+        static::assertSame([], $this->check->problems($state, null));
+    }
+
+    /** a stored entry for a user deleted since is not the proposal's to refuse */
+    public function testPermissionsAreJudgedOnlyWhereAnUpdateChangesThem(): void
+    {
+        $gone = ['name' => 'left-the-company', 'read' => true];
+        $stored = self::with(self::CONFIGURATION, self::PERMISSIONS, ['user' => [$gone]]);
+
+        static::assertSame([], $this->check->problems(self::with($stored, 'general.active', false), $stored));
+
+        $state = self::with($stored, self::PERMISSIONS, [
+            'user' => [$gone],
+            'role' => [['name' => ImportConfigCheckFixture::ROLE, 'read' => 'true']],
+        ]);
+        static::assertSame(
+            ['permissions.role[0].read must be true or false, not "true".'],
             $this->check->problems($state, $stored)
         );
     }
