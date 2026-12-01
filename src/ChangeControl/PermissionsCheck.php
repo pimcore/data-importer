@@ -16,6 +16,7 @@ namespace Pimcore\Bundle\DataImporterBundle\ChangeControl;
 
 use function array_diff;
 use function array_is_list;
+use function array_key_exists;
 use function array_keys;
 use function array_map;
 use function implode;
@@ -127,16 +128,25 @@ final readonly class PermissionsCheck
         }
 
         foreach (self::FLAGS as $flag) {
-            if (isset($entry[$flag]) && !is_bool($entry[$flag])) {
+            if (array_key_exists($flag, $entry) && !is_bool($entry[$flag])) {
                 $problems[] = sprintf(
                     '%s.%s must be true or false, not %s.',
                     $where,
                     $flag,
-                    is_scalar($entry[$flag]) ? '"' . $entry[$flag] . '"' : 'a list or an object',
+                    $this->describe($entry[$flag]),
                 );
             }
         }
 
         return $problems;
+    }
+
+    private function describe(mixed $value): string
+    {
+        if ($value === null) {
+            return 'null';
+        }
+
+        return is_scalar($value) ? '"' . $value . '"' : 'a list or an object';
     }
 }

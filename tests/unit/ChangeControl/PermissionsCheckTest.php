@@ -85,6 +85,14 @@ class PermissionsCheckTest extends Unit
         );
     }
 
+    public function testANullFlagIsAProblem(): void
+    {
+        static::assertSame(
+            ['permissions.role[0].read must be true or false, not null.'],
+            $this->check->problems(['role' => [['name' => self::ROLE, 'read' => null, 'update' => false]]], null)
+        );
+    }
+
     public function testAKeyThatIsNoPermissionIsAProblem(): void
     {
         static::assertSame(
