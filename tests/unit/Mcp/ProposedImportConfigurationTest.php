@@ -19,6 +19,8 @@ use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\ProposedImportConfiguration;
 
 class ProposedImportConfigurationTest extends Unit
 {
+    private const CLEANUP_NEEDS_ID_COLUMN = 'processingConfig.cleanup.doCleanup needs processingConfig.idDataIndex;';
+
     public function testASectionLeftOutKeepsItsStoredValue(): void
     {
         $folded = ProposedImportConfiguration::fold($this->stored(), [
@@ -337,7 +339,7 @@ class ProposedImportConfigurationTest extends Unit
 
         static::assertCount(1, $problems);
         static::assertStringStartsWith(
-            'processingConfig.cleanup.doCleanup needs processingConfig.idDataIndex;',
+            self::CLEANUP_NEEDS_ID_COLUMN,
             $problems[0],
         );
     }
@@ -376,7 +378,7 @@ class ProposedImportConfigurationTest extends Unit
 
         static::assertCount(1, $problems);
         static::assertStringStartsWith(
-            'processingConfig.cleanup.doCleanup needs processingConfig.idDataIndex;',
+            self::CLEANUP_NEEDS_ID_COLUMN,
             $problems[0],
         );
     }
@@ -477,7 +479,7 @@ class ProposedImportConfigurationTest extends Unit
 
         static::assertCount(2, $problems);
         static::assertStringStartsWith(
-            'processingConfig.cleanup.doCleanup needs processingConfig.idDataIndex;',
+            self::CLEANUP_NEEDS_ID_COLUMN,
             $problems[0],
         );
         static::assertStringStartsWith(
