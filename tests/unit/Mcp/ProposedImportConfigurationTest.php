@@ -342,6 +342,77 @@ class ProposedImportConfigurationTest extends Unit
         );
     }
 
+    /**
+     * the importer reads any truthy switch as on, so a switch stored as 1 or "1" guards the id column too
+     *
+     * @dataProvider truthySwitchValues
+     */
+    public function testClearingTheIdColumnUnderATruthyDeltaCheckIsRefused(mixed $switch): void
+    {
+        $stored = $this->stored();
+        $stored['processingConfig']['idDataIndex'] = 'id';
+        $stored['processingConfig']['doDeltaCheck'] = $switch;
+        $state = $stored;
+        $state['processingConfig']['idDataIndex'] = '';
+
+        static::assertSame([
+            'processingConfig.doDeltaCheck needs processingConfig.idDataIndex; switch processingConfig.doDeltaCheck '
+            . 'off in the same proposal, or keep processingConfig.idDataIndex',
+        ], ProposedImportConfiguration::ineffectiveChanges($stored, $state));
+    }
+
+    /**
+     * @dataProvider truthySwitchValues
+     */
+    public function testClearingTheIdColumnUnderATruthyCleanupIsRefused(mixed $switch): void
+    {
+        $stored = $this->stored();
+        $stored['processingConfig']['idDataIndex'] = 'id';
+        $stored['processingConfig']['cleanup'] = ['doCleanup' => $switch, 'strategy' => 'delete'];
+        $state = $stored;
+        $state['processingConfig']['idDataIndex'] = '';
+
+        $problems = ProposedImportConfiguration::ineffectiveChanges($stored, $state);
+
+        static::assertCount(1, $problems);
+        static::assertStringStartsWith(
+            'processingConfig.cleanup.doCleanup needs processingConfig.idDataIndex;',
+            $problems[0],
+        );
+    }
+
+    /**
+     * @return array<string, array{mixed}>
+     */
+    public static function truthySwitchValues(): array
+    {
+        return ['true' => [true], 'int 1' => [1], 'string 1' => ['1'], 'string true' => ['true']];
+    }
+
+    /**
+     * the importer reads these as off, so the id column is free to go
+     *
+     * @dataProvider falsySwitchValues
+     */
+    public function testClearingTheIdColumnUnderAFalsyDeltaCheckIsFine(mixed $switch): void
+    {
+        $stored = $this->stored();
+        $stored['processingConfig']['idDataIndex'] = 'id';
+        $stored['processingConfig']['doDeltaCheck'] = $switch;
+        $state = $stored;
+        $state['processingConfig']['idDataIndex'] = '';
+
+        static::assertSame([], ProposedImportConfiguration::ineffectiveChanges($stored, $state));
+    }
+
+    /**
+     * @return array<string, array{mixed}>
+     */
+    public static function falsySwitchValues(): array
+    {
+        return ['int 0' => [0], 'string 0' => ['0'], 'false' => [false]];
+    }
+
     public function testClearingTheIdColumnTogetherWithTheDeltaCheckIsFine(): void
     {
         $stored = $this->stored();

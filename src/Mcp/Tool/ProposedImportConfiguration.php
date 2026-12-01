@@ -94,6 +94,12 @@ final class ProposedImportConfiguration
         'processingConfig.doDeltaCheck' => 'processingConfig.idDataIndex',
     ];
 
+    /** The GATED settings that are switches themselves; a strategy is a choice that rests while its switch is off. */
+    private const array SWITCHES = [
+        'processingConfig.cleanup.doCleanup',
+        'processingConfig.doDeltaCheck',
+    ];
+
     /**
      * Every field the document fixes the spelling of. A path outside this list is either one
      * the installation already stores or a key nobody can act on: the editor binds no field
@@ -462,7 +468,7 @@ final class ProposedImportConfiguration
         $problems = [];
         foreach (self::GATED as $path => $switch) {
             $gate = self::at($state, $switch);
-            if (self::isOff($gate) && self::at($state, $path) === true && !self::isOff(self::at($stored, $switch))) {
+            if (self::isOff($gate) && self::isOnSwitch($path, self::at($state, $path)) && !self::isOff(self::at($stored, $switch))) {
                 $problems[] = sprintf(
                     '%s needs %s; switch %s off in the same proposal, or keep %s',
                     $path,
@@ -495,5 +501,11 @@ final class ProposedImportConfiguration
     private static function isOff(mixed $value): bool
     {
         return $value === null || $value === '' || $value === false;
+    }
+
+    /** The importer reads a switch as on whenever it is truthy (`empty()`, a loose bool cast), not only `true`. */
+    private static function isOnSwitch(string $path, mixed $value): bool
+    {
+        return in_array($path, self::SWITCHES, true) && is_scalar($value) && (bool) $value;
     }
 }
