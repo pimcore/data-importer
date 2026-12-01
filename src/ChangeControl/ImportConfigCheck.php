@@ -240,7 +240,8 @@ final readonly class ImportConfigCheck
     {
         $type = $execution['scheduleType'] ?? null;
         // SchedulerFactory reads any type but job as cron, so a misspelt job would run on the cron definition
-        if (!self::isUnset($type) && !in_array($type, [CronScheduler::NAME, self::RECURRING, JobScheduler::NAME], true)) {
+        $known = [CronScheduler::NAME, self::RECURRING, JobScheduler::NAME];
+        if (!self::isUnset($type) && !in_array($type, $known, true)) {
             return sprintf(
                 'executionConfig.scheduleType "%s" is not a schedule type; use "%s", "%s" or "%s".',
                 self::printable($type),

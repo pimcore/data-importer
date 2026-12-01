@@ -353,7 +353,10 @@ class ImportConfigCheckTest extends Unit
         ]);
 
         static::assertSame(
-            [sprintf('executionConfig.scheduleType "%s" is not a schedule type; use "cron", "recurring" or "job".', $printed)],
+            [sprintf(
+                'executionConfig.scheduleType "%s" is not a schedule type; use "cron", "recurring" or "job".',
+                $printed,
+            )],
             $this->check->problems($state, null)
         );
     }
