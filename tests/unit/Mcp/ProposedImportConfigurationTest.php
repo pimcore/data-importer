@@ -308,6 +308,76 @@ class ProposedImportConfigurationTest extends Unit
         static::assertSame([], ProposedImportConfiguration::ineffectiveChanges($stored, $state));
     }
 
+    /** delta check without an id column reads no id from any row, so every later run queues nothing */
+    public function testClearingTheIdColumnUnderAnActiveDeltaCheckIsRefused(): void
+    {
+        $stored = $this->stored();
+        $stored['processingConfig']['idDataIndex'] = 'id';
+        $stored['processingConfig']['doDeltaCheck'] = true;
+        $state = $stored;
+        $state['processingConfig']['idDataIndex'] = '';
+
+        $problems = ProposedImportConfiguration::ineffectiveChanges($stored, $state);
+
+        static::assertSame([
+            'processingConfig.doDeltaCheck needs processingConfig.idDataIndex; switch processingConfig.doDeltaCheck '
+            . 'off in the same proposal, or keep processingConfig.idDataIndex',
+        ], $problems);
+    }
+
+    public function testRemovingTheIdColumnUnderAnActiveCleanupIsRefused(): void
+    {
+        $stored = $this->stored();
+        $stored['processingConfig']['idDataIndex'] = 'id';
+        $stored['processingConfig']['cleanup']['doCleanup'] = true;
+        $state = $stored;
+        unset($state['processingConfig']['idDataIndex']);
+
+        $problems = ProposedImportConfiguration::ineffectiveChanges($stored, $state);
+
+        static::assertCount(1, $problems);
+        static::assertStringStartsWith(
+            'processingConfig.cleanup.doCleanup needs processingConfig.idDataIndex;',
+            $problems[0],
+        );
+    }
+
+    public function testClearingTheIdColumnTogetherWithTheDeltaCheckIsFine(): void
+    {
+        $stored = $this->stored();
+        $stored['processingConfig']['idDataIndex'] = 'id';
+        $stored['processingConfig']['doDeltaCheck'] = true;
+        $state = $stored;
+        $state['processingConfig']['idDataIndex'] = '';
+        $state['processingConfig']['doDeltaCheck'] = false;
+
+        static::assertSame([], ProposedImportConfiguration::ineffectiveChanges($stored, $state));
+    }
+
+    /** a strategy is a choice, not a switch: it simply rests while cleanup is off */
+    public function testSwitchingCleanupOffWithAStrategySetIsFine(): void
+    {
+        $stored = $this->stored();
+        $stored['processingConfig']['idDataIndex'] = 'id';
+        $stored['processingConfig']['cleanup'] = ['doCleanup' => true, 'strategy' => 'delete'];
+        $state = $stored;
+        $state['processingConfig']['cleanup']['doCleanup'] = false;
+
+        static::assertSame([], ProposedImportConfiguration::ineffectiveChanges($stored, $state));
+    }
+
+    /** the stored document may already be inconsistent; only a proposal that makes it so is refused */
+    public function testAnIdColumnThatWasAlreadyEmptyIsNotAProblem(): void
+    {
+        $stored = $this->stored();
+        $stored['processingConfig']['idDataIndex'] = '';
+        $stored['processingConfig']['doDeltaCheck'] = true;
+        $state = $stored;
+        $state['general']['description'] = 'unrelated';
+
+        static::assertSame([], ProposedImportConfiguration::ineffectiveChanges($stored, $state));
+    }
+
     /**
      * @return array<string, list<string>>
      */

@@ -448,6 +448,10 @@ final class ProposedImportConfiguration
      * behind is off in the same document. The reviewer would see a change to a field the
      * editor does not even show, and the import would ignore it.
      *
+     * The other way round, a switch the proposal turns off while a setting behind it stays on
+     * leaves that setting hidden in the editor but still read by the import: delta check
+     * without an id column queues no row at all.
+     *
      * @param array<string, mixed> $stored
      * @param array<string, mixed> $state
      *
@@ -457,13 +461,25 @@ final class ProposedImportConfiguration
     {
         $problems = [];
         foreach (self::GATED as $path => $switch) {
-            $before = self::at($stored, $path);
-            $after = self::at($state, $path);
-            if ($before === $after || $after === null || $after === '' || $after === false) {
+            $gate = self::at($state, $switch);
+            if (self::isOff($gate) && self::at($state, $path) === true && !self::isOff(self::at($stored, $switch))) {
+                $problems[] = sprintf(
+                    '%s needs %s; switch %s off in the same proposal, or keep %s',
+                    $path,
+                    $switch,
+                    $path,
+                    $switch,
+                );
+
                 continue;
             }
-            $gate = self::at($state, $switch);
-            if ($gate === null || $gate === '' || $gate === false) {
+
+            $before = self::at($stored, $path);
+            $after = self::at($state, $path);
+            if ($before === $after || self::isOff($after)) {
+                continue;
+            }
+            if (self::isOff($gate)) {
                 $problems[] = sprintf(
                     '%s has no effect while %s is off; switch it on in the same proposal, or leave %s as it is',
                     $path,
@@ -474,5 +490,10 @@ final class ProposedImportConfiguration
         }
 
         return $problems;
+    }
+
+    private static function isOff(mixed $value): bool
+    {
+        return $value === null || $value === '' || $value === false;
     }
 }
