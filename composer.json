@@ -26,6 +26,8 @@
     "pimcore/pimcore": "^2026.4",
     "pimcore/studio-backend-bundle": "^2026.4",
     "pimcore/studio-ui-bundle": "^2026.4",
+    "psr/clock": "^1.0",
+    "symfony/clock": "^6.4 || ^7.0 || ^8.0",
     "webmozarts/console-parallelization": "^1.2.0 || ^2.0.0"
   },
   "require-dev": {
