@@ -17,6 +17,7 @@ namespace Pimcore\Bundle\DataImporterBundle\Tests\unit\Mcp;
 use Codeception\Test\Unit;
 use LogicException;
 use Pimcore\Bundle\ChangeControlBundle\Merge\MergeSaveMode;
+use Pimcore\Bundle\ChangeControlBundle\Sdk\Exception\InvalidChangeException;
 use Pimcore\Bundle\ChangeControlBundle\Subject\SubjectHandlerInterface;
 use Pimcore\Bundle\ChangeControlBundle\Subject\SubjectRef;
 use Pimcore\Bundle\DataHubBundle\Configuration;
@@ -26,6 +27,7 @@ use Pimcore\Bundle\DataHubBundle\Service\AdapterAvailabilityServiceInterface;
 use Pimcore\Bundle\DataHubBundle\Service\Studio\ConfigurationServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigCheck;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigPolicy;
+use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigSubjectHandler;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\HttpLoader;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\PushLoader;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\SftpLoader;
@@ -153,10 +155,51 @@ class ImportConfigProposalApprovalTest extends Unit
         $document['loaderConfig']['settings'] = ['port' => 22, 'remotePath' => '/feeds/cars.csv'];
         $state = $this->builder(null)->build(self::NAME, $document, null);
 
-        $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('Propose it again as a change.');
+        $this->expectException(InvalidChangeException::class);
+        $this->expectExceptionMessage(
+            'The import configuration "sftp-feed" was saved after this proposal to create it was made, so it was not changed. '
+            . 'Reject this proposal and propose it again as a change of the saved configuration.'
+        );
         $this->handler($this->stored($this->sftp()))
             ->applyMerged($this->subject(), $state, $this->approver(), MergeSaveMode::Publish);
+    }
+
+    /** a configuration added empty under the proposed name, as a person in the Data Hub would */
+    public function testACreateIsRefusedOnceTheNameWasAddedEmptySince(): void
+    {
+        $state = $this->builder(null)->build(self::NAME, $this->proposable(), null);
+
+        try {
+            $this->handler($this->stored(['general' => ['name' => self::NAME, 'type' => ImportConfigPolicy::CONFIG_TYPE]]))
+                ->applyMerged($this->subject(), $state, $this->approver(), MergeSaveMode::Publish);
+            static::fail('the create was applied onto the configuration added since');
+        } catch (InvalidChangeException $e) {
+            static::assertStringContainsString('was saved after this proposal to create it was made', $e->getMessage());
+        }
+        static::assertSame([], $this->saved);
+    }
+
+    /** the name another adapter holds stays the Data Hub's own refusal */
+    public function testACreateOverAnotherAdaptersConfigurationIsLeftToTheDataHub(): void
+    {
+        $state = $this->builder(null)->build(self::NAME, $this->proposable(), null);
+        $foreign = $this->createStub(Configuration::class);
+        $foreign->method('getName')->willReturn(self::NAME);
+        $foreign->method('getType')->willReturn('graphql');
+        $foreign->method('getConfiguration')->willReturn([]);
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('that name belongs to a graphql configuration');
+        $this->handler($foreign)->applyMerged($this->subject(), $state, $this->approver(), MergeSaveMode::Publish);
+    }
+
+    public function testACreateUnderAFreeNameIsApplied(): void
+    {
+        $state = $this->builder(null)->build(self::NAME, $this->proposable(), null);
+
+        $this->handler(null)->applyMerged($this->subject(), $state, $this->approver(), MergeSaveMode::Publish);
+
+        static::assertSame('/feeds/cars.csv', $this->saved[0]['loaderConfig']['settings']['remotePath']);
     }
 
     private function builder(?Configuration $stored): ImportConfigProposalBuilder
@@ -168,16 +211,20 @@ class ImportConfigProposalApprovalTest extends Unit
         );
     }
 
-    private function handler(?Configuration $stored): ConfigSubjectHandler
+    /** the subject as the bundle registers it */
+    private function handler(?Configuration $stored): SubjectHandlerInterface
     {
         $configurations = $this->createStub(StoredConfigurationsInterface::class);
         $configurations->method('find')->willReturn($stored);
 
-        return new ConfigSubjectHandler(
-            $this->policy($stored),
-            $this->createStub(ConfigurationServiceInterface::class),
+        return new ImportConfigSubjectHandler(
+            new ConfigSubjectHandler(
+                $this->policy($stored),
+                $this->createStub(ConfigurationServiceInterface::class),
+                $configurations,
+                $this->createStub(AdapterAvailabilityServiceInterface::class),
+            ),
             $configurations,
-            $this->createStub(AdapterAvailabilityServiceInterface::class),
         );
     }
 
@@ -225,6 +272,19 @@ class ImportConfigProposalApprovalTest extends Unit
     private function approver(): UserInterface
     {
         return $this->createStub(UserInterface::class);
+    }
+
+    /**
+     * A new configuration as an agent may propose it: without the credentials a person enters.
+     *
+     * @return array<string, mixed>
+     */
+    private function proposable(): array
+    {
+        $document = $this->sftp();
+        $document['loaderConfig']['settings'] = ['port' => 22, 'remotePath' => '/feeds/cars.csv'];
+
+        return $document;
     }
 
     /** @return array<string, mixed> */
