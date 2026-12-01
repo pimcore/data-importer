@@ -22,13 +22,14 @@ use Pimcore\Model\User\Role;
  */
 final readonly class ConfigPrincipals implements ConfigPrincipalsInterface
 {
+    // the lookup's collation ignores case and trailing spaces; the Data Hub keys entries on the exact name
     public function hasUser(string $name): bool
     {
-        return User::getByName($name) instanceof User;
+        return User::getByName($name)?->getName() === $name;
     }
 
     public function hasRole(string $name): bool
     {
-        return Role::getByName($name) instanceof Role;
+        return Role::getByName($name)?->getName() === $name;
     }
 }

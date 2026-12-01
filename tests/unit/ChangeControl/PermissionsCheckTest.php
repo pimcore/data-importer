@@ -24,6 +24,8 @@ class PermissionsCheckTest extends Unit
 
     private const string ROLE = ImportConfigCheckFixture::ROLE;
 
+    private const string TAKE_THE_NAME = 'take the name from list_config_principals.';
+
     private PermissionsCheck $check;
 
     protected function _before(): void
@@ -43,8 +45,8 @@ class PermissionsCheckTest extends Unit
     {
         static::assertSame(
             [
-                'permissions.user[0].name "' . self::ROLE . '" is not a user here; take the name from list_config_principals.',
-                'permissions.role[0].name "' . self::USER . '" is not a role here; take the name from list_config_principals.',
+                'permissions.user[0].name "' . self::ROLE . '" is not a user here; ' . self::TAKE_THE_NAME,
+                'permissions.role[0].name "' . self::USER . '" is not a role here; ' . self::TAKE_THE_NAME,
             ],
             $this->check->problems([
                 'user' => [['name' => self::ROLE, 'read' => true]],
@@ -120,7 +122,7 @@ class PermissionsCheckTest extends Unit
 
         static::assertSame([], $this->check->problems(['user' => [$reordered]], $stored));
         static::assertSame(
-            ['permissions.user[0].name "left-the-company" is not a user here; take the name from list_config_principals.'],
+            ['permissions.user[0].name "left-the-company" is not a user here; ' . self::TAKE_THE_NAME],
             $this->check->problems(['user' => [[...$gone, 'update' => true]]], $stored)
         );
     }

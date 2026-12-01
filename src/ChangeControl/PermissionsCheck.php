@@ -70,20 +70,30 @@ final readonly class PermissionsCheck
         }
 
         foreach (self::LISTS as $list => $kind) {
-            $entries = $permissions[$list] ?? [];
-            $where = self::SECTION . '.' . $list;
-            if (!is_array($entries) || !array_is_list($entries)) {
-                $problems[] = sprintf('%s must be a list of entries.', $where);
-
-                continue;
-            }
-
             $storedEntries = is_array($stored) && is_array($stored[$list] ?? null) ? $stored[$list] : [];
-            $untouched = array_map(KeySorted::of(...), $storedEntries);
-            foreach ($entries as $index => $entry) {
-                if (!in_array(KeySorted::of($entry), $untouched, true)) {
-                    $problems = [...$problems, ...$this->entryProblems(sprintf('%s[%d]', $where, $index), $kind, $entry)];
-                }
+            $problems = [...$problems, ...$this->listProblems($list, $kind, $permissions[$list] ?? [], $storedEntries)];
+        }
+
+        return $problems;
+    }
+
+    /**
+     * @param array<mixed> $storedEntries
+     *
+     * @return list<string>
+     */
+    private function listProblems(string $list, string $kind, mixed $entries, array $storedEntries): array
+    {
+        $where = self::SECTION . '.' . $list;
+        if (!is_array($entries) || !array_is_list($entries)) {
+            return [sprintf('%s must be a list of entries.', $where)];
+        }
+
+        $untouched = array_map(KeySorted::of(...), $storedEntries);
+        $problems = [];
+        foreach ($entries as $index => $entry) {
+            if (!in_array(KeySorted::of($entry), $untouched, true)) {
+                $problems = [...$problems, ...$this->entryProblems(sprintf('%s[%d]', $where, $index), $kind, $entry)];
             }
         }
 

@@ -465,7 +465,13 @@ class ImportConfigCheckTest extends Unit
     public function testExistingPrincipalsWithFlagsAreNoProblem(): void
     {
         $state = self::with(self::CONFIGURATION, self::PERMISSIONS, [
-            'user' => [['id' => 7, 'name' => ImportConfigCheckFixture::USER, 'read' => true, 'update' => false, 'delete' => false]],
+            'user' => [[
+                'id' => 7,
+                'name' => ImportConfigCheckFixture::USER,
+                'read' => true,
+                'update' => false,
+                'delete' => false,
+            ]],
             'role' => [['name' => ImportConfigCheckFixture::ROLE, 'read' => true]],
         ]);
 

@@ -48,4 +48,17 @@ class ConfigPrincipalsTest extends Unit
         static::assertFalse($principals->hasRole(self::USER));
         static::assertFalse($principals->hasUser('principals-check-nobody'));
     }
+
+    /** the Data Hub matches an entry on its exact name, while the lookup ignores case and trailing spaces */
+    public function testANameThatDiffersInCaseOrATrailingSpaceIsNotFound(): void
+    {
+        $this->created[] = User::create(['name' => self::USER, 'parentId' => 0]);
+        $this->created[] = Role::create(['name' => self::ROLE, 'parentId' => 0]);
+        $principals = new ConfigPrincipals();
+
+        static::assertFalse($principals->hasUser(strtoupper(self::USER)));
+        static::assertFalse($principals->hasUser(self::USER . ' '));
+        static::assertFalse($principals->hasRole(strtoupper(self::ROLE)));
+        static::assertFalse($principals->hasRole(self::ROLE . ' '));
+    }
 }
