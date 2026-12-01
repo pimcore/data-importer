@@ -386,6 +386,20 @@ class ProposedImportConfigurationTest extends Unit
         ], ProposedImportConfiguration::ineffectiveChanges($stored, $state));
     }
 
+    public function testRemovingTheIdColumnUnderAnActiveCleanupIsRefused(): void
+    {
+        $stored = $this->stored();
+        $stored['processingConfig']['idDataIndex'] = 'id';
+        $stored['processingConfig']['cleanup'] = ['doCleanup' => true, 'strategy' => 'delete'];
+        $state = $stored;
+        unset($state['processingConfig']['idDataIndex']);
+
+        $problems = ProposedImportConfiguration::ineffectiveChanges($stored, $state);
+
+        static::assertCount(1, $problems);
+        static::assertStringStartsWith(self::CLEANUP_NEEDS_THE_ID_COLUMN, $problems[0]);
+    }
+
     /**
      * @dataProvider falsySwitchValues
      */
