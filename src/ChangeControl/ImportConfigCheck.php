@@ -84,6 +84,9 @@ final readonly class ImportConfigCheck
     /** what a problem prints for a value that cannot be printed */
     private const string NOT_A_STRING = 'non-string';
 
+    /** Studio's execution tab stores this for a cron schedule */
+    private const string RECURRING = 'recurring';
+
     /** keeps enrichment, which may ask options providers, out of a field lookup */
     private const array NO_ENRICHMENT = ['suppressEnrichment' => true];
 
@@ -237,11 +240,12 @@ final readonly class ImportConfigCheck
     {
         $type = $execution['scheduleType'] ?? null;
         // SchedulerFactory reads any type but job as cron, so a misspelt job would run on the cron definition
-        if (!self::isUnset($type) && !in_array($type, [CronScheduler::NAME, JobScheduler::NAME], true)) {
+        if (!self::isUnset($type) && !in_array($type, [CronScheduler::NAME, self::RECURRING, JobScheduler::NAME], true)) {
             return sprintf(
-                'executionConfig.scheduleType "%s" is not a schedule type; use "%s" or "%s".',
+                'executionConfig.scheduleType "%s" is not a schedule type; use "%s", "%s" or "%s".',
                 self::printable($type),
                 CronScheduler::NAME,
+                self::RECURRING,
                 JobScheduler::NAME,
             );
         }
