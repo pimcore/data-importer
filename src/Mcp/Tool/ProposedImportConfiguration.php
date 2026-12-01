@@ -168,7 +168,8 @@ final class ProposedImportConfiguration
     /**
      * Sections sent as something other than an object. The subject's identity is written into
      * general before anything else reads it, so a null general would turn into one holding only
-     * that identity, and a scalar one cannot hold it at all. A value the stored document already
+     * that identity, and a scalar or a list cannot hold it at all. An empty object decodes to an
+     * empty list and is withoutEmptySections' to drop. A value the stored document already
      * carries under that section is no change and passes.
      *
      * @param array<string, mixed> $proposed
@@ -187,12 +188,33 @@ final class ProposedImportConfiguration
 
             $value = $proposed[$section];
             $unchanged = array_key_exists($section, $stored) && $stored[$section] === $value;
-            if (!is_array($value) && !$unchanged) {
+            $isObject = is_array($value) && ($value === [] || !array_is_list($value));
+            if (!$isObject && !$unchanged) {
                 $sections[] = $section;
             }
         }
 
         return $sections;
+    }
+
+    /**
+     * The proposal without the object sections sent empty: an empty section names no change, as
+     * the Data Hub tools read it, and folded over the stored one it would replace it whole.
+     *
+     * @param array<string, mixed> $proposed
+     *
+     * @return array<string, mixed>
+     */
+    public static function withoutEmptySections(array $proposed): array
+    {
+        foreach (self::SECTIONS as $section) {
+            // an empty mapping list removes every mapping
+            if ($section !== 'mappingConfig' && ($proposed[$section] ?? null) === []) {
+                unset($proposed[$section]);
+            }
+        }
+
+        return $proposed;
     }
 
     /**

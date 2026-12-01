@@ -195,6 +195,8 @@ final readonly class ImportConfigProposalBuilder
             ));
         }
 
+        $proposed = ProposedImportConfiguration::withoutEmptySections($proposed);
+
         $withheld = ConfigDocument::refusedPaths($proposed, $this->policy);
         if ($withheld !== []) {
             throw new ProposalRefusedException(sprintf(

@@ -138,6 +138,8 @@ class ImportConfigProposalBuilderTest extends Unit
         yield 'processingConfig as null' => ['processingConfig', null];
         yield 'executionConfig as a string' => ['executionConfig', 'daily'];
         yield 'permissions as null' => ['permissions', null];
+        yield 'general as a list' => ['general', ['x']];
+        yield 'processingConfig as a list' => ['processingConfig', [true, false]];
     }
 
     /**
@@ -153,6 +155,46 @@ class ImportConfigProposalBuilderTest extends Unit
         $this->expectException(ProposalRefusedException::class);
         $this->expectExceptionMessage($section . ' must be an object');
         $this->builder->build('dealer-feed', $document, $this->stored($stored));
+    }
+
+    public function testAnEmptyGeneralKeepsTheStoredOne(): void
+    {
+        $stored = $this->complete();
+        $stored['general'] = ['name' => 'dealer-feed', 'active' => true, 'description' => 'Nightly feed', 'group' => 'feeds'];
+        $document = $stored;
+        $document['general'] = [];
+        $document['interpreterConfig'] = self::XML_INTERPRETER;
+
+        $state = $this->builder->build('dealer-feed', $document, $this->stored($stored));
+
+        static::assertTrue($state['general']['active']);
+        static::assertSame('Nightly feed', $state['general']['description']);
+        static::assertSame('feeds', $state['general']['group']);
+        static::assertSame('xml', $state['interpreterConfig']['type']);
+    }
+
+    public function testAnEmptySectionKeepsTheStoredOne(): void
+    {
+        $stored = $this->complete();
+        $document = $stored;
+        $document['resolverConfig'] = [];
+        $document['interpreterConfig'] = self::XML_INTERPRETER;
+
+        $state = $this->builder->build('dealer-feed', $document, $this->stored($stored));
+
+        static::assertSame($stored['resolverConfig'], $state['resolverConfig']);
+    }
+
+    public function testAnEmptyMappingListStillClearsTheMappings(): void
+    {
+        $stored = $this->complete();
+        $stored['mappingConfig'] = [['label' => 'vin', 'dataSourceIndex' => ['0'], 'dataTarget' => ['type' => 'direct', 'settings' => ['fieldName' => 'vin']]]];
+        $document = $stored;
+        $document['mappingConfig'] = [];
+
+        $state = $this->builder->build('dealer-feed', $document, $this->stored($stored));
+
+        static::assertSame([], $state['mappingConfig']);
     }
 
     public function testASectionThatIsNoObjectIsRefusedForANewConfiguration(): void
