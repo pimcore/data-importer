@@ -458,6 +458,17 @@ class ImportConfigCheckTest extends Unit
         );
     }
 
+    public function testAStoredExecutionTypeTheInterpreterCannotTakeStillFailsAChangedInterpreter(): void
+    {
+        $stored = self::with(self::CONFIGURATION, self::EXECUTION_TYPE, ['parallel']);
+        $state = self::with($stored, 'interpreterConfig.settings.path', 'cars');
+
+        static::assertSame(
+            ['interpreterConfig: a setting of the "json" interpreter is missing or has the wrong type.'],
+            $this->check->problems($state, $stored)
+        );
+    }
+
     public function testALoaderTheInstallationLacksIsAProblem(): void
     {
         $state = self::with(self::CONFIGURATION, self::LOADER, ['type' => 'vendor.feed']);

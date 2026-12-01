@@ -123,18 +123,21 @@ final readonly class ImportConfigCheck
         $judged = static fn (string $section): bool => array_key_exists($section, $state) && $changed($section);
 
         $problems = $changed('loaderConfig') ? $this->loaderSettings->problems($state) : [];
+        $executionTypeProblem = $judged(self::PROCESSING)
+            ? self::executionTypeProblem($state[self::PROCESSING], $stored[self::PROCESSING] ?? null)
+            : null;
         // the interpreter is built with the processing settings too
         $interpreterJudged = array_key_exists(self::INTERPRETER, $state)
             && ($changed(self::INTERPRETER) || $changed(self::PROCESSING));
         if ($interpreterJudged) {
-            $problems[] = $this->interpreterProblem($state);
+            $problems[] = $this->interpreterProblem($state, $executionTypeProblem !== null);
         }
         if ($judged(self::RESOLVER)) {
             $problems[] = $this->resolverProblem($state);
         }
         if ($judged(self::PROCESSING)) {
             $problems[] = $this->cleanupProblem($state[self::PROCESSING]);
-            $problems[] = self::executionTypeProblem($state[self::PROCESSING], $stored[self::PROCESSING] ?? null);
+            $problems[] = $executionTypeProblem;
         }
         if ($judged(self::EXECUTION)) {
             $problems[] = $this->scheduleProblem($state[self::EXECUTION]);
@@ -172,7 +175,7 @@ final readonly class ImportConfigCheck
     /**
      * @param array<string, mixed> $state
      */
-    private function interpreterProblem(array $state): ?string
+    private function interpreterProblem(array $state, bool $executionTypeRefused): ?string
     {
         $config = $state[self::INTERPRETER];
         $type = $config['type'] ?? null;
@@ -181,6 +184,10 @@ final readonly class ImportConfigCheck
         }
 
         $processing = $state[self::PROCESSING] ?? [];
+        // a refused type the interpreter cannot take is named once, by its own problem
+        if ($executionTypeRefused && !is_string($processing['executionType'])) {
+            unset($processing['executionType']);
+        }
 
         return SettingsRead::problem(
             self::INTERPRETER,
