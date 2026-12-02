@@ -86,6 +86,34 @@ class ConfigurationServiceWriteTargetTest extends Unit
         $this->assertUpdateIsRefused('settings-store', true);
     }
 
+    public function testAnUpdateOfAConfigurationFromTheSettingsStoreIsRefusedWhileTheWriteTargetIsDisabled(): void
+    {
+        $name = uniqid('write-target-import-', false);
+        $stored = ['general' => ['name' => $name, 'type' => 'dataImporterDataObject', 'path' => '', 'modificationDate' => 1]];
+
+        $connection = $this->createMock(Connection::class);
+        $connection->method('fetchAssociative')->willReturn(
+            ['id' => $name, 'scope' => 'pimcore_data_hub', 'type' => 'string', 'data' => json_encode($stored)]
+        );
+        $connection->expects($this->never())->method('insert');
+        $connection->expects($this->never())->method('update');
+
+        $this->assertUpdateIsRefused('disabled', true, $name, [], $connection);
+    }
+
+    public function testAnUpdateWhoseConfigFileExistsIsRefusedWhileTheSymfonyConfigTargetRunsWithoutDebug(): void
+    {
+        // the item's own yaml in the write directory: only the missing debug mode makes it not writeable
+        $name = uniqid('write-target-import-', false);
+        $file = $this->directory . '/' . $name . '.yaml';
+        $content = "pimcore_data_hub:\n    configurations:\n        {$name}:\n            general:\n                name: {$name}\n";
+        (new Filesystem())->dumpFile($file, $content);
+
+        $this->assertUpdateIsRefused('symfony-config', false, $name);
+
+        static::assertSame($content, file_get_contents($file));
+    }
+
     public function testAnUpdateOfAConfigurationFromTheSettingsStoreIsStoredWhileTheTargetIsTheSettingsStore(): void
     {
         $name = uniqid('write-target-import-', false);
@@ -134,11 +162,20 @@ class ConfigurationServiceWriteTargetTest extends Unit
         static::assertFileDoesNotExist($this->directory . '/' . $name . '.yaml');
     }
 
-    private function assertUpdateIsRefused(string $writeTarget, bool $debug): void
-    {
+    /**
+     * @param array<string, mixed>|null $fileConfiguration null: the configuration comes from a config file
+     */
+    private function assertUpdateIsRefused(
+        string $writeTarget,
+        bool $debug,
+        ?string $name = null,
+        ?array $fileConfiguration = null,
+        ?Connection $connection = null
+    ): void {
         // the data access object caches loaded configurations per name for the whole run
-        $name = uniqid('write-target-import-', false);
-        $this->installKernel($name, $writeTarget, $debug);
+        $name ??= uniqid('write-target-import-', false);
+        $existed = file_exists($this->directory . '/' . $name . '.yaml');
+        $this->installKernel($name, $writeTarget, $debug, $fileConfiguration, $connection);
 
         $hydrator = $this->createMock(ConfigurationDetailHydratorInterface::class);
         $hydrator->expects($this->never())->method('hydrate');
@@ -157,7 +194,9 @@ class ConfigurationServiceWriteTargetTest extends Unit
             );
         }
 
-        static::assertFileDoesNotExist($this->directory . '/' . $name . '.yaml');
+        if (!$existed) {
+            static::assertFileDoesNotExist($this->directory . '/' . $name . '.yaml');
+        }
     }
 
     /**
