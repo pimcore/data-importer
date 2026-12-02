@@ -39,8 +39,8 @@ final readonly class LoaderSettingsCheck
 
     /** a loader's own message names one setting; the agent needs the whole shape to fix it */
     private const array SETTINGS_SHAPES = [
-        'http' => 'The "http" loader needs settings.schema ("https://" or "http://") and settings.url '
-            . '(the address without its scheme, e.g. "example.com/feed.json").',
+        'http' => 'The "http" loader needs settings.schema ("https://" or "http://"); a person enters '
+            . 'settings.url in the Data Importer editor.',
     ];
 
     /**

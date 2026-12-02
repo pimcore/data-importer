@@ -87,6 +87,20 @@ class ImportConfigProposalApprovalTest extends Unit
         $this->builder(null)->build(self::NAME, $document, null);
     }
 
+    /** the address may carry a token or a password: a person enters it in the editor */
+    public function testASentHttpAddressIsRefused(): void
+    {
+        $this->expectException(ProposalRefusedException::class);
+        $this->expectExceptionMessage('loaderConfig.settings.url cannot be proposed.');
+
+        $document = $this->sftp();
+        $document['loaderConfig'] = [
+            'type' => 'http',
+            'settings' => ['schema' => 'https://', 'url' => 'feed.example.com/cars.json?token=model-made'],
+        ];
+        $this->builder(null)->build(self::NAME, $document, null);
+    }
+
     /** the review never shows a credential, and the approval keeps the one stored */
     public function testAChangeKeepsTheStoredCredentialsOutOfTheStateAndInStorage(): void
     {
@@ -119,17 +133,14 @@ class ImportConfigProposalApprovalTest extends Unit
         $stored = $this->stored($this->sftp());
         $state = $this->builder($stored)->build(
             self::NAME,
-            ['loaderConfig' => [
-                'type' => 'http',
-                'settings' => ['schema' => 'https://', 'url' => 'example.com/feed.json'],
-            ]],
+            ['loaderConfig' => ['type' => 'http', 'settings' => ['schema' => 'https://']]],
             $stored,
         );
 
         $this->handler($stored)->applyMerged($this->subject(), $state, $this->approver(), MergeSaveMode::Publish);
 
         static::assertSame(
-            ['type' => 'http', 'settings' => ['schema' => 'https://', 'url' => 'example.com/feed.json']],
+            ['type' => 'http', 'settings' => ['schema' => 'https://']],
             $this->saved[0]['loaderConfig']
         );
     }

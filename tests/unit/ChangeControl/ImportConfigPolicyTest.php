@@ -29,8 +29,8 @@ use Symfony\Component\Filesystem\Filesystem;
 
 class ImportConfigPolicyTest extends Unit
 {
-    private const string HTTP_SHAPE = 'The "http" loader needs settings.schema ("https://" or "http://") and '
-        . 'settings.url (the address without its scheme, e.g. "example.com/feed.json").';
+    private const string HTTP_SHAPE = 'The "http" loader needs settings.schema ("https://" or "http://"); a person '
+        . 'enters settings.url in the Data Importer editor.';
 
     private const string MISSING_FIELD = 'doesNotExist';
 
@@ -93,7 +93,7 @@ class ImportConfigPolicyTest extends Unit
         $credentials = ['host' => 'files.example.com', 'username' => 'feed', 'password' => 'stored-secret'];
         $stored = ['loaderConfig' => ['type' => 'sftp', 'settings' => $credentials + ['remotePath' => '/a.csv']]];
         $kept = ['loaderConfig' => ['type' => 'sftp', 'settings' => ['remotePath' => '/b.csv'] + $credentials]];
-        $http = ['schema' => self::HTTPS, 'url' => 'example.com/feed.json'];
+        $http = ['schema' => self::HTTPS];
         $switched = ['loaderConfig' => ['type' => 'http', 'settings' => $http + $credentials]];
 
         static::assertSame($kept, $policy->restored($kept, $stored));
@@ -122,6 +122,7 @@ class ImportConfigPolicyTest extends Unit
             'loaderConfig.settings.username',
             'loaderConfig.settings.password',
             'loaderConfig.settings.apiKey',
+            'loaderConfig.settings.url',
         ], $policy->withheld());
         static::assertStringContainsString('changed by a person', $policy->withheldReason());
         static::assertSame([], $policy->problems(['general' => []], true));

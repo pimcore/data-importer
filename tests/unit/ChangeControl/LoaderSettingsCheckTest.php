@@ -98,7 +98,7 @@ class LoaderSettingsCheckTest extends Unit
         static::assertCount(1, $problems);
         static::assertStringStartsWith('loaderConfig: Empty Schema.', $problems[0]);
         static::assertStringContainsString('settings.schema ("https://" or "http://")', $problems[0]);
-        static::assertStringContainsString('settings.url (the address without its scheme', $problems[0]);
+        static::assertStringContainsString('a person enters settings.url', $problems[0]);
     }
 
     public function testAnHttpLoaderWithoutSettingsNamesTheSettingsItNeeds(): void
@@ -106,17 +106,15 @@ class LoaderSettingsCheckTest extends Unit
         $problems = $this->realLoaders()->problems(['loaderConfig' => ['type' => 'http']]);
 
         static::assertCount(1, $problems);
-        static::assertStringStartsWith('loaderConfig: Empty URL.', $problems[0]);
+        static::assertStringStartsWith('loaderConfig: Empty Schema.', $problems[0]);
         static::assertStringContainsString('settings.schema', $problems[0]);
         static::assertStringContainsString('settings.url', $problems[0]);
     }
 
-    public function testAnHttpLoaderWithSchemaAndUrlIsNoProblem(): void
+    /** a person enters the address in the editor */
+    public function testAnHttpLoaderWithItsSchemaIsNoProblem(): void
     {
-        $configuration = ['loaderConfig' => [
-            'type' => 'http',
-            'settings' => ['schema' => 'https://', 'url' => 'example.com/feed.json'],
-        ]];
+        $configuration = ['loaderConfig' => ['type' => 'http', 'settings' => ['schema' => 'https://']]];
 
         static::assertSame([], $this->realLoaders()->problems($configuration));
     }
@@ -137,8 +135,8 @@ class LoaderSettingsCheckTest extends Unit
 
         static::assertSame(
             ['loaderConfig: the "http" loader cannot read its settings: a missing setting. '
-                . 'The "http" loader needs settings.schema ("https://" or "http://") and settings.url '
-                . '(the address without its scheme, e.g. "example.com/feed.json").'],
+                . 'The "http" loader needs settings.schema ("https://" or "http://"); a person enters '
+                . 'settings.url in the Data Importer editor.'],
             $check->problems(['loaderConfig' => ['type' => 'http', 'settings' => []]])
         );
     }

@@ -48,8 +48,11 @@ final readonly class ImportConfigPolicy implements ConfigProposalPolicyInterface
         'permissions' => ['permissions'],
     ];
 
-    /** loader settings that hold a credential or name the server it unlocks */
-    public const array LOADER_CREDENTIALS = ['host', 'username', 'password', 'apiKey'];
+    /**
+     * loader settings that hold a credential or name the server it unlocks; the http loader's
+     * address may carry either in its user info or query
+     */
+    public const array LOADER_CREDENTIALS = ['host', 'username', 'password', 'apiKey', 'url'];
 
     private const string LOADER_SETTINGS = 'loaderConfig.settings.';
 
@@ -95,8 +98,8 @@ final readonly class ImportConfigPolicy implements ConfigProposalPolicyInterface
 
     public function withheldReason(): string
     {
-        return 'Loader credentials (the SFTP host, username and password, and the push API key) are '
-            . 'changed by a person in the Data Importer editor.';
+        return 'Loader credentials (the SFTP host, username and password, the HTTP address, and the push '
+            . 'API key) are changed by a person in the Data Importer editor.';
     }
 
     public function slots(): array
