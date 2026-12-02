@@ -166,6 +166,7 @@ data-importer.processing.execution-type: 'Type d''exécution'
 data-importer.processing.execution-type.tooltip: 'Séquentiel traite un élément après l''autre. Parallèle traite plusieurs éléments simultanément.'
 data-importer.processing.execution-type.sequential: Séquentiel
 data-importer.processing.execution-type.parallel: Parallèle
+data-importer.processing.stop-on-error: 'Arrêter l''import en cas d''erreur'
 data-importer.processing.archive-import-file: 'Archiver le fichier d''import'
 data-importer.processing.disable-versioning: Désactiver le versionnement
 data-importer.processing.version-note: Note de version
@@ -208,6 +209,18 @@ data-importer.mapping.new-modal.source-label: Colonne source
 data-importer.mapping.new-modal.source-required: Veuillez sélectionner une colonne source
 data-importer.mapping.collapse-all: Tout réduire
 data-importer.mapping.expand-all: Tout développer
+data-importer.mapping.preview-mode.switch: Mode aperçu
+data-importer.mapping.preview-mode.no-preview-data: 'Téléversez ou copiez un fichier d''aperçu pour voir les résultats'
+data-importer.mapping.preview-mode.record: 'Enregistrement {{number}}'
+data-importer.mapping.preview-mode.record-label: Enregistrement
+data-importer.mapping.preview-mode.of-records: 'sur {{total}}'
+data-importer.mapping.preview-mode.picker.select: Sélectionner
+data-importer.mapping.preview-mode.picker.cancel: Annuler
+data-importer.mapping.preview-mode.preview: Aperçu
+data-importer.mapping.preview-mode.no-value: Aucune valeur
+data-importer.mapping.preview-mode.unavailable: Aperçu indisponible
+data-importer.mapping.preview-mode.warning.advanced-setup: Nécessite une configuration avancée
+data-importer.mapping.preview-mode.warning.further-configuration: Nécessite une configuration supplémentaire
 data-importer.mapping.auto-fill: Remplissage automatique
 data-importer.mapping.autofill-suggestions.title: Suggestions de remplissage automatique Copilot
 data-importer.mapping.autofill-suggestions.score: Score
@@ -296,6 +309,8 @@ data-importer.mapping.advanced-modal.step-target.overwrite-mode.merge: Fusionner
 data-importer.mapping.advanced-modal.step-target.classification-store-key: Clé Classification Store
 data-importer.mapping.advanced-modal.step-target.classification-store-key-placeholder: Aucune clé sélectionnée
 data-importer.mapping.advanced-modal.step-target.classification-store-key-in-group: '{{key}} dans le groupe {{group}}'
+data-importer.mapping.advanced-modal.step-target.classification-store-variant: 'Variante'
+data-importer.mapping.advanced-modal.step-target.classification-store-variant-default: 'Variante par défaut'
 data-importer.mapping.advanced-modal.step-target.classification-store-key-modal.title: Sélectionner une clé Classification Store
 data-importer.mapping.advanced-modal.step-target.classification-store-key-modal.description: Rechercher et sélectionner une clé pour ce champ Classification Store
 data-importer.mapping.advanced-modal.step-target.type-error.classificationstoreBatch: 'Classification Store Batch nécessite un type de résultat de transformation : array, quantityValueArray, inputQuantityValueArray ou dateArray.'
@@ -322,6 +337,7 @@ data-importer.execution.cancel.error: 'Échec de l''annulation de l''import'
 data-importer.execution.status.title: 'Statut d''exécution'
 data-importer.execution.status.not-running: Non en cours
 data-importer.execution.status.finished: Tous les éléments ont été traités. Aucun import en cours.
+data-importer.execution.status.stopped: Arrêté après une erreur. Aucun import en cours.
 data-importer.execution.status.current-progress: Progression actuelle
 data-importer.execution.status.processing: '{{processedItems}} / {{totalItems}} éléments traités...'
 data-importer.execution.status.cancel: 'Annuler l''exécution et vider la file d''attente'

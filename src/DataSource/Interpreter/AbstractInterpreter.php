@@ -12,8 +12,9 @@
 
 namespace Pimcore\Bundle\DataImporterBundle\DataSource\Interpreter;
 
+use League\Flysystem\FilesystemException;
+use League\Flysystem\UnableToWriteFile;
 use Pimcore\Bundle\ApplicationLoggerBundle\ApplicationLogger;
-use Pimcore\Bundle\ApplicationLoggerBundle\FileObject;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Interpreter\DeltaChecker\DeltaChecker;
 use Pimcore\Bundle\DataImporterBundle\Event\PreInterpretFileEvent;
 use Pimcore\Bundle\DataImporterBundle\Event\PreQueueRowEvent;
@@ -24,6 +25,7 @@ use Pimcore\Bundle\DataImporterBundle\Queue\QueueService;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Resolver;
 use Pimcore\Model\Tool\TmpStore;
 use Pimcore\Tool\Admin;
+use Pimcore\Tool\Storage;
 use Psr\Log\LoggerAwareTrait;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
@@ -54,6 +56,13 @@ abstract class AbstractInterpreter implements InterpreterInterface
      * @var string[]
      */
     protected array $identifierCache;
+
+    /**
+     * Set by an interpreter that could not read part of its source. The identifier cache is then
+     * incomplete or carries identifiers the source does not hold, and cleanup cannot tell an
+     * element that was removed from the source apart from one whose row was read wrongly.
+     */
+    private bool $sourceIncomplete = false;
 
     public function __construct(
         protected readonly DeltaChecker $deltaChecker,
@@ -142,6 +151,7 @@ abstract class AbstractInterpreter implements InterpreterInterface
     {
         $success = false;
         $this->resetIdentifierCache();
+        $this->sourceIncomplete = false;
 
         if ($this->eventDispatcher !== null) {
             $event = new PreInterpretFileEvent($this->configName, $this->executionType, $path);
@@ -163,10 +173,16 @@ abstract class AbstractInterpreter implements InterpreterInterface
         }
 
         if ($this->doArchiveImportFile) {
-            $this->applicationLogger->info($archiveLogMessage, [
+            $context = [
                 'component' => PimcoreDataImporterBundle::LOGGER_COMPONENT_PREFIX . $this->configName,
-                'fileObject' => new FileObject(file_get_contents($path))
-            ]);
+            ];
+
+            $archivedFilePath = $this->archiveImportFile($path);
+            if ($archivedFilePath !== null) {
+                $context['fileObject'] = $archivedFilePath;
+            }
+
+            $this->applicationLogger->info($archiveLogMessage, $context);
         }
 
         $this->updateExecutionPackageInformation();
@@ -175,6 +191,40 @@ abstract class AbstractInterpreter implements InterpreterInterface
     }
 
     abstract protected function doInterpretFileAndCallProcessRow(string $path): void;
+
+    /**
+     * Streams the import file into the application-log storage instead of loading it into
+     * memory via FileObject (large source files would otherwise exhaust the memory limit).
+     * Returns the storage path in the same format FileObject produces, so the log viewer
+     * can resolve it, or null when archiving failed.
+     */
+    private function archiveImportFile(string $path): ?string
+    {
+        $storagePath = date('/Y/m/d/') . uniqid('fileobject_', true);
+
+        $stream = fopen($path, 'rb');
+        if ($stream === false) {
+            $this->logger->warning(sprintf('Could not open import file `%s` for archiving.', $path));
+
+            return null;
+        }
+
+        try {
+            Storage::get('application_log')->writeStream($storagePath, $stream);
+        } catch (FilesystemException | UnableToWriteFile $exception) {
+            $this->logger->warning(
+                sprintf('Could not archive import file to `%s`: %s', $storagePath, $exception->getMessage())
+            );
+
+            return null;
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }
+
+        return $storagePath;
+    }
 
     protected function processImportRow(array $data)
     {
@@ -341,6 +391,15 @@ abstract class AbstractInterpreter implements InterpreterInterface
         $this->identifierCache = [];
     }
 
+    /**
+     * Called by an interpreter for a source it could only read in part, so that the cleanup
+     * below removes nothing. The interpreter names what it could not read in the import log.
+     */
+    protected function markSourceIncomplete(): void
+    {
+        $this->sourceIncomplete = true;
+    }
+
     protected function addToIdentifierCache(array $data): void
     {
         if ($this->doCleanup) {
@@ -351,6 +410,19 @@ abstract class AbstractInterpreter implements InterpreterInterface
     protected function cleanupElements(): void
     {
         if (!$this->doCleanup) {
+            return;
+        }
+
+        if ($this->sourceIncomplete) {
+            // An element missing from the identifier list would be deleted or unpublished here.
+            // Parts of this source could not be read, so that absence is not evidence of removal.
+            $this->applicationLogger->error(
+                'Not cleaning up: parts of the source file could not be read, so an element missing from the '
+                . 'imported identifiers cannot be told apart from one whose row was read incompletely. '
+                . 'See the warnings of this run, fix the source file and import it again.',
+                ['component' => PimcoreDataImporterBundle::LOGGER_COMPONENT_PREFIX . $this->configName]
+            );
+
             return;
         }
 

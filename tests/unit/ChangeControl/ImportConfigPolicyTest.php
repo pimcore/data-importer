@@ -20,19 +20,21 @@ use Pimcore\Bundle\DataHubBundle\Configuration;
 use Pimcore\Bundle\DataHubBundle\Proposal\StoredConfigurationsInterface;
 use Pimcore\Bundle\DataHubBundle\Service\Studio\ConfigurationServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigPolicy;
-use Pimcore\Bundle\DataImporterBundle\ChangeControl\LoaderSettingsCheck;
-use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\AssetLoader;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\HttpLoader;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\SqlLoader;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\UploadLoader;
 use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\ProposedImportConfiguration;
-use Symfony\Component\DependencyInjection\ServiceLocator;
+use Pimcore\Bundle\DataImporterBundle\Tests\Fixture\ImportConfigCheckFixture;
 use Symfony\Component\Filesystem\Filesystem;
 
 class ImportConfigPolicyTest extends Unit
 {
     private const string HTTP_SHAPE = 'The "http" loader needs settings.schema ("https://" or "http://") and '
         . 'settings.url (the address without its scheme, e.g. "example.com/feed.json").';
+
+    private const string MISSING_FIELD = 'doesNotExist';
+
+    private const string HTTPS = 'https://';
 
     public function testAnApprovedConfigurationIsSavedAsProposed(): void
     {
@@ -50,7 +52,7 @@ class ImportConfigPolicyTest extends Unit
         $before = time();
         $policy = new ImportConfigPolicy(
             $configurations,
-            new LoaderSettingsCheck(new ServiceLocator([])),
+            ImportConfigCheckFixture::check(),
             $this->createStub(StoredConfigurationsInterface::class)
         );
         $policy->save('car-import', $configuration);
@@ -67,7 +69,7 @@ class ImportConfigPolicyTest extends Unit
     {
         $policy = new ImportConfigPolicy(
             $this->createStub(ConfigurationServiceInterface::class),
-            new LoaderSettingsCheck(new ServiceLocator([])),
+            ImportConfigCheckFixture::check(),
             $this->createStub(StoredConfigurationsInterface::class),
         );
         $row = ['label' => 'VIN', 'dataSourceIndex' => ['vin']];
@@ -80,11 +82,32 @@ class ImportConfigPolicyTest extends Unit
         static::assertSame($stored, $policy->restored($policy->comparable($stored), $stored));
     }
 
+    /** an approval restores the stored credentials only under the loader type they were entered for */
+    public function testAnApprovalKeepsStoredCredentialsOnlyUnderTheSameLoaderType(): void
+    {
+        $policy = new ImportConfigPolicy(
+            $this->createStub(ConfigurationServiceInterface::class),
+            ImportConfigCheckFixture::check(),
+            $this->createStub(StoredConfigurationsInterface::class),
+        );
+        $credentials = ['host' => 'files.example.com', 'username' => 'feed', 'password' => 'stored-secret'];
+        $stored = ['loaderConfig' => ['type' => 'sftp', 'settings' => $credentials + ['remotePath' => '/a.csv']]];
+        $kept = ['loaderConfig' => ['type' => 'sftp', 'settings' => ['remotePath' => '/b.csv'] + $credentials]];
+        $http = ['schema' => self::HTTPS, 'url' => 'example.com/feed.json'];
+        $switched = ['loaderConfig' => ['type' => 'http', 'settings' => $http + $credentials]];
+
+        static::assertSame($kept, $policy->restored($kept, $stored));
+        static::assertSame(
+            ['loaderConfig' => ['type' => 'http', 'settings' => $http]],
+            $policy->restored($switched, $stored),
+        );
+    }
+
     public function testItNamesTheImportConfigurationKind(): void
     {
         $policy = new ImportConfigPolicy(
             $this->createStub(ConfigurationServiceInterface::class),
-            new LoaderSettingsCheck(new ServiceLocator([])),
+            ImportConfigCheckFixture::check(),
             $this->createStub(StoredConfigurationsInterface::class),
         );
 
@@ -94,8 +117,13 @@ class ImportConfigPolicyTest extends Unit
         static::assertSame('get_import_config', $policy->readToolName());
         static::assertSame(ProposedImportConfiguration::SECTIONS, $policy->proposable());
         static::assertSame(ImportConfigPolicy::SLOTS, $policy->slots());
-        static::assertSame([], $policy->withheld());
-        static::assertSame('', $policy->withheldReason());
+        static::assertSame([
+            'loaderConfig.settings.host',
+            'loaderConfig.settings.username',
+            'loaderConfig.settings.password',
+            'loaderConfig.settings.apiKey',
+        ], $policy->withheld());
+        static::assertStringContainsString('changed by a person', $policy->withheldReason());
         static::assertSame([], $policy->problems(['general' => []], true));
         static::assertSame([], $policy->summarize(['general' => []]));
     }
@@ -104,9 +132,9 @@ class ImportConfigPolicyTest extends Unit
     {
         $policy = new ImportConfigPolicy(
             $this->createStub(ConfigurationServiceInterface::class),
-            new LoaderSettingsCheck(new ServiceLocator([
+            ImportConfigCheckFixture::check([
                 'http' => static fn (): HttpLoader => new HttpLoader(new Filesystem()),
-            ])),
+            ]),
             $this->createStub(StoredConfigurationsInterface::class),
         );
 
@@ -122,7 +150,7 @@ class ImportConfigPolicyTest extends Unit
             $policy->problems(
                 ['loaderConfig' => [
                     'type' => 'http',
-                    'settings' => ['schema' => 'https://', 'url' => 'example.com/cars.json'],
+                    'settings' => ['schema' => self::HTTPS, 'url' => 'example.com/cars.json'],
                 ]],
                 false
             )
@@ -158,32 +186,51 @@ class ImportConfigPolicyTest extends Unit
         static::assertSame(['loaderConfig: Empty asset path.'], $policy->problems($emptied, true));
     }
 
+    public function testASqlLoaderWhoseConnectionIsNoDatabaseConnectionIsAProblemAtApproval(): void
+    {
+        $policy = $this->policyStoring(
+            ['general' => ['name' => 'dealer-feed']],
+            ['sql' => static fn (): SqlLoader => new SqlLoader(new Filesystem())],
+        );
+        $state = [
+            'general' => ['name' => 'dealer-feed'],
+            'loaderConfig' => [
+                'type' => 'sql',
+                'settings' => ['connection' => 'no_such_service', 'select' => '*', 'from' => 'cars'],
+            ],
+        ];
+        $message = 'loaderConfig: settings.connection "no_such_service" is not a database connection here; '
+            . 'use one of: "doctrine.dbal.default_connection".';
+
+        static::assertSame([$message], $policy->problems($state, false));
+        static::assertSame([$message], $policy->problems($state, true));
+    }
+
     public function testSettingsALoaderReadsButTheStateLacksAreAProblem(): void
     {
         $policy = new ImportConfigPolicy(
             $this->createStub(ConfigurationServiceInterface::class),
-            new LoaderSettingsCheck(new ServiceLocator([
+            ImportConfigCheckFixture::check([
                 'sql' => static fn (): SqlLoader => new SqlLoader(new Filesystem()),
-            ])),
+            ]),
             $this->createStub(StoredConfigurationsInterface::class),
         );
 
+        // where and groupBy are optional; connection is not
         $problems = $policy->problems(['loaderConfig' => ['type' => 'sql', 'settings' => [
-            'connection' => 'default', 'select' => '*', 'from' => 'cars',
+            'select' => '*', 'from' => 'cars',
         ]]], true);
 
-        static::assertCount(1, $problems);
-        static::assertStringStartsWith('loaderConfig: the "sql" loader cannot read its settings', $problems[0]);
-        static::assertStringContainsString('where', $problems[0]);
+        static::assertSame(['loaderConfig: Empty connection.'], $problems);
     }
 
     public function testASettingOfTheWrongTypeIsAProblem(): void
     {
         $policy = new ImportConfigPolicy(
             $this->createStub(ConfigurationServiceInterface::class),
-            new LoaderSettingsCheck(new ServiceLocator([
+            ImportConfigCheckFixture::check([
                 'http' => static fn (): HttpLoader => new HttpLoader(new Filesystem()),
-            ])),
+            ]),
             $this->createStub(StoredConfigurationsInterface::class),
         );
 
@@ -192,7 +239,7 @@ class ImportConfigPolicyTest extends Unit
             $policy->problems(
                 ['loaderConfig' => [
                     'type' => 'http',
-                    'settings' => ['url' => ['example.com'], 'schema' => 'https://'],
+                    'settings' => ['url' => ['example.com'], 'schema' => self::HTTPS],
                 ]],
                 true
             )
@@ -203,9 +250,9 @@ class ImportConfigPolicyTest extends Unit
     {
         $policy = new ImportConfigPolicy(
             $this->createStub(ConfigurationServiceInterface::class),
-            new LoaderSettingsCheck(new ServiceLocator([
+            ImportConfigCheckFixture::check([
                 'upload' => fn (): UploadLoader => new UploadLoader($this->createStub(FilesystemOperator::class)),
-            ])),
+            ]),
             $this->createStub(StoredConfigurationsInterface::class),
         );
 
@@ -217,9 +264,9 @@ class ImportConfigPolicyTest extends Unit
     {
         $policy = new ImportConfigPolicy(
             $this->createStub(ConfigurationServiceInterface::class),
-            new LoaderSettingsCheck(new ServiceLocator([
+            ImportConfigCheckFixture::check([
                 'http' => static fn (): HttpLoader => new HttpLoader(new Filesystem()),
-            ])),
+            ]),
             $this->createStub(StoredConfigurationsInterface::class),
         );
 
@@ -229,35 +276,113 @@ class ImportConfigPolicyTest extends Unit
         );
     }
 
-    public function testATypeThatNamesNoLoaderIsLeftToTheVocabulary(): void
+    /** a review amendment never met the vocabulary the propose tool refuses an unknown type with */
+    public function testATypeThatNamesNoLoaderIsAProblem(): void
     {
         $policy = new ImportConfigPolicy(
             $this->createStub(ConfigurationServiceInterface::class),
-            new LoaderSettingsCheck(new ServiceLocator([
+            ImportConfigCheckFixture::check([
                 'other' => static fn (): Filesystem => new Filesystem(),
-            ])),
+            ]),
             $this->createStub(StoredConfigurationsInterface::class),
         );
 
-        static::assertSame([], $policy->problems(['loaderConfig' => ['type' => 'unknown', 'settings' => []]], true));
+        static::assertSame(
+            ['loaderConfig.type: "unknown" is not a loader here.'],
+            $policy->problems(['loaderConfig' => ['type' => 'unknown', 'settings' => []]], true)
+        );
         static::assertSame([], $policy->problems(['loaderConfig' => ['type' => 'other', 'settings' => []]], true));
-        static::assertSame([], $policy->problems(['loaderConfig' => 'http'], true));
+        static::assertSame(['loaderConfig must be an object.'], $policy->problems(['loaderConfig' => 'http'], true));
+    }
+
+    /** an amendment made in the review never met the propose tool's checks */
+    public function testABrokenReviewAmendmentIsAProblemAtApproval(): void
+    {
+        $stored = $this->dealerFeed();
+        $policy = $this->policyStoring($stored);
+
+        $amended = $stored;
+        $amended['mappingConfig'][0]['dataTarget']['settings']['fieldName'] = self::MISSING_FIELD;
+        $amended['interpreterConfig'] = ['type' => 'xml', 'settings' => []];
+
+        static::assertSame(
+            [
+                'interpreterConfig: Empty XPath.',
+                'mappingConfig[0].dataTarget.settings.fieldName "doesNotExist" is not a field of class '
+                    . ImportConfigCheckFixture::CLASS_NAME . '.',
+            ],
+            $policy->problems($amended, false)
+        );
+    }
+
+    /** an entry for nobody would still replace the adapter permission every non-admin has */
+    public function testAPermissionEntryForNoUserIsAProblemAtApproval(): void
+    {
+        $stored = $this->dealerFeed();
+        $stored['permissions'] = ['user' => [['name' => ImportConfigCheckFixture::USER, 'read' => true]], 'role' => []];
+        $policy = $this->policyStoring($stored);
+
+        $amended = $stored;
+        $amended['permissions']['user'][] = ['name' => 'data-stewrad', 'read' => true, 'update' => true];
+
+        static::assertSame(
+            ['permissions.user[1].name "data-stewrad" is not a user here; '
+                . 'take the name from list_config_principals.'],
+            $policy->problems($amended, false)
+        );
+        static::assertSame([], $policy->problems($stored, false));
+    }
+
+    /** an approval judges the merged state: a stored section nobody touched never blocks it */
+    public function testABrokenStoredSectionTheApprovalLeavesAloneIsNoProblem(): void
+    {
+        $stored = $this->dealerFeed();
+        $stored['mappingConfig'][0]['dataTarget']['settings']['fieldName'] = self::MISSING_FIELD;
+        $stored['executionConfig'] = ['scheduleType' => 'cron', 'cronDefinition' => 'every night'];
+        $policy = $this->policyStoring($stored);
+
+        $approved = $stored;
+        $approved['general']['active'] = true;
+        $approved['mappingConfig'][] = ['label' => '', 'dataSourceIndex' => ['model'], 'dataTarget' => [
+            'type' => 'direct',
+            'settings' => ['fieldName' => 'name'],
+        ]];
+
+        static::assertSame([], $policy->problems($approved, false));
+    }
+
+    /** the approval saves at its own time, so a job scheduled before it would never run */
+    public function testAnApprovalOfAJobScheduledInThePastIsRefused(): void
+    {
+        $approved = $this->dealerFeed();
+        $approved['executionConfig'] = ['scheduleType' => 'job', 'scheduledAt' => '01-01-2026 00:00'];
+
+        static::assertSame(
+            ['executionConfig.scheduledAt "01-01-2026 00:00" is not in the future: a job is run only when it is '
+                . 'scheduled after the configuration is saved, so this one would never run.'],
+            $this->policyStoring($this->dealerFeed())->problems($approved, false),
+        );
     }
 
     public function testAStoredLoaderSettingThatChangesOnlyItsTypeIsJudged(): void
     {
-        $settings = ['connection' => 'default', 'select' => '*', 'from' => 'cars', 'where' => ''];
+        $settings = [
+            'connection' => 'doctrine.dbal.default_connection',
+            'select' => '*',
+            'from' => 'cars',
+            'where' => '',
+        ];
         $policy = $this->policyStoring(
             ['general' => ['name' => 'dealer-feed'], 'loaderConfig' => ['type' => 'sql', 'settings' => $settings]],
             ['sql' => static fn (): SqlLoader => new SqlLoader(new Filesystem())],
         );
 
-        // a review amendment "" -> null never met the propose tool's checks, and the loader cannot read it
+        // a review amendment of a string to a list never met the propose tool's checks, and the loader cannot read it
         static::assertSame(
             ['loaderConfig: a setting of the "sql" loader is missing or has the wrong type.'],
             $policy->problems([
                 'general' => ['name' => 'dealer-feed'],
-                'loaderConfig' => ['type' => 'sql', 'settings' => ['where' => null] + $settings],
+                'loaderConfig' => ['type' => 'sql', 'settings' => ['connection' => ['default']] + $settings],
             ], false)
         );
 
@@ -269,6 +394,28 @@ class ImportConfigPolicyTest extends Unit
                 'loaderConfig' => ['settings' => array_reverse($settings), 'type' => 'sql'],
             ], false)
         );
+    }
+
+    /** @return array<string, mixed> */
+    private function dealerFeed(): array
+    {
+        return [
+            'general' => ['name' => 'dealer-feed', 'active' => false],
+            'loaderConfig' => ['type' => 'asset', 'settings' => ['assetPath' => '/feeds/cars.json']],
+            'interpreterConfig' => ['type' => 'json'],
+            'resolverConfig' => [
+                'dataObjectClassId' => ImportConfigCheckFixture::CLASS_ID,
+                'loadingStrategy' => ['type' => 'notLoad'],
+                'createLocationStrategy' => ['type' => 'staticPath', 'settings' => ['path' => '/import']],
+                'locationUpdateStrategy' => ['type' => 'noChange'],
+                'publishingStrategy' => ['type' => 'noChangeUnpublishNew'],
+            ],
+            'mappingConfig' => [[
+                'label' => 'VIN',
+                'dataSourceIndex' => ['vin'],
+                'dataTarget' => ['type' => 'direct', 'settings' => ['fieldName' => 'vin']],
+            ]],
+        ];
     }
 
     /**
@@ -286,9 +433,7 @@ class ImportConfigPolicyTest extends Unit
 
         return new ImportConfigPolicy(
             $this->createStub(ConfigurationServiceInterface::class),
-            new LoaderSettingsCheck(new ServiceLocator($loaders + [
-                'asset' => static fn (): AssetLoader => new AssetLoader(),
-            ])),
+            ImportConfigCheckFixture::check($loaders),
             $configurations,
         );
     }

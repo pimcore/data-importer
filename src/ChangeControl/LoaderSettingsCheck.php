@@ -14,17 +14,14 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\ChangeControl;
 
-use function error_reporting;
+use function array_map;
+use function implode;
 use function in_array;
 use function is_array;
 use function is_string;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\DataLoaderInterface;
-use Pimcore\Bundle\DataImporterBundle\Exception\InvalidConfigurationException;
 use Psr\Container\ContainerInterface;
-use function restore_error_handler;
-use function set_error_handler;
 use function sprintf;
-use TypeError;
 
 /**
  * Whether the loader a configuration names could run with the settings it carries, judged by
@@ -37,9 +34,8 @@ final readonly class LoaderSettingsCheck
     /** its file can only be uploaded in the editor once the configuration exists */
     private const array SETTINGS_FILLED_AFTER_CREATE = ['upload'];
 
-    /** what error_reporting() keeps inside an @-silenced expression */
-    private const int LEVELS_AT_SILENCE = E_ERROR | E_CORE_ERROR | E_COMPILE_ERROR
-        | E_USER_ERROR | E_RECOVERABLE_ERROR | E_PARSE;
+    /** stands in for a credential no proposal carries, so the loader judges the other settings */
+    private const string WITHHELD_CREDENTIAL = 'withheld';
 
     /** a loader's own message names one setting; the agent needs the whole shape to fix it */
     private const array SETTINGS_SHAPES = [
@@ -49,9 +45,12 @@ final readonly class LoaderSettingsCheck
 
     /**
      * @param ContainerInterface $loaders loader type => loader
+     * @param array<string, string> $doctrineConnections connection name => service id, as the editor offers them
      */
-    public function __construct(private ContainerInterface $loaders)
-    {
+    public function __construct(
+        private ContainerInterface $loaders,
+        private array $doctrineConnections,
+    ) {
     }
 
     /**
@@ -64,10 +63,14 @@ final readonly class LoaderSettingsCheck
         $loaderConfig = $state['loaderConfig'] ?? null;
         $type = is_array($loaderConfig) ? ($loaderConfig['type'] ?? null) : null;
 
-        // an unknown or missing type is the vocabulary's and the create check's to name
-        if (!is_string($type) || $type === '' || !$this->loaders->has($type)
-            || in_array($type, self::SETTINGS_FILLED_AFTER_CREATE, true)) {
+        // a missing type is the create check's to name
+        if (!is_string($type) || $type === '' || in_array($type, self::SETTINGS_FILLED_AFTER_CREATE, true)) {
             return [];
+        }
+
+        // a review amendment never met the vocabulary the propose tool refuses an unknown type with
+        if (!$this->loaders->has($type)) {
+            return [sprintf('loaderConfig.type: "%s" is not a loader here.', $type)];
         }
 
         $loader = $this->loaders->get($type);
@@ -76,40 +79,47 @@ final readonly class LoaderSettingsCheck
         }
 
         $settings = $loaderConfig['settings'] ?? [];
-
-        // a setting the loader reads but the proposal lacks fails the import just as an empty one;
-        // a deprecation or an error the loader silences with @ does not
-        $reported = error_reporting();
-        set_error_handler(static function (int $severity, string $message) use ($reported): bool {
-            $silenced = ($reported & ~self::LEVELS_AT_SILENCE) !== 0
-                && (error_reporting() & ~self::LEVELS_AT_SILENCE) === 0;
-            if ($silenced || ($severity & (E_DEPRECATED | E_USER_DEPRECATED)) !== 0) {
-                return false;
+        // a person enters the credentials in the editor; their absence is not the proposal's to refuse
+        if (is_array($settings)) {
+            foreach (ImportConfigPolicy::LOADER_CREDENTIALS as $credential) {
+                $settings[$credential] ??= self::WITHHELD_CREDENTIAL;
             }
+        }
+        $problem = SettingsRead::problem(
+            'loaderConfig',
+            sprintf('the "%s" loader', $type),
+            static function () use ($loader, $settings): void {
+                // loaders are shared services: never configure the one the importer uses
+                (clone $loader)->setSettings(is_array($settings) ? $settings : []);
+            },
+        );
 
-            throw new LoaderSettingsReadException($message, 0, $severity);
-        });
-
-        try {
-            // loaders are shared services: never configure the one the importer uses
-            (clone $loader)->setSettings(is_array($settings) ? $settings : []);
-        } catch (InvalidConfigurationException $e) {
-            return [$this->withShape($type, 'loaderConfig: ' . $e->getMessage())];
-        } catch (LoaderSettingsReadException $e) {
-            return [$this->withShape(
-                $type,
-                sprintf('loaderConfig: the "%s" loader cannot read its settings: %s.', $type, $e->getMessage())
-            )];
-        } catch (TypeError) {
-            return [$this->withShape(
-                $type,
-                sprintf('loaderConfig: a setting of the "%s" loader is missing or has the wrong type.', $type)
-            )];
-        } finally {
-            restore_error_handler();
+        if ($problem !== null) {
+            return [$this->withShape($type, $problem)];
         }
 
-        return [];
+        $connectionProblem = $type === 'sql' && is_array($settings) ? $this->connectionProblem($settings) : null;
+
+        return $connectionProblem === null ? [] : [$connectionProblem];
+    }
+
+    /**
+     * the SQL loader resolves its connection only when an import runs
+     *
+     * @param array<mixed> $settings
+     */
+    private function connectionProblem(array $settings): ?string
+    {
+        $connection = $settings['connection'] ?? null;
+        if (in_array($connection, $this->doctrineConnections, true)) {
+            return null;
+        }
+
+        return sprintf(
+            'loaderConfig: settings.connection %s is not a database connection here; use one of: %s.',
+            is_string($connection) ? sprintf('"%s"', $connection) : 'of this type',
+            implode(', ', array_map(static fn (string $id): string => sprintf('"%s"', $id), $this->doctrineConnections))
+        );
     }
 
     private function withShape(string $type, string $problem): string

@@ -94,6 +94,22 @@ final class ProposedImportConfiguration
         'processingConfig.doDeltaCheck' => 'processingConfig.idDataIndex',
     ];
 
+    /** The GATED settings that are switches themselves; a strategy is a choice that rests while its switch is off. */
+    private const array SWITCHES = [
+        'processingConfig.cleanup.doCleanup',
+        'processingConfig.doDeltaCheck',
+    ];
+
+    /**
+     * The switches that must not stay on without their GATED setting: delta check reads the id
+     * column of every row; cleanup does not, but the editor hides its switch and strategy without
+     * an id column, so an active delete or unpublish could no longer be seen or switched off.
+     */
+    private const array NEEDS_ITS_SETTING = [
+        'processingConfig.cleanup.doCleanup',
+        'processingConfig.doDeltaCheck',
+    ];
+
     /**
      * Every field the document fixes the spelling of. A path outside this list is either one
      * the installation already stores or a key nobody can act on: the editor binds no field
@@ -115,10 +131,12 @@ final class ProposedImportConfiguration
         'resolverConfig.locationUpdateStrategy.type',
         'resolverConfig.publishingStrategy.type',
         'processingConfig.executionType',
+        'processingConfig.stopOnError',
         'processingConfig.idDataIndex',
         'processingConfig.doDeltaCheck',
         'processingConfig.doArchiveImportFile',
         'processingConfig.disableVersioning',
+        'processingConfig.versionNote',
         'processingConfig.cleanup.doCleanup',
         'processingConfig.cleanup.strategy',
         'processingConfig.logging.disableInfoLogs',
@@ -163,6 +181,58 @@ final class ProposedImportConfiguration
     public static function unknownSections(array $proposed, array $stored): array
     {
         return array_values(array_diff(array_keys($proposed), self::SECTIONS, self::ENVELOPE, array_keys($stored)));
+    }
+
+    /**
+     * Sections sent as something other than an object. The subject's identity is written into
+     * general before anything else reads it, so a null general would turn into one holding only
+     * that identity, and a scalar or a list cannot hold it at all. An empty object decodes to an
+     * empty list and passes here; withoutEmptySections() drops it. A value the stored document
+     * already carries under that section is no change and passes.
+     *
+     * @param array<string, mixed> $proposed
+     * @param array<string, mixed> $stored
+     *
+     * @return list<string>
+     */
+    public static function nonObjectSections(array $proposed, array $stored): array
+    {
+        $sections = [];
+        foreach (self::SECTIONS as $section) {
+            // a mapping list is a list, judged by mappingList()
+            if ($section === 'mappingConfig' || !array_key_exists($section, $proposed)) {
+                continue;
+            }
+
+            $value = $proposed[$section];
+            $unchanged = array_key_exists($section, $stored) && $stored[$section] === $value;
+            $isObject = is_array($value) && ($value === [] || !array_is_list($value));
+            if (!$isObject && !$unchanged) {
+                $sections[] = $section;
+            }
+        }
+
+        return $sections;
+    }
+
+    /**
+     * The proposal without the object sections sent empty: an empty section names no change, as
+     * the Data Hub tools read it, and folded over the stored one it would replace it whole.
+     *
+     * @param array<string, mixed> $proposed
+     *
+     * @return array<string, mixed>
+     */
+    public static function withoutEmptySections(array $proposed): array
+    {
+        foreach (self::SECTIONS as $section) {
+            // an empty mapping list removes every mapping
+            if ($section !== 'mappingConfig' && ($proposed[$section] ?? null) === []) {
+                unset($proposed[$section]);
+            }
+        }
+
+        return $proposed;
     }
 
     /**
@@ -448,6 +518,10 @@ final class ProposedImportConfiguration
      * behind is off in the same document. The reviewer would see a change to a field the
      * editor does not even show, and the import would ignore it.
      *
+     * The other way round, a switch the proposal turns off while a setting behind it stays on
+     * leaves that setting hidden in the editor but still read by the import: delta check
+     * without an id column queues no row at all, and a cleanup could not be switched off.
+     *
      * @param array<string, mixed> $stored
      * @param array<string, mixed> $state
      *
@@ -457,13 +531,30 @@ final class ProposedImportConfiguration
     {
         $problems = [];
         foreach (self::GATED as $path => $switch) {
-            $before = self::at($stored, $path);
-            $after = self::at($state, $path);
-            if ($before === $after || $after === null || $after === '' || $after === false) {
+            $gateOff = self::isOffAt($switch, self::at($state, $switch));
+            if (
+                $gateOff
+                && in_array($path, self::NEEDS_ITS_SETTING, true)
+                && self::isOnSwitch($path, self::at($state, $path))
+                && !self::isOffAt($switch, self::at($stored, $switch))
+            ) {
+                $problems[] = sprintf(
+                    '%s needs %s; switch %s off in the same proposal, or keep %s',
+                    $path,
+                    $switch,
+                    $path,
+                    $switch,
+                );
+
                 continue;
             }
-            $gate = self::at($state, $switch);
-            if ($gate === null || $gate === '' || $gate === false) {
+
+            $before = self::at($stored, $path);
+            $after = self::at($state, $path);
+            if ($before === $after || self::isOffAt($path, $after)) {
+                continue;
+            }
+            if ($gateOff) {
                 $problems[] = sprintf(
                     '%s has no effect while %s is off; switch it on in the same proposal, or leave %s as it is',
                     $path,
@@ -474,5 +565,44 @@ final class ProposedImportConfiguration
         }
 
         return $problems;
+    }
+
+    /**
+     * The switches a new configuration turns on without their id column: delta check would
+     * never queue a row, cleanup would run hidden in the editor. A create is reviewed whole, so
+     * only this is judged, not the inert values a copy carries.
+     *
+     * @param array<string, mixed> $state
+     *
+     * @return list<string>
+     */
+    public static function switchesWithoutTheirSetting(array $state): array
+    {
+        $problems = [];
+        foreach (self::NEEDS_ITS_SETTING as $path) {
+            $needed = self::GATED[$path];
+            if (self::isOnSwitch($path, self::at($state, $path)) && self::isOff(self::at($state, $needed))) {
+                $problems[] = sprintf('%s needs %s; set %s, or switch %s off', $path, $needed, $needed, $path);
+            }
+        }
+
+        return $problems;
+    }
+
+    private static function isOff(mixed $value): bool
+    {
+        return $value === null || $value === '' || $value === false;
+    }
+
+    /** A switch is off as the importer reads it (`0` and `"0"` too); any other setting only when empty. */
+    private static function isOffAt(string $path, mixed $value): bool
+    {
+        return in_array($path, self::SWITCHES, true) ? !self::isOnSwitch($path, $value) : self::isOff($value);
+    }
+
+    /** The importer reads a switch as on whenever it is truthy (`empty()`, a loose bool cast), not only `true`. */
+    private static function isOnSwitch(string $path, mixed $value): bool
+    {
+        return in_array($path, self::SWITCHES, true) && is_scalar($value) && (bool) $value;
     }
 }

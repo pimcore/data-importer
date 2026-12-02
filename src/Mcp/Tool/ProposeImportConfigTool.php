@@ -17,17 +17,20 @@ namespace Pimcore\Bundle\DataImporterBundle\Mcp\Tool;
 use function bin2hex;
 use Closure;
 use function is_string;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
 use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
 use Pimcore\Bundle\DataHubBundle\Configuration;
+use Pimcore\Bundle\DataHubBundle\Service\AdapterAvailabilityServiceInterface;
+use Pimcore\Bundle\DataHubBundle\Utils\Constants\PermissionConstants as DataHubPermissions;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigPolicy;
 use Pimcore\Bundle\PimcoreAgentBundle\Proposal\ProposalWidgetEmitter;
 use Pimcore\Bundle\PimcoreAgentBundle\Security\BoundSessionReferenceResolver;
 use Pimcore\Bundle\PimcoreAgentBundle\Service\AgentSessionServiceInterface;
 use Pimcore\Bundle\StudioBackendBundle\Mcp\Tool\McpToolErrorHandlerInterface;
 use Pimcore\Bundle\StudioBackendBundle\Security\Service\SecurityServiceInterface;
+use Pimcore\Model\User;
 use function random_bytes;
 use function sprintf;
 use Throwable;
@@ -50,6 +53,8 @@ final readonly class ProposeImportConfigTool
 
     private const string PROPOSAL_TYPE = 'subject-update';
 
+    private const string CODE_NOT_FOUND = 'not_found';
+
     public function __construct(
         private AgentSessionServiceInterface $sessionService,
         private ProposalWidgetEmitter $widgetEmitter,
@@ -57,6 +62,7 @@ final readonly class ProposeImportConfigTool
         private SecurityServiceInterface $securityService,
         private McpToolErrorHandlerInterface $errorHandler,
         private ImportConfigProposalBuilder $proposals,
+        private AdapterAvailabilityServiceInterface $adapters,
         /** the configuration stored under a name, null when there is none */
         private ?Closure $find = null,
     ) {
@@ -65,20 +71,12 @@ final readonly class ProposeImportConfigTool
     #[McpTool(
         name: self::TOOL_NAME,
         title: 'Propose Import Configuration Changes',
-        description: 'Propose a Data Importer configuration for user approval — changes to an existing '
-            . 'one, or a new one under a name that does not exist yet. Does NOT write — the '
-            . 'configuration rides a change set the user reviews. For a change, read the current '
-            . 'configuration first with get_import_config and send the COMPLETE document back with '
-            . 'your changes applied; anything you leave out keeps its current value. For a new one, '
-            . 'send a complete document (copy a similar configuration and adjust it): it needs a '
-            . 'loader, a file format, a target class and the resolver strategies; it starts inactive '
-            . 'unless active is set. loaderConfig is {"type": ..., "settings": {...}} with the '
-            . 'settings that loader type needs; changing the type replaces its settings. The HTTP '
-            . 'loader: {"type": "http", "settings": {"schema": "https://", "url": '
-            . '"example.com/feed.json"}}, schema "https://" or "http://", url the address without '
-            . 'its scheme. Returns {proposalId, name}. The review widget is shown '
-            . 'automatically once the proposal succeeds; end your turn after a successful proposal '
-            . 'and wait for the decision.',
+        description: 'Load the data-importer-configuration skill before the first call. Propose a Data '
+            . 'Importer configuration: a change to an existing one, or a new one under an unused name. '
+            . 'Does NOT write. Read it with get_import_config first and send the COMPLETE document back '
+            . 'with your changes applied, without the withheld paths; for a new one, copy a '
+            . 'similar configuration and adjust it. '
+            . 'Returns {proposalId, name}; end your turn after a successful proposal.',
         annotations: new ToolAnnotations(
             readOnlyHint: false,
             destructiveHint: false,
@@ -94,31 +92,43 @@ final readonly class ProposeImportConfigTool
         string $name,
         #[Schema(
             type: 'string',
-            description: 'The configuration as JSON or YAML — the general, loaderConfig, '
-                . 'interpreterConfig, resolverConfig, processingConfig, mappingConfig, '
-                . 'executionConfig and permissions sections, with your changes applied. '
-                . 'permissions holds {"user": [...], "role": [...]}, each entry '
-                . '{"name": "...", "read": bool, "update": bool, "delete": bool}; an entry is '
-                . 'matched by name, so take names from list_config_principals and never invent '
-                . 'one. Leaving permissions empty means everyone with the Data Importer '
-                . 'permission may use the configuration.'
+            description: 'The complete configuration as JSON or YAML: general, loaderConfig, '
+                . 'interpreterConfig, resolverConfig, processingConfig, mappingConfig, executionConfig '
+                . 'and permissions. Take permission names from list_config_principals.'
         )]
         array|string $configuration,
-        #[Schema(type: 'string', description: 'One sentence saying what the change does, shown on the review card.')]
+        #[Schema(type: 'string', description: 'One sentence for the review card.')]
         ?string $summary = null,
     ): CallToolResult {
         $denied = $this->denyIfNotAllowed($this->securityService);
         if ($denied !== null) {
             return $denied;
         }
+        // a disabled adapter type is unavailable to everyone, admins included, as in the Data Hub
+        if (!$this->adapters->isEnabled(ImportConfigPolicy::CONFIG_TYPE)) {
+            return $this->errorResult(
+                sprintf('The %s adapter is not enabled on this installation.', ImportConfigPolicy::CONFIG_TYPE),
+                self::CODE_NOT_FOUND
+            );
+        }
 
         try {
-            $sessionId = $this->boundSessionReferenceResolver->resolve();
+            // the chat's session, or in a configured MCP server the acting user's session on that server
+            $sessionId = $this->boundSessionReferenceResolver->resolveProposalContext();
             if ($sessionId === null) {
                 return $this->errorResult('No chat session context.');
             }
 
+            $user = $this->securityService->getCurrentUser();
+            if (!$user instanceof User) {
+                return $this->errorResult(
+                    'Missing permission to propose import configurations.',
+                    self::CODE_PERMISSION_DENIED
+                );
+            }
+
             $existing = $this->load($name);
+            $this->assertMayPropose($user, $name, $existing);
             $state = $this->proposals->build($name, $configuration, $existing);
 
             $proposalId = bin2hex(random_bytes(16));
@@ -134,7 +144,7 @@ final readonly class ProposeImportConfigTool
                 'label' => $label,
                 // the card and the review title say "new" rather than "changed" on this
                 'isNew' => $existing === null,
-            ], (int) $this->securityService->getCurrentUser()->getId());
+            ], (int) $user->getId());
 
             $result = ['proposalId' => $proposalId, 'name' => $name];
             $result += $this->widgetEmitter->buildAutoEmit(
@@ -153,11 +163,47 @@ final readonly class ProposeImportConfigTool
         }
     }
 
+    /**
+     * @throws ProposalRefusedException
+     */
     private function load(string $name): ?Configuration
     {
         // only a name nothing is stored under creates: a failed read is an error, never "new"
         $configuration = ($this->find ?? Configuration::getByName(...))($name);
+        if (!is_string($configuration?->getName())) {
+            return null;
+        }
 
-        return is_string($configuration?->getName()) ? $configuration : null;
+        // names are unique across adapters: another adapter's configuration is never folded into a proposal
+        if ($configuration->getType() !== ImportConfigPolicy::CONFIG_TYPE) {
+            throw new ProposalRefusedException(sprintf(
+                'The name "%s" is taken by another Data Hub configuration: choose another name.',
+                $name,
+            ));
+        }
+
+        return $configuration;
+    }
+
+    /**
+     * The Data Hub's own checks: a configuration the user may not open does not exist for them,
+     * and an agent proposes no create its user could not make by hand.
+     *
+     * @throws ProposalRefusedException
+     */
+    private function assertMayPropose(User $user, string $name, ?Configuration $existing): void
+    {
+        if ($existing !== null) {
+            if (!$existing->isAllowed(DataHubPermissions::PLUGIN_DATA_HUB_PERMISSION_READ, $user)) {
+                throw new ProposalRefusedException(sprintf('No import configuration named "%s".', $name));
+            }
+
+            return;
+        }
+
+        $createPermission = DataHubPermissions::PLUGIN_DATA_HUB_ADAPTER_PREFIX . ImportConfigPolicy::CONFIG_TYPE;
+        if (!$user->isAllowed(DataHubPermissions::PLUGIN_DATA_HUB_ADMIN) && !$user->isAllowed($createPermission)) {
+            throw new ProposalRefusedException('Missing permission to create an import configuration.');
+        }
     }
 }

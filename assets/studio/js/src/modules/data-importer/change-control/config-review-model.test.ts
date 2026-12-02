@@ -12,12 +12,14 @@ import {
   annotationsFor,
   configChanges,
   groupChanges,
+  isDocumentField,
   isNewConfiguration,
   mappingAnnotations,
   proposedConfiguration,
   SECTION_TARGET,
   toFormPath
 } from './config-review-model'
+import { annotationKey } from './studio-form-annotations'
 import type { ReviewPayload } from './review-payload'
 import type { BackendConfiguration } from '../utils/transformers'
 
@@ -99,6 +101,35 @@ describe('config review model', () => {
     expect(toFormPath('general.description')).toBe('description')
   })
 
+  it('marks a changed host, password and cron where their form items sit, and lands on Data Setup and Execution', () => {
+    const scheduled: ReviewPayload = {
+      slots: {
+        dataSource: {
+          shape: 'record',
+          current: { 'loaderConfig.settings.host': 'old.example.com', 'loaderConfig.settings.password': 'old-secret' },
+          proposed: { 'loaderConfig.settings.host': 'new.example.com', 'loaderConfig.settings.password': 'new-secret' }
+        },
+        execution: {
+          shape: 'record',
+          current: { 'executionConfig.cronDefinition': '' },
+          proposed: { 'executionConfig.cronDefinition': '0 3 * * *' }
+        }
+      }
+    }
+    const changes = configChanges(scheduled)
+
+    // the names the SFTP settings and the cron section bind their Form.Items under
+    expect(annotationsFor(changes)).toEqual({
+      [annotationKey(['loaderConfig', 'settings', 'host'])]: { status: 'changed' },
+      [annotationKey(['loaderConfig', 'settings', 'password'])]: { status: 'changed' },
+      [annotationKey(['executionConfig', 'cronDefinition'])]: { status: 'changed' }
+    })
+    expect(groupChanges(changes).map((group) => SECTION_TARGET[group.section])).toEqual([
+      { tab: 'data-setup', step: 0 },
+      { tab: 'execution' }
+    ])
+  })
+
   it('marks a changed mapping row on the row', () => {
     expect(mappingAnnotations(review, 'review')).toEqual({ 'mappingConfig.0': { status: 'changed' } })
   })
@@ -124,6 +155,23 @@ describe('config review model', () => {
     const config = proposedConfiguration(created, undefined) as unknown as Record<string, any>
 
     expect(config.processingConfig).toEqual({ cleanup: { strategy: 'delete' } })
+  })
+
+  it('binds a proposed version note to the field the processing step shows it in', () => {
+    const noted: ReviewPayload = {
+      slots: {
+        processing: { shape: 'record', current: {}, proposed: { 'processingConfig.versionNote': 'Imported by QA' } }
+      }
+    }
+
+    expect(isDocumentField('processingConfig.versionNote')).toBe(true)
+    expect(configChanges(noted)).toEqual([expect.objectContaining({
+      address: 'processingConfig.versionNote',
+      formPath: 'processingConfig.versionNote',
+      unbound: false,
+      status: 'added',
+      proposed: 'Imported by QA'
+    })])
   })
 
   it('tells a new configuration from a changed one', () => {

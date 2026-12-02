@@ -18,24 +18,27 @@
     "ext-json": "*",
     "doctrine/dbal": "^4.4",
     "dragonmantank/cron-expression": "^3.1",
+    "halaxa/json-machine": "^1.2.6",
     "league/flysystem-sftp-v3": "^3.0",
     "mtdowling/jmespath.php": "^2.8",
     "nesbot/carbon": "^2.72 || ^3.8.4",
     "phpoffice/phpspreadsheet": "^4.3 || ^5.1",
     "pimcore/data-hub": "^2026.4",
-    "pimcore/pimcore": "^2026.3",
-    "pimcore/studio-backend-bundle": "^2026.3",
-    "pimcore/studio-ui-bundle": "^2026.2.6",
+    "pimcore/pimcore": "^2026.4",
+    "pimcore/studio-backend-bundle": "^2026.4",
+    "pimcore/studio-ui-bundle": "^2026.4",
+    "psr/clock": "^1.0",
+    "symfony/clock": "^6.4 || ^7.0 || ^8.0",
     "webmozarts/console-parallelization": "^1.2.0 || ^2.0.0"
   },
   "require-dev": {
-    "phpstan/phpstan": "2.3.5",
+    "phpstan/phpstan": "2.3.7",
     "phpstan/phpstan-symfony": "^2.0",
     "phpunit/phpunit": "^12.5.23 || ^13.1.7",
     "codeception/codeception": "^5.3.5",
     "codeception/module-asserts": "^3.0",
     "codeception/module-symfony": "^3.8",
-    "mcp/sdk": "^0.7"
+    "mcp/sdk": "^0.10"
   },
   "autoload": {
     "psr-4": {
@@ -52,7 +55,7 @@
   },
   "extra": {
     "branch-alias": {
-      "dev-2026.x": "2026.1.x-dev"
+      "dev-2026.x": "2026.4.x-dev"
     },
     "pimcore": {
       "bundles": [

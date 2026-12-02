@@ -14,10 +14,13 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\ChangeControl;
 
+use function array_intersect_key;
 use function count;
 use Pimcore\Bundle\ChangeControlBundle\ChangeSet\MappedParameter\ListChangeSetsParameters;
 use Pimcore\Bundle\ChangeControlBundle\ChangeSet\Service\ChangeSetServiceInterface;
 use Pimcore\Bundle\ChangeControlBundle\Service\ChangeControlAuthoringInterface;
+use Pimcore\Bundle\DataHubBundle\Proposal\ConfigDocument;
+use Pimcore\Bundle\DataHubBundle\Proposal\StoredConfigurationsInterface;
 use Pimcore\Bundle\DataImporterBundle\Preview\PreviewScope;
 use Pimcore\Bundle\DataImporterBundle\Preview\PreviewScopeResolverInterface;
 use Symfony\Component\Uid\Uuid;
@@ -33,6 +36,8 @@ final readonly class ChangeSetPreviewScopeResolver implements PreviewScopeResolv
     public function __construct(
         private ChangeSetServiceInterface $changeSets,
         private ChangeControlAuthoringInterface $authoring,
+        private ImportConfigPolicy $policy,
+        private StoredConfigurationsInterface $stored,
     ) {
     }
 
@@ -52,8 +57,9 @@ final readonly class ChangeSetPreviewScopeResolver implements PreviewScopeResolv
                 continue;
             }
             $states = $this->authoring->subjectStatesOf($changeSet, [$subject], $scope->contextRef);
+            $proposed = $states[$subject->key()]['proposed'] ?? null;
 
-            return $states[$subject->key()]['proposed'] ?? null;
+            return $proposed === null ? null : $this->runnable($configName, $proposed);
         }
 
         return null;
@@ -70,6 +76,32 @@ final readonly class ChangeSetPreviewScopeResolver implements PreviewScopeResolv
         $summary = $this->authoring->summaries([$changeSet], $scope->contextRef)[$changeSet->toRfc4122()] ?? null;
 
         return $summary?->isOpen() ?? false;
+    }
+
+    /**
+     * The proposal as the approval would save it: the loader runs with the stored credentials
+     * no proposal carries, as long as it keeps the loader type they were entered for.
+     *
+     * @param array<string, mixed> $proposed
+     *
+     * @return array<string, mixed>
+     */
+    private function runnable(string $configName, array $proposed): array
+    {
+        unset($proposed[ConfigDocument::CREATE_MARKER]);
+        $stored = $this->stored->find($configName);
+        if ($stored?->getType() !== ImportConfigPolicy::CONFIG_TYPE) {
+            return $proposed;
+        }
+
+        // a section the proposal leaves out is the stored one, whole, in the preview
+        return array_intersect_key(
+            ImportConfigPolicy::withoutForeignCredentials(
+                ConfigDocument::withStored($proposed, $stored->getConfiguration(), $this->policy),
+                $stored->getConfiguration(),
+            ),
+            $proposed,
+        );
     }
 
     private function isListed(string $configName, Uuid $changeSet, ?string $contextRef): bool

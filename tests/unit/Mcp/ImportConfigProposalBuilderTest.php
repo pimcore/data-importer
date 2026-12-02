@@ -16,18 +16,19 @@ namespace Pimcore\Bundle\DataImporterBundle\Tests\unit\Mcp;
 
 use Codeception\Test\Unit;
 use Pimcore\Bundle\DataHubBundle\Configuration;
+use Pimcore\Bundle\DataHubBundle\Proposal\StoredConfigurationsInterface;
+use Pimcore\Bundle\DataHubBundle\Service\Studio\ConfigurationServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigPolicy;
-use Pimcore\Bundle\DataImporterBundle\ChangeControl\LoaderSettingsCheck;
-use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\AssetLoader;
-use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\HttpLoader;
 use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\ImportConfigProposalBuilder;
 use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\ImportConfigVocabulary;
 use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\ProposalRefusedException;
-use Symfony\Component\DependencyInjection\ServiceLocator;
-use Symfony\Component\Filesystem\Filesystem;
+use Pimcore\Bundle\DataImporterBundle\Tests\Fixture\ImportConfigCheckFixture;
 
 class ImportConfigProposalBuilderTest extends Unit
 {
+    /** an XML interpreter the importer can load */
+    private const array XML_INTERPRETER = ['type' => 'xml', 'settings' => ['xpath' => '/cars/car', 'schema' => '']];
+
     private const string HTTP_SCHEMA = 'https://';
 
     private const string CARS_URL = 'example.com/cars.json';
@@ -38,7 +39,8 @@ class ImportConfigProposalBuilderTest extends Unit
     {
         $this->builder = new ImportConfigProposalBuilder(
             new ImportConfigVocabulary([]),
-            new LoaderSettingsCheck(new ServiceLocator([])),
+            ImportConfigCheckFixture::check(),
+            $this->policy(),
         );
     }
 
@@ -94,7 +96,7 @@ class ImportConfigProposalBuilderTest extends Unit
 
         $state = $this->builder->build(
             'dealer-feed',
-            ['interpreterConfig' => ['type' => 'xml']],
+            ['interpreterConfig' => self::XML_INTERPRETER],
             $this->stored($stored),
         );
 
@@ -125,11 +127,114 @@ class ImportConfigProposalBuilderTest extends Unit
         $this->builder->build('dealer-feed', ['mappingConfig' => 'vin'], $this->stored($this->complete()));
     }
 
+    /**
+     * @return iterable<string, array{string, mixed}>
+     */
+    public static function sectionsThatAreNoObject(): iterable
+    {
+        yield 'general as null' => ['general', null];
+        yield 'general as an empty string' => ['general', ''];
+        yield 'general as a number' => ['general', 5];
+        yield 'processingConfig as null' => ['processingConfig', null];
+        yield 'executionConfig as a string' => ['executionConfig', 'daily'];
+        yield 'permissions as null' => ['permissions', null];
+        yield 'general as a list' => ['general', ['x']];
+        yield 'processingConfig as a list' => ['processingConfig', [true, false]];
+    }
+
+    /**
+     * @dataProvider sectionsThatAreNoObject
+     */
+    public function testASectionThatIsNoObjectIsRefused(string $section, mixed $value): void
+    {
+        $stored = $this->complete();
+        $stored['general'] = ['name' => 'dealer-feed', 'active' => true, 'description' => '', 'group' => ''];
+        $document = $stored;
+        $document[$section] = $value;
+
+        $this->expectException(ProposalRefusedException::class);
+        $this->expectExceptionMessage($section . ' must be an object');
+        $this->builder->build('dealer-feed', $document, $this->stored($stored));
+    }
+
+    public function testAnEmptyGeneralKeepsTheStoredOne(): void
+    {
+        $stored = $this->complete();
+        $stored['general'] = [
+            'name' => 'dealer-feed',
+            'active' => true,
+            'description' => 'Nightly feed',
+            'group' => 'feeds',
+        ];
+        $document = $stored;
+        $document['general'] = [];
+        $document['interpreterConfig'] = self::XML_INTERPRETER;
+
+        $state = $this->builder->build('dealer-feed', $document, $this->stored($stored));
+
+        static::assertTrue($state['general']['active']);
+        static::assertSame('Nightly feed', $state['general']['description']);
+        static::assertSame('feeds', $state['general']['group']);
+        static::assertSame('xml', $state['interpreterConfig']['type']);
+    }
+
+    public function testAnEmptySectionKeepsTheStoredOne(): void
+    {
+        $stored = $this->complete();
+        $document = $stored;
+        $document['resolverConfig'] = [];
+        $document['interpreterConfig'] = self::XML_INTERPRETER;
+
+        $state = $this->builder->build('dealer-feed', $document, $this->stored($stored));
+
+        static::assertSame($stored['resolverConfig'], $state['resolverConfig']);
+    }
+
+    public function testAnEmptyMappingListStillClearsTheMappings(): void
+    {
+        $stored = $this->complete();
+        $stored['mappingConfig'] = [[
+            'label' => 'vin',
+            'dataSourceIndex' => ['0'],
+            'dataTarget' => ['type' => 'direct', 'settings' => ['fieldName' => 'vin']],
+        ]];
+        $document = $stored;
+        $document['mappingConfig'] = [];
+
+        $state = $this->builder->build('dealer-feed', $document, $this->stored($stored));
+
+        static::assertSame([], $state['mappingConfig']);
+    }
+
+    public function testASectionThatIsNoObjectIsRefusedForANewConfiguration(): void
+    {
+        $document = $this->complete();
+        $document['general'] = null;
+
+        $this->expectException(ProposalRefusedException::class);
+        $this->expectExceptionMessage('general must be an object');
+        $this->builder->build('dealer-feed', $document, null);
+    }
+
+    public function testASectionStoredAsNoObjectPassesWhenSentBackUnchanged(): void
+    {
+        $stored = $this->complete();
+        $stored['permissions'] = null;
+        $document = $stored;
+        $document['interpreterConfig'] = self::XML_INTERPRETER;
+
+        $state = $this->builder->build('dealer-feed', $document, $this->stored($stored));
+
+        static::assertNull($state['permissions']);
+        static::assertSame('xml', $state['interpreterConfig']['type']);
+    }
+
     public function testATypeTheInstallationLacksIsRefused(): void
     {
         $builder = new ImportConfigProposalBuilder(
             new ImportConfigVocabulary(['interpreter' => ['csv' => new \stdClass()]]),
-            new LoaderSettingsCheck(new ServiceLocator([])),
+            ImportConfigCheckFixture::check(),
+            $this->policy(),
         );
 
         $this->expectException(ProposalRefusedException::class);
@@ -141,6 +246,62 @@ class ImportConfigProposalBuilderTest extends Unit
         $this->expectException(ProposalRefusedException::class);
         $this->expectExceptionMessage('The configuration must be an object');
         $this->builder->build('dealer-feed', 'interpreterConfig: [json', $this->stored($this->complete()));
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function unreadableStrings(): iterable
+    {
+        yield 'malformed JSON' => [
+            '{"interpreterConfig": {"type": "j\\q"}',
+            ['JSON: Syntax error', 'YAML: '],
+        ];
+        yield 'broken YAML' => ["interpreterConfig: [\n", ['YAML: Malformed inline YAML string at line 2']];
+        yield 'a scalar' => ['just words', ['It parsed to a scalar (string), not to an object.']];
+        yield 'an empty document' => ['~', ['It parsed to an empty document, not to an object.']];
+    }
+
+    /**
+     * @param list<string> $reasons
+     *
+     * @dataProvider unreadableStrings
+     */
+    public function testAnUnreadableStringIsRefusedWithTheParsersReason(string $document, array $reasons): void
+    {
+        try {
+            $this->builder->build('dealer-feed', $document, $this->stored($this->complete()));
+            static::fail('The document was not refused.');
+        } catch (ProposalRefusedException $e) {
+            static::assertStringStartsWith('The configuration must be an object', $e->getMessage());
+            foreach ($reasons as $reason) {
+                static::assertStringContainsString($reason, $e->getMessage());
+            }
+        }
+    }
+
+    public function testTheReasonQuotesALongDocumentOnlyInPart(): void
+    {
+        $document = '{"interpreterConfig": {"type": "' . str_repeat('x', 5000) . '"';
+
+        try {
+            $this->builder->build('dealer-feed', $document, $this->stored($this->complete()));
+            static::fail('The document was not refused.');
+        } catch (ProposalRefusedException $e) {
+            static::assertLessThan(600, mb_strlen($e->getMessage()));
+        }
+    }
+
+    public function testAJsonStringAndAnArrayAreBothAccepted(): void
+    {
+        $stored = $this->stored($this->complete());
+        $change = ['interpreterConfig' => self::XML_INTERPRETER];
+
+        $fromString = $this->builder->build('dealer-feed', json_encode($change, JSON_THROW_ON_ERROR), $stored);
+        $fromArray = $this->builder->build('dealer-feed', $change, $stored);
+
+        static::assertSame('xml', $fromString['interpreterConfig']['type']);
+        static::assertSame($fromArray, $fromString);
     }
 
     public function testAnInventedFieldIsRefused(): void
@@ -165,6 +326,30 @@ class ImportConfigProposalBuilderTest extends Unit
             ['processingConfig' => ['doDeltaCheck' => true]],
             $this->stored($this->complete())
         );
+    }
+
+    /** a copy of a configuration whose id column was dropped must not create one that never imports a row */
+    public function testANewConfigurationWithADeltaCheckButNoIdColumnIsRefused(): void
+    {
+        $document = $this->complete();
+        $document['processingConfig'] = ['doDeltaCheck' => true, 'idDataIndex' => ''];
+
+        $this->expectException(ProposalRefusedException::class);
+        $this->expectExceptionMessage(
+            'processingConfig.doDeltaCheck needs processingConfig.idDataIndex; set processingConfig.idDataIndex'
+        );
+        $this->builder->build('dealer-feed', $document, null);
+    }
+
+    public function testANewConfigurationWithADeltaCheckAndItsIdColumnIsProposed(): void
+    {
+        $document = $this->complete();
+        $document['processingConfig'] = ['doDeltaCheck' => true, 'idDataIndex' => 'vin'];
+
+        $state = $this->builder->build('dealer-feed', $document, null);
+
+        static::assertTrue($state['processingConfig']['doDeltaCheck']);
+        static::assertSame('vin', $state['processingConfig']['idDataIndex']);
     }
 
     public function testAnHttpLoaderWithoutItsSchemaIsRefused(): void
@@ -236,14 +421,100 @@ class ImportConfigProposalBuilderTest extends Unit
         $this->withLoaders()->build('dealer-feed', $document, null);
     }
 
+    public function testAnInterpreterTheImporterCannotLoadIsRefused(): void
+    {
+        $this->expectException(ProposalRefusedException::class);
+        $this->expectExceptionMessage('interpreterConfig: Empty XPath.');
+        $this->builder->build(
+            'dealer-feed',
+            ['interpreterConfig' => ['type' => 'xml', 'settings' => ['xpath' => '']]],
+            $this->stored($this->complete())
+        );
+    }
+
+    public function testAMappingEntryForAFieldTheClassLacksIsRefused(): void
+    {
+        $this->expectException(ProposalRefusedException::class);
+        $this->expectExceptionMessage(
+            'mappingConfig[0].dataTarget.settings.fieldName "doesNotExist" is not a field of class '
+            . ImportConfigCheckFixture::CLASS_NAME . '.'
+        );
+        $this->builder->build(
+            'dealer-feed',
+            ['mappingConfig' => [self::row('doesNotExist')]],
+            $this->stored($this->complete())
+        );
+    }
+
+    public function testAMappingEntryWithoutADataTargetIsRefused(): void
+    {
+        $this->expectException(ProposalRefusedException::class);
+        $this->expectExceptionMessage('mappingConfig[0].dataTarget.type is missing');
+        $this->builder->build(
+            'dealer-feed',
+            ['mappingConfig' => [['label' => 'VIN', 'dataSourceIndex' => ['vin']]]],
+            $this->stored($this->complete())
+        );
+    }
+
+    public function testAScheduleTheSchedulerCannotReadIsRefused(): void
+    {
+        $this->expectException(ProposalRefusedException::class);
+        $this->expectExceptionMessage('executionConfig.cronDefinition "nightly" is not a cron expression');
+        $this->builder->build(
+            'dealer-feed',
+            ['executionConfig' => ['scheduleType' => 'cron', 'cronDefinition' => 'nightly']],
+            $this->stored($this->complete())
+        );
+    }
+
+    /** whatever the importer can load is the review's to judge */
+    public function testANewConfigurationTheReviewDecidesOnIsProposed(): void
+    {
+        $document = $this->complete();
+        $document['general'] = ['active' => true];
+        // the importer creates the folder and an import may only find the file later
+        $document['loaderConfig']['settings']['assetPath'] = '/feeds/not-uploaded-yet.json';
+        $document['resolverConfig']['createLocationStrategy']['settings']['path'] = '/import/not/created/yet';
+        $document['mappingConfig'] = [];
+
+        $state = $this->builder->build('dealer-feed', $document, null);
+
+        static::assertTrue($state['general']['active']);
+        static::assertSame([], $state['mappingConfig']);
+    }
+
+    public function testAChangeToAnUnlabelledEntryKeepsTheKeysTheInstallationStores(): void
+    {
+        $stored = $this->complete();
+        $stored['general'] = ['name' => 'dealer-feed', 'vendorFlag' => 'kept'];
+        $stored['vendorSection'] = ['kept' => true];
+
+        $document = $stored;
+        $document['mappingConfig'] = [self::row('vin', '')];
+
+        $state = $this->builder->build('dealer-feed', $document, $this->stored($stored));
+
+        static::assertSame('', $state['mappingConfig'][0]['label']);
+        static::assertSame(['kept' => true], $state['vendorSection']);
+    }
+
+    /** @return array<string, mixed> */
+    private static function row(string $fieldName, string $label = 'VIN'): array
+    {
+        return [
+            'label' => $label,
+            'dataSourceIndex' => ['vin'],
+            'dataTarget' => ['type' => 'direct', 'settings' => ['fieldName' => $fieldName]],
+        ];
+    }
+
     private function withLoaders(): ImportConfigProposalBuilder
     {
         return new ImportConfigProposalBuilder(
             new ImportConfigVocabulary([]),
-            new LoaderSettingsCheck(new ServiceLocator([
-                'asset' => static fn (): AssetLoader => new AssetLoader(),
-                'http' => static fn (): HttpLoader => new HttpLoader(new Filesystem()),
-            ])),
+            ImportConfigCheckFixture::check(),
+            $this->policy(),
         );
     }
 
@@ -271,5 +542,14 @@ class ImportConfigProposalBuilderTest extends Unit
         $stored->method('getType')->willReturn(ImportConfigPolicy::CONFIG_TYPE);
 
         return $stored;
+    }
+
+    private function policy(): ImportConfigPolicy
+    {
+        return new ImportConfigPolicy(
+            $this->createStub(ConfigurationServiceInterface::class),
+            ImportConfigCheckFixture::check(),
+            $this->createStub(StoredConfigurationsInterface::class),
+        );
     }
 }

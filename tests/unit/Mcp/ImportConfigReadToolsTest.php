@@ -23,9 +23,9 @@ use Pimcore\Bundle\DataHubBundle\Proposal\StoredConfigurationsInterface;
 use Pimcore\Bundle\DataHubBundle\Service\AdapterAvailabilityServiceInterface;
 use Pimcore\Bundle\DataHubBundle\Service\Studio\ConfigurationServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigPolicy;
-use Pimcore\Bundle\DataImporterBundle\ChangeControl\LoaderSettingsCheck;
 use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\GetImportConfigTool;
 use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\ListImportConfigsTool;
+use Pimcore\Bundle\DataImporterBundle\Tests\Fixture\ImportConfigCheckFixture;
 use Pimcore\Bundle\PimcoreAgentBundle\Proposal\ProposalWidgetEmitter;
 use Pimcore\Bundle\PimcoreAgentBundle\Security\BoundSessionReferenceResolver;
 use Pimcore\Bundle\PimcoreAgentBundle\Service\AgentSessionServiceInterface;
@@ -33,7 +33,6 @@ use Pimcore\Bundle\StudioBackendBundle\Mcp\Tool\McpToolErrorHandlerInterface;
 use Pimcore\Bundle\StudioBackendBundle\Security\Service\SecurityServiceInterface;
 use Pimcore\Model\User;
 use ReflectionClass;
-use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 class ImportConfigReadToolsTest extends Unit
@@ -55,12 +54,28 @@ class ImportConfigReadToolsTest extends Unit
             'interpreterConfig' => ['type' => 'csv'],
         ]);
         $graphql = $this->stored('car-api', 'graphql', ['general' => ['name' => 'car-api']]);
+        $sftpFeed = $this->stored('sftp-feed', ImportConfigPolicy::CONFIG_TYPE, [
+            'general' => ['name' => 'sftp-feed'],
+            'loaderConfig' => ['type' => 'sftp', 'settings' => [
+                'host' => 'files.example.com',
+                'port' => 22,
+                'username' => 'feed',
+                'password' => 'stored-secret',
+                'remotePath' => '/feeds/cars.csv',
+            ]],
+        ]);
+        $pushFeed = $this->stored('push-feed', ImportConfigPolicy::CONFIG_TYPE, [
+            'general' => ['name' => 'push-feed'],
+            'loaderConfig' => ['type' => 'push', 'settings' => ['apiKey' => 'stored-key', 'ignoreNotEmptyQueue' => true]],
+        ]);
         $stored = $this->createStub(StoredConfigurationsInterface::class);
         $stored->method('all')->willReturn([$carImport, $graphql]);
         $stored->method('find')->willReturnCallback(
             static fn (string $name): ?Configuration => [
                 'car-import' => $carImport,
                 'car-api' => $graphql,
+                'sftp-feed' => $sftpFeed,
+                'push-feed' => $pushFeed,
             ][$name] ?? null
         );
 
@@ -83,7 +98,7 @@ class ImportConfigReadToolsTest extends Unit
         );
         $this->policy = new ImportConfigPolicy(
             $this->createStub(ConfigurationServiceInterface::class),
-            new LoaderSettingsCheck(new ServiceLocator([])),
+            ImportConfigCheckFixture::check(),
             $stored,
         );
     }
@@ -104,6 +119,23 @@ class ImportConfigReadToolsTest extends Unit
 
         static::assertSame('car-import', $payload['name']);
         static::assertSame('csv', $payload['configuration']['interpreterConfig']['type']);
+    }
+
+    /** a loader credential never reaches the model: a person changes it in the editor */
+    public function testLoaderCredentialsAreWithheldFromTheRead(): void
+    {
+        $tool = new GetImportConfigTool($this->tools, $this->policy);
+
+        $sftp = $this->payload($tool->execute('sftp-feed'));
+        static::assertSame(
+            ['port' => 22, 'remotePath' => '/feeds/cars.csv'],
+            $sftp['configuration']['loaderConfig']['settings']
+        );
+        static::assertContains('loaderConfig.settings.password', $sftp['withheld']);
+
+        $push = $this->payload($tool->execute('push-feed'));
+        static::assertSame(['ignoreNotEmptyQueue' => true], $push['configuration']['loaderConfig']['settings']);
+        static::assertContains('loaderConfig.settings.apiKey', $push['withheld']);
     }
 
     public function testAnotherAdaptersConfigurationIsNoImportConfiguration(): void
