@@ -121,6 +121,32 @@ class LoaderSettingsCheckTest extends Unit
         static::assertSame([], $this->realLoaders()->problems($configuration));
     }
 
+    public function testAnHttpLoaderReadingThroughAnotherSchemeIsAProblem(): void
+    {
+        $configuration = ['loaderConfig' => [
+            'type' => 'http',
+            'settings' => ['schema' => 'file://', 'url' => '/etc/hostname'],
+        ]];
+
+        static::assertSame(
+            ['loaderConfig: settings.schema must be one of "https://", "http://".'],
+            $this->realLoaders()->problems($configuration)
+        );
+    }
+
+    public function testAnHttpLoaderFetchingFromALocalAddressIsAProblem(): void
+    {
+        $configuration = ['loaderConfig' => [
+            'type' => 'http',
+            'settings' => ['schema' => 'http://', 'url' => '169.254.169.254/latest/meta-data'],
+        ]];
+
+        $problems = $this->realLoaders()->problems($configuration);
+
+        static::assertCount(1, $problems);
+        static::assertStringStartsWith('loaderConfig: settings.url must name a public host', $problems[0]);
+    }
+
     public function testALoaderWithoutAKnownShapeKeepsItsOwnMessage(): void
     {
         static::assertSame(
