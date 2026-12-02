@@ -50,6 +50,8 @@ class ImportConfigProposalApprovalTest extends Unit
 
     private const string HTTPS = 'https://';
 
+    private const string HTTP = 'http://';
+
     /** @var list<array<string, mixed>> */
     private array $saved = [];
 
@@ -138,15 +140,15 @@ class ImportConfigProposalApprovalTest extends Unit
         $stored = $this->stored($document);
         $state = $this->builder($stored)->build(
             self::NAME,
-            ['loaderConfig' => ['type' => 'http', 'settings' => ['schema' => 'http://']]],
+            ['loaderConfig' => ['type' => 'http', 'settings' => ['schema' => self::HTTP]]],
             $stored,
         );
 
-        static::assertSame(['schema' => 'http://'], $state['loaderConfig']['settings']);
+        static::assertSame(['schema' => self::HTTP], $state['loaderConfig']['settings']);
 
         $this->handler($stored)->applyMerged($this->subject(), $state, $this->approver(), MergeSaveMode::Publish);
 
-        static::assertSame(['schema' => 'http://', 'url' => $address], $this->saved[0]['loaderConfig']['settings']);
+        static::assertSame(['schema' => self::HTTP, 'url' => $address], $this->saved[0]['loaderConfig']['settings']);
     }
 
     /** the stored SFTP credentials belong to the SFTP loader: a switch away saves none of them */
