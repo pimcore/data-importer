@@ -48,6 +48,10 @@ class ImportConfigProposalApprovalTest extends Unit
 
     private const string REMOTE_PATH = '/feeds/cars.csv';
 
+    private const string HTTPS = 'https://';
+
+    private const string HTTP = 'http://';
+
     /** @var list<array<string, mixed>> */
     private array $saved = [];
 
@@ -87,6 +91,20 @@ class ImportConfigProposalApprovalTest extends Unit
         $this->builder(null)->build(self::NAME, $document, null);
     }
 
+    /** the address may carry a token or a password: a person enters it in the editor */
+    public function testASentHttpAddressIsRefused(): void
+    {
+        $this->expectException(ProposalRefusedException::class);
+        $this->expectExceptionMessage('loaderConfig.settings.url cannot be proposed.');
+
+        $document = $this->sftp();
+        $document['loaderConfig'] = [
+            'type' => 'http',
+            'settings' => ['schema' => self::HTTPS, 'url' => 'feed.example.com/cars.json?token=model-made'],
+        ];
+        $this->builder(null)->build(self::NAME, $document, null);
+    }
+
     /** the review never shows a credential, and the approval keeps the one stored */
     public function testAChangeKeepsTheStoredCredentialsOutOfTheStateAndInStorage(): void
     {
@@ -113,23 +131,40 @@ class ImportConfigProposalApprovalTest extends Unit
         );
     }
 
+    /** the review never shows the stored address, and the approval keeps it */
+    public function testAnHttpChangeKeepsTheStoredAddressOutOfTheStateAndInStorage(): void
+    {
+        $document = $this->sftp();
+        $address = 'feed:stored-secret@feed.example.com/cars.json?token=stored-token';
+        $document['loaderConfig'] = ['type' => 'http', 'settings' => ['schema' => self::HTTPS, 'url' => $address]];
+        $stored = $this->stored($document);
+        $state = $this->builder($stored)->build(
+            self::NAME,
+            ['loaderConfig' => ['type' => 'http', 'settings' => ['schema' => self::HTTP]]],
+            $stored,
+        );
+
+        static::assertSame(['schema' => self::HTTP], $state['loaderConfig']['settings']);
+
+        $this->handler($stored)->applyMerged($this->subject(), $state, $this->approver(), MergeSaveMode::Publish);
+
+        static::assertSame(['schema' => self::HTTP, 'url' => $address], $this->saved[0]['loaderConfig']['settings']);
+    }
+
     /** the stored SFTP credentials belong to the SFTP loader: a switch away saves none of them */
     public function testALoaderSwitchSavesNoneOfThePreviousLoadersCredentials(): void
     {
         $stored = $this->stored($this->sftp());
         $state = $this->builder($stored)->build(
             self::NAME,
-            ['loaderConfig' => [
-                'type' => 'http',
-                'settings' => ['schema' => 'https://', 'url' => 'example.com/feed.json'],
-            ]],
+            ['loaderConfig' => ['type' => 'http', 'settings' => ['schema' => self::HTTPS]]],
             $stored,
         );
 
         $this->handler($stored)->applyMerged($this->subject(), $state, $this->approver(), MergeSaveMode::Publish);
 
         static::assertSame(
-            ['type' => 'http', 'settings' => ['schema' => 'https://', 'url' => 'example.com/feed.json']],
+            ['type' => 'http', 'settings' => ['schema' => self::HTTPS]],
             $this->saved[0]['loaderConfig']
         );
     }

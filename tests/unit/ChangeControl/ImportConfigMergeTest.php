@@ -77,10 +77,7 @@ class ImportConfigMergeTest extends Unit
     {
         $base = $this->stored();
         $proposed = $this->propose($base, [
-            'loaderConfig' => [
-                'type' => 'http',
-                'settings' => ['schema' => 'https://', 'url' => 'example.com/cars.json'],
-            ],
+            'loaderConfig' => ['type' => 'http', 'settings' => ['schema' => 'https://']],
         ]);
         $delta = $this->merge->deltaOf($base, $proposed);
 
@@ -89,7 +86,6 @@ class ImportConfigMergeTest extends Unit
         static::assertSame([], $this->merge->conflictsDeep($base, $base, $delta));
         static::assertSame('http', $merged['loaderConfig']['type']);
         static::assertSame('https://', $merged['loaderConfig']['settings']['schema']);
-        static::assertSame('example.com/cars.json', $merged['loaderConfig']['settings']['url']);
         // Change Control marks a removed key with null; the old path itself is gone
         static::assertNull($merged['loaderConfig']['settings']['assetPath'] ?? null);
     }

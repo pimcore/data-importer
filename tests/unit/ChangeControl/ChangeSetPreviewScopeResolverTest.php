@@ -204,10 +204,7 @@ class ChangeSetPreviewScopeResolverTest extends Unit
             $subject->key() => [
                 'subject' => $subject,
                 'proposed' => [
-                    'loaderConfig' => ['type' => 'http', 'settings' => [
-                        'schema' => 'https://',
-                        'url' => 'example.com/feed.json',
-                    ]],
+                    'loaderConfig' => ['type' => 'http', 'settings' => ['schema' => 'https://']],
                 ],
                 'base' => [],
             ],
@@ -224,10 +221,7 @@ class ChangeSetPreviewScopeResolverTest extends Unit
         ]);
 
         static::assertSame(
-            ['loaderConfig' => ['type' => 'http', 'settings' => [
-                'schema' => 'https://',
-                'url' => 'example.com/feed.json',
-            ]]],
+            ['loaderConfig' => ['type' => 'http', 'settings' => ['schema' => 'https://']]],
             $this->resolver($changeSets, $authoring, $stored)
                 ->proposal('car-import', new PreviewScope(self::CHANGE_SET))
         );

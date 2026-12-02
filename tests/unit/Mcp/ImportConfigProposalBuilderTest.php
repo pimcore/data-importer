@@ -31,8 +31,6 @@ class ImportConfigProposalBuilderTest extends Unit
 
     private const string HTTP_SCHEMA = 'https://';
 
-    private const string CARS_URL = 'example.com/cars.json';
-
     private ImportConfigProposalBuilder $builder;
 
     protected function _before(): void
@@ -358,19 +356,16 @@ class ImportConfigProposalBuilderTest extends Unit
         $this->expectExceptionMessage('loaderConfig: Empty Schema.');
         $this->withLoaders()->build(
             'dealer-feed',
-            ['loaderConfig' => ['type' => 'http', 'settings' => ['url' => self::CARS_URL]]],
+            ['loaderConfig' => ['type' => 'http', 'settings' => ['schema' => '']]],
             $this->stored($this->complete())
         );
     }
 
-    public function testAnHttpLoaderWithSchemaAndUrlIsProposed(): void
+    public function testAnHttpLoaderWithItsSchemaIsProposed(): void
     {
         $state = $this->withLoaders()->build(
             'dealer-feed',
-            ['loaderConfig' => [
-                'type' => 'http',
-                'settings' => ['schema' => self::HTTP_SCHEMA, 'url' => self::CARS_URL],
-            ]],
+            ['loaderConfig' => ['type' => 'http', 'settings' => ['schema' => self::HTTP_SCHEMA]]],
             $this->stored($this->complete())
         );
 
@@ -383,15 +378,12 @@ class ImportConfigProposalBuilderTest extends Unit
     {
         $state = $this->withLoaders()->build(
             'dealer-feed',
-            ['loaderConfig' => [
-                'type' => 'http',
-                'settings' => ['schema' => self::HTTP_SCHEMA, 'url' => self::CARS_URL],
-            ]],
+            ['loaderConfig' => ['type' => 'http', 'settings' => ['schema' => self::HTTP_SCHEMA]]],
             $this->stored($this->complete())
         );
 
         static::assertSame(
-            ['schema' => self::HTTP_SCHEMA, 'url' => self::CARS_URL],
+            ['schema' => self::HTTP_SCHEMA],
             $state['loaderConfig']['settings']
         );
     }
