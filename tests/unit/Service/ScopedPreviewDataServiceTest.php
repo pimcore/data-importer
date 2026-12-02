@@ -109,6 +109,21 @@ class ScopedPreviewDataServiceTest extends Unit
         $service->copyPreviewData('car-import', null, new PreviewScope(self::CHANGE_SET));
     }
 
+    public function testAScopedCopyNeverRunsAProposedSqlQuery(): void
+    {
+        $this->storage->expects($this->never())->method('write');
+        $sql = $this->createMock(DataLoaderInterface::class);
+        $sql->expects($this->never())->method('loadData');
+        $service = $this->service(
+            null,
+            ['loaderConfig' => ['type' => 'sql', 'settings' => ['select' => '*', 'from' => 'users']]],
+            loaders: ['sql' => $sql]
+        );
+
+        $this->expectException(ForbiddenException::class);
+        $service->copyPreviewData('car-import', null, new PreviewScope(self::CHANGE_SET));
+    }
+
     public function testAScopedCopyWritesTheFetchedDataToTheChangeSetsPreview(): void
     {
         $fetched = tempnam(sys_get_temp_dir(), 'fetched');

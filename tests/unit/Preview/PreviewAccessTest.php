@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\Tests\unit\Preview;
 
+use Closure;
 use Codeception\Test\Unit;
 use Pimcore\Bundle\DataHubBundle\Configuration;
 use Pimcore\Bundle\DataHubBundle\Proposal\StoredConfigurationsInterface;
@@ -34,6 +35,11 @@ class PreviewAccessTest extends Unit
     private const string READ = PermissionConstants::PLUGIN_DATA_IMPORTER_PERMISSION_READ;
 
     private const string CHANGE_SET = '01a08c7b-de2d-717b-93de-8aaee94a65a9';
+
+    private const array PUBLIC_HTTP_LOADER = [
+        'type' => 'http',
+        'settings' => ['schema' => 'https://', 'url' => 'feed.example.com/a'],
+    ];
 
     public function testAnUnscopedPreviewNeedsThePermissionOfItsAction(): void
     {
@@ -187,6 +193,99 @@ class PreviewAccessTest extends Unit
         );
     }
 
+    /** a reviewer's preview never runs a query nobody has approved */
+    public function testAScopedFetchThroughAProposedSqlLoaderIsRefused(): void
+    {
+        $stored = $this->stored(['read' => true, 'update' => true], ['loaderConfig' => ['type' => 'sftp']]);
+        $access = $this->access($stored, ['loaderConfig' => [
+            'type' => 'sql',
+            'settings' => ['connection' => 'doctrine.dbal.default_connection', 'select' => '*', 'from' => 'users'],
+        ]]);
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('A proposed SQL loader runs only once the change set is approved');
+        $access->authorizeFetch('car-import', new PreviewScope(self::CHANGE_SET));
+    }
+
+    public function testAFetchThroughTheStoredSqlLoaderIsAllowed(): void
+    {
+        $loader = ['type' => 'sql', 'settings' => ['connection' => 'c', 'select' => '*', 'from' => 'vendor_items']];
+        $stored = $this->stored(['read' => true, 'update' => false], ['loaderConfig' => $loader]);
+        $access = $this->access($stored, ['interpreterConfig' => ['type' => 'json']]);
+
+        static::assertSame(
+            ['interpreterConfig' => ['type' => 'json'], 'loaderConfig' => $loader],
+            $access->authorizeFetch('car-import', new PreviewScope(self::CHANGE_SET))
+        );
+    }
+
+    public function testAFetchForAConfigurationOnlyProposedThroughASqlLoaderIsRefused(): void
+    {
+        $access = $this->access(
+            null,
+            ['loaderConfig' => ['type' => 'sql', 'settings' => ['select' => '*', 'from' => 'users']]],
+            [Installer::DATAHUB_ADAPTER_PERMISSION]
+        );
+
+        $this->expectException(ForbiddenException::class);
+        $access->authorizeFetch('car-import', new PreviewScope(self::CHANGE_SET));
+    }
+
+    public function testAScopedFetchThroughAProposedLocalFileIsRefused(): void
+    {
+        $stored = $this->stored(['read' => true, 'update' => true], ['loaderConfig' => ['type' => 'sftp']]);
+        $access = $this->access($stored, ['loaderConfig' => [
+            'type' => 'http',
+            'settings' => ['schema' => 'file://', 'url' => '/etc/hostname'],
+        ]]);
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('settings.schema must be one of');
+        $access->authorizeFetch('car-import', new PreviewScope(self::CHANGE_SET));
+    }
+
+    public function testAScopedFetchFromAHostResolvingToAPrivateAddressIsRefused(): void
+    {
+        $stored = $this->stored(['read' => true, 'update' => true], ['loaderConfig' => ['type' => 'sftp']]);
+        $access = $this->access(
+            $stored,
+            ['loaderConfig' => self::PUBLIC_HTTP_LOADER],
+            resolve: static fn (string $host): array => ['192.168.0.10'],
+        );
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('settings.url must name a public host');
+        $access->authorizeFetch('car-import', new PreviewScope(self::CHANGE_SET));
+    }
+
+    public function testAScopedFetchFromAPublicHostIsAllowed(): void
+    {
+        $loader = self::PUBLIC_HTTP_LOADER;
+        $stored = $this->stored(['read' => true, 'update' => true], ['loaderConfig' => ['type' => 'sftp']]);
+        $public = static fn (): array => ['93.184.215.14'];
+        $access = $this->access($stored, ['loaderConfig' => $loader], resolve: $public);
+
+        static::assertSame(
+            ['loaderConfig' => $loader],
+            $access->authorizeFetch('car-import', new PreviewScope(self::CHANGE_SET))
+        );
+        static::assertTrue($access->fetchesUnapproved('car-import', ['loaderConfig' => $loader]));
+    }
+
+    /** the stored loader is a person's: its address is not judged again */
+    public function testAScopedFetchThroughTheStoredHttpLoaderIsNotJudged(): void
+    {
+        $loader = ['type' => 'http', 'settings' => ['schema' => 'http://', 'url' => 'erp.internal/feed']];
+        $stored = $this->stored(['read' => true, 'update' => false], ['loaderConfig' => $loader]);
+        $access = $this->access($stored, ['interpreterConfig' => ['type' => 'json']]);
+
+        $configuration = $access->authorizeFetch('car-import', new PreviewScope(self::CHANGE_SET));
+
+        static::assertSame($loader, $configuration['loaderConfig'] ?? null);
+        static::assertFalse($access->fetchesUnapproved('car-import', $configuration));
+        static::assertFalse($access->fetchesUnapproved('car-import', null));
+    }
+
     /**
      * @param array<string, bool> $allowed
      */
@@ -212,12 +311,21 @@ class PreviewAccessTest extends Unit
     /**
      * @param list<string> $permissions the current user's
      */
-    private function access(?Configuration $stored, ?array $proposal, array $permissions = []): PreviewAccess
-    {
+    private function access(
+        ?Configuration $stored,
+        ?array $proposal,
+        array $permissions = [],
+        ?Closure $resolve = null,
+    ): PreviewAccess {
         $resolver = $this->createStub(PreviewScopeResolverInterface::class);
         $resolver->method('proposal')->willReturn($proposal);
 
-        return new PreviewAccess($this->configurations($stored), $resolver, $this->security($permissions));
+        return new PreviewAccess(
+            $this->configurations($stored),
+            $resolver,
+            $this->security($permissions),
+            $resolve ?? static fn (string $host): array => [],
+        );
     }
 
     /**

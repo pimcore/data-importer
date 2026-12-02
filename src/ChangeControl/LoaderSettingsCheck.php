@@ -20,6 +20,7 @@ use function in_array;
 use function is_array;
 use function is_string;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\DataLoaderInterface;
+use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\UnapprovedLoaderTarget;
 use Psr\Container\ContainerInterface;
 use function sprintf;
 
@@ -33,6 +34,8 @@ final readonly class LoaderSettingsCheck
 {
     /** its file can only be uploaded in the editor once the configuration exists */
     private const array SETTINGS_FILLED_AFTER_CREATE = ['upload'];
+
+    private const string HTTP = 'http';
 
     /** stands in for a credential no proposal carries, so the loader judges the other settings */
     private const string WITHHELD_CREDENTIAL = 'withheld';
@@ -79,6 +82,14 @@ final readonly class LoaderSettingsCheck
         }
 
         $settings = $loaderConfig['settings'] ?? [];
+        // judged as proposed, before a withheld setting is stood in for
+        $targetProblem = $type === self::HTTP && is_array($settings)
+            ? UnapprovedLoaderTarget::httpProblem($settings)
+            : null;
+        if ($targetProblem !== null) {
+            return [$targetProblem];
+        }
+
         // a person enters the credentials in the editor; their absence is not the proposal's to refuse
         if (is_array($settings)) {
             foreach (ImportConfigPolicy::LOADER_CREDENTIALS as $credential) {

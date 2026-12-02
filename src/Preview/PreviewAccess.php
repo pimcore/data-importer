@@ -14,8 +14,11 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\Preview;
 
+use Closure;
+use function is_array;
 use Pimcore\Bundle\DataHubBundle\Configuration;
 use Pimcore\Bundle\DataHubBundle\Proposal\StoredConfigurationsInterface;
+use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\UnapprovedLoaderTarget;
 use Pimcore\Bundle\DataImporterBundle\Installer;
 use Pimcore\Bundle\DataImporterBundle\Utils\Constants\PermissionConstants;
 use Pimcore\Bundle\StudioBackendBundle\Exception\Api\ForbiddenException;
@@ -32,17 +35,30 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * stored one is then enough, since the preview data is kept apart from the live preview, and a
  * configuration only proposed so far is accepted. Any other scope reads as not found. Fetching
  * through a loader the stored configuration does not have is what approving the change set would
- * do, so it needs what approving needs.
+ * do, so it needs what approving needs; and before the approval it fetches only from a public
+ * http or https address, never through a proposed SQL query.
  *
  * @internal
  */
 final readonly class PreviewAccess
 {
+    private const string HTTP_LOADER = 'http';
+
+    private const string SQL_LOADER = 'sql';
+
+    /** @var Closure(string): list<string> host => its addresses */
+    private Closure $resolve;
+
+    /**
+     * @param (Closure(string): list<string>)|null $resolve host => its addresses
+     */
     public function __construct(
         private StoredConfigurationsInterface $configurations,
         private PreviewScopeResolverInterface $scopes,
         private SecurityServiceInterface $security,
+        ?Closure $resolve = null,
     ) {
+        $this->resolve = $resolve ?? UnapprovedLoaderTarget::resolve(...);
     }
 
     /**
@@ -97,15 +113,65 @@ final readonly class PreviewAccess
             if (!$this->mayCreate()) {
                 throw new ForbiddenException(sprintf('Access denied to configuration "%s"', $name));
             }
+            $this->assertFetchable($configuration);
 
             return $configuration;
         }
 
-        if (($configuration['loaderConfig'] ?? null) !== ($stored->getConfiguration()['loaderConfig'] ?? null)) {
+        if ($this->changesLoader($stored, $configuration)) {
             $this->assertAllowed($name, $stored, $update);
+            $this->assertFetchable($configuration);
         }
 
         return $configuration;
+    }
+
+    /**
+     * Whether a scoped fetch runs a loader nobody has approved yet.
+     *
+     * @param array<string, mixed>|null $configuration as authorizeFetch() returned it
+     */
+    public function fetchesUnapproved(string $name, ?array $configuration): bool
+    {
+        if ($configuration === null) {
+            return false;
+        }
+        $stored = $this->configurations->find($name);
+
+        return $stored === null || $this->changesLoader($stored, $configuration);
+    }
+
+    /**
+     * @param array<string, mixed> $configuration
+     */
+    private function changesLoader(Configuration $stored, array $configuration): bool
+    {
+        return ($configuration['loaderConfig'] ?? null) !== ($stored->getConfiguration()['loaderConfig'] ?? null);
+    }
+
+    /**
+     * @param array<string, mixed> $configuration
+     *
+     * @throws ForbiddenException
+     */
+    private function assertFetchable(array $configuration): void
+    {
+        $loader = $configuration['loaderConfig'] ?? null;
+        $type = is_array($loader) ? ($loader['type'] ?? null) : null;
+        $settings = is_array($loader) && is_array($loader['settings'] ?? null) ? $loader['settings'] : [];
+
+        if ($type === self::SQL_LOADER) {
+            throw new ForbiddenException(
+                'A proposed SQL loader runs only once the change set is approved; upload preview data instead.'
+            );
+        }
+
+        $problem = $type === self::HTTP_LOADER
+            ? UnapprovedLoaderTarget::httpFetchProblem($settings, $this->resolve)
+            : null;
+        if ($problem !== null) {
+            throw new ForbiddenException($problem);
+        }
     }
 
     /** as the Data Hub gates creating a configuration */
