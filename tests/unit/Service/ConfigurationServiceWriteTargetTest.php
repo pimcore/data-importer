@@ -45,6 +45,10 @@ class ConfigurationServiceWriteTargetTest extends Unit
 
     private ?SettingsStore $previousSettingsStore = null;
 
+    private bool $columnsWereRegistered = false;
+
+    private mixed $previousColumns = null;
+
     private string $directory;
 
     protected function setUp(): void
@@ -55,6 +59,8 @@ class ConfigurationServiceWriteTargetTest extends Unit
         // the settings store keeps the connection of its first use
         $this->previousSettingsStore = (new \ReflectionProperty(SettingsStore::class, 'instance'))->getValue();
         (new \ReflectionProperty(SettingsStore::class, 'instance'))->setValue(null, null);
+        $this->columnsWereRegistered = RuntimeCache::isRegistered(self::SETTINGS_STORE_COLUMNS);
+        $this->previousColumns = $this->columnsWereRegistered ? RuntimeCache::get(self::SETTINGS_STORE_COLUMNS) : null;
         $this->directory = sys_get_temp_dir() . '/' . uniqid('data-importer-write-target-', true);
         (new Filesystem())->mkdir($this->directory);
     }
@@ -64,7 +70,9 @@ class ConfigurationServiceWriteTargetTest extends Unit
         (new \ReflectionProperty(\Pimcore::class, 'kernel'))->setValue(null, $this->previousKernel);
         (new \ReflectionProperty(Cache::class, 'handler'))->setValue(null, $this->previousCacheHandler);
         (new \ReflectionProperty(SettingsStore::class, 'instance'))->setValue(null, $this->previousSettingsStore);
-        if (RuntimeCache::isRegistered(self::SETTINGS_STORE_COLUMNS)) {
+        if ($this->columnsWereRegistered) {
+            RuntimeCache::set(self::SETTINGS_STORE_COLUMNS, $this->previousColumns);
+        } elseif (RuntimeCache::isRegistered(self::SETTINGS_STORE_COLUMNS)) {
             RuntimeCache::getInstance()->offsetUnset(self::SETTINGS_STORE_COLUMNS);
         }
         (new Filesystem())->remove($this->directory);
