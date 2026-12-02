@@ -15,6 +15,8 @@ namespace Pimcore\Bundle\DataImporterBundle\Tests\unit;
 use Codeception\Test\Unit;
 use Pimcore\Bundle\DataImporterBundle\Mapping\DataTarget\Classificationstore;
 use Pimcore\Bundle\DataImporterBundle\Mapping\DataTarget\ClassificationstoreBatch;
+use Pimcore\Model\DataObject\Classificationstore as ClassificationstoreModel;
+use Pimcore\Model\DataObject\Concrete;
 
 /**
  * The Studio UI only offers a language for localized classification store fields, so mappings to a non-localized
@@ -26,12 +28,20 @@ class ClassificationstoreDataTargetTest extends Unit
 
     private const REQUIRED = ['fieldName' => 'attributes', 'keyId' => '5-29'];
 
+    protected function _before(): void
+    {
+        // From 2026.x on the targets take services and are covered by tests of their own
+        if (method_exists(Classificationstore::class, '__construct')) {
+            $this->markTestSkipped('Covers the data targets without constructor arguments only.');
+        }
+    }
+
     private function readProperty(object $object, string $name): mixed
     {
         return (new \ReflectionProperty($object, $name))->getValue($object);
     }
 
-    public function testWithoutLanguage(): void
+    public function testSettingsWithoutLanguageKeepItUnset(): void
     {
         $target = new Classificationstore();
 
@@ -51,7 +61,7 @@ class ClassificationstoreDataTargetTest extends Unit
         $this->assertSame('en', $this->readProperty($target, 'language'));
     }
 
-    public function testBatchWithoutLanguage(): void
+    public function testBatchSettingsWithoutLanguageKeepItUnset(): void
     {
         $target = new ClassificationstoreBatch();
 
@@ -67,5 +77,43 @@ class ClassificationstoreDataTargetTest extends Unit
         $target->setSettings(['fieldName' => 'attributes', 'language' => 'en']);
 
         $this->assertSame('en', $this->readProperty($target, 'language'));
+    }
+
+    public function testWritesValueWithoutLanguage(): void
+    {
+        $target = new Classificationstore();
+        $target->setSettings(self::REQUIRED);
+
+        $target->assignData($this->elementExpectingDefaultLanguageWrite(), 'red');
+    }
+
+    public function testBatchWritesValueWithoutLanguage(): void
+    {
+        $target = new ClassificationstoreBatch();
+        $target->setSettings(['fieldName' => 'attributes']);
+
+        $target->assignData($this->elementExpectingDefaultLanguageWrite(), ['5-29' => 'red']);
+    }
+
+    /**
+     * The store writes a value without language (null) into its default language.
+     */
+    private function elementExpectingDefaultLanguageWrite(): Concrete
+    {
+        $store = $this->createMock(ClassificationstoreModel::class);
+        $store->method('getActiveGroups')->willReturn([]);
+        $store->expects($this->once())->method('setLocalizedKeyValue')->with(5, 29, 'red', null);
+
+        $element = new class() extends Concrete {
+            public ClassificationstoreModel $store;
+
+            public function getAttributes(): ClassificationstoreModel
+            {
+                return $this->store;
+            }
+        };
+        $element->store = $store;
+
+        return $element;
     }
 }
