@@ -134,8 +134,8 @@ final class UnapprovedLoaderTarget
         return $addresses;
     }
 
-    /** the host the loader would connect to; null for an address it could read otherwise */
-    private static function host(string $url): ?string
+    /** the host the loader would connect to, of an address without its scheme; null for one read otherwise */
+    public static function host(string $url): ?string
     {
         // a backslash, space, control character or invalid UTF-8 parses differently in the stream wrapper
         if (preg_match('/[\\\\\x00-\x20\x7f]/u', $url) !== 0) {

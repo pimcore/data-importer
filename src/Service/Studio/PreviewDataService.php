@@ -107,9 +107,9 @@ final readonly class PreviewDataService implements PreviewDataServiceInterface
             $proposal ?? $currentConfig
         );
         $loader = $this->dataLoaderFactory->loadDataLoader($preparedConfig['loaderConfig']);
-        // the address was judged before the approval; a redirect would leave it
+        // the address it is judged by must be the one it connects to
         if ($loader instanceof HttpLoader && $this->previewAccess->fetchesUnapproved($name, $proposal)) {
-            $loader = $loader->withoutRedirects();
+            $loader = $loader->forUnapprovedTarget();
         }
 
         if ($loader instanceof PushLoader) {

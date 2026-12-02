@@ -15,19 +15,18 @@ declare(strict_types=1);
 namespace Pimcore\Bundle\DataImporterBundle\Tests\Fixture;
 
 /**
- * HttpStreamStub that also records the http context options each stream was opened with.
+ * HttpStreamStub that also records the context options each stream was opened with.
  */
 class ContextRecordingHttpStreamStub extends HttpStreamStub
 {
     /**
-     * @var list<array<string, mixed>>
+     * @var list<array<string, array<string, mixed>>>
      */
-    public static array $httpOptions = [];
+    public static array $options = [];
 
     public function stream_open(string $path): bool // NOSONAR - name set by PHP's streamWrapper
     {
-        $options = is_resource($this->context) ? stream_context_get_options($this->context) : [];
-        static::$httpOptions[] = $options['http'] ?? [];
+        static::$options[] = is_resource($this->context) ? stream_context_get_options($this->context) : [];
 
         return parent::stream_open($path);
     }

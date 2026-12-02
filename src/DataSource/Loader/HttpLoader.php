@@ -12,6 +12,7 @@
 
 namespace Pimcore\Bundle\DataImporterBundle\DataSource\Loader;
 
+use Closure;
 use Exception;
 use Pimcore\Bundle\DataImporterBundle\Exception\InvalidConfigurationException;
 use Symfony\Component\Filesystem\Filesystem;
@@ -31,7 +32,8 @@ final class HttpLoader implements DataLoaderInterface
 
     private string $importFilePath;
 
-    private bool $followsRedirects = true;
+    /** set for a fetch nobody approved yet: host => its addresses */
+    private ?Closure $resolve = null;
 
     public function __construct(
         private readonly Filesystem $filesystem,
@@ -46,10 +48,10 @@ final class HttpLoader implements DataLoaderInterface
         $fullUrl = $this->schema . $this->url;
 
         try {
-            if ($this->followsRedirects) {
+            if ($this->resolve === null) {
                 $this->filesystem->copy($fullUrl, $this->importFilePath, true);
             } else {
-                $this->copyWithoutRedirects($fullUrl, $folder);
+                $this->copyFromPublicAddress($folder, $this->resolve);
             }
 
             return $this->importFilePath;
@@ -67,21 +69,42 @@ final class HttpLoader implements DataLoaderInterface
     }
 
     /**
-     * A copy that answers a redirect with a failure instead of following it: the address it was
-     * judged by is the only one it reaches.
+     * A copy for a fetch nobody approved yet: it resolves the host once, connects only to that
+     * public address (the host still named in the request and the certificate check) and answers
+     * a redirect with a failure, so the address it was judged by is the only one it reaches.
+     *
+     * @param (Closure(string): list<string>)|null $resolve host => its addresses
      */
-    public function withoutRedirects(): self
+    public function forUnapprovedTarget(?Closure $resolve = null): self
     {
         $loader = clone $this;
-        $loader->followsRedirects = false;
+        $loader->resolve = $resolve ?? UnapprovedLoaderTarget::resolve(...);
 
         return $loader;
     }
 
-    private function copyWithoutRedirects(string $url, string $folder): void
+    /**
+     * @param Closure(string): list<string> $resolve
+     */
+    private function copyFromPublicAddress(string $folder, Closure $resolve): void
     {
-        $context = stream_context_create(['http' => ['follow_location' => 0]]);
-        $source = fopen($url, 'rb', false, $context);
+        $host = (string) UnapprovedLoaderTarget::host($this->url);
+        $addresses = filter_var($host, FILTER_VALIDATE_IP) === false ? $resolve($host) : [$host];
+        $problem = UnapprovedLoaderTarget::httpFetchProblem(
+            ['schema' => $this->schema, 'url' => $this->url],
+            static fn (): array => $addresses,
+        );
+        if ($problem !== null) {
+            throw new InvalidConfigurationException($problem);
+        }
+
+        $parts = (array) parse_url($this->schema . $this->url);
+        $port = isset($parts['port']) ? ':' . $parts['port'] : '';
+        $context = stream_context_create([
+            'http' => ['follow_location' => 0, 'header' => 'Host: ' . $host . $port],
+            'ssl' => ['peer_name' => $host, 'SNI_server_name' => $host],
+        ]);
+        $source = fopen($this->schema . self::withAddress($parts, $addresses[0]), 'rb', false, $context);
         if ($source === false) {
             throw new InvalidConfigurationException('The address could not be opened.');
         }
@@ -99,6 +122,20 @@ final class HttpLoader implements DataLoaderInterface
         } finally {
             fclose($source);
         }
+    }
+
+    /**
+     * @param array<string, int|string> $parts of parse_url()
+     */
+    private static function withAddress(array $parts, string $address): string
+    {
+        $userInfo = isset($parts['user'])
+            ? $parts['user'] . (isset($parts['pass']) ? ':' . $parts['pass'] : '') . '@'
+            : '';
+        $host = str_contains($address, ':') ? '[' . $address . ']' : $address;
+
+        return $userInfo . $host . (isset($parts['port']) ? ':' . $parts['port'] : '')
+            . ($parts['path'] ?? '') . (isset($parts['query']) ? '?' . $parts['query'] : '');
     }
 
     public function cleanup(): void
