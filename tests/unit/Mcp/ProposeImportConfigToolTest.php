@@ -81,8 +81,8 @@ class ProposeImportConfigToolTest extends Unit
         foreach ([
             'It needs a loader, a file format, a target class and the four resolver strategies',
             'A new configuration starts **inactive**',
-            '`http`: `{"schema": "https://", "url": "example.com/feed.json"}`, '
-                . 'schema `https://` or `http://`, url without the scheme',
+            '`http`: `{"schema": "https://"}`, schema `https://` or `http://`; the address (`url`) is '
+                . 'entered by a person in the editor',
             'Switching the type replaces the settings',
             'Anything you omit keeps its current value',
             'Take names from `list_config_principals`',

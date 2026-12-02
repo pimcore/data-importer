@@ -129,6 +129,26 @@ class ImportConfigProposalApprovalTest extends Unit
         );
     }
 
+    /** the review never shows the stored address, and the approval keeps it */
+    public function testAnHttpChangeKeepsTheStoredAddressOutOfTheStateAndInStorage(): void
+    {
+        $document = $this->sftp();
+        $address = 'feed:stored-secret@feed.example.com/cars.json?token=stored-token';
+        $document['loaderConfig'] = ['type' => 'http', 'settings' => ['schema' => self::HTTPS, 'url' => $address]];
+        $stored = $this->stored($document);
+        $state = $this->builder($stored)->build(
+            self::NAME,
+            ['loaderConfig' => ['type' => 'http', 'settings' => ['schema' => 'http://']]],
+            $stored,
+        );
+
+        static::assertSame(['schema' => 'http://'], $state['loaderConfig']['settings']);
+
+        $this->handler($stored)->applyMerged($this->subject(), $state, $this->approver(), MergeSaveMode::Publish);
+
+        static::assertSame(['schema' => 'http://', 'url' => $address], $this->saved[0]['loaderConfig']['settings']);
+    }
+
     /** the stored SFTP credentials belong to the SFTP loader: a switch away saves none of them */
     public function testALoaderSwitchSavesNoneOfThePreviousLoadersCredentials(): void
     {
