@@ -27,6 +27,8 @@ class HttpLoaderUnapprovedTargetTest extends Unit
 
     private const string PUBLIC_ADDRESS = '93.184.215.14';
 
+    private const string FEED = 'feed.example.com/cars.json';
+
     protected function _before(): void
     {
         ContextRecordingHttpStreamStub::$options = [];
@@ -76,7 +78,7 @@ class HttpLoaderUnapprovedTargetTest extends Unit
     public function testAnIpv6AddressIsConnectedToInBrackets(): void
     {
         $address = '2606:2800:21f:cb07:6820:80da:af6b:8b2c';
-        $loader = $this->loader('feed.example.com/cars.json')->forUnapprovedTarget(static fn (): array => [$address]);
+        $loader = $this->loader(self::FEED)->forUnapprovedTarget(static fn (): array => [$address]);
 
         $loader->loadData();
         $loader->cleanup();
@@ -86,7 +88,7 @@ class HttpLoaderUnapprovedTargetTest extends Unit
 
     public function testAHostResolvingToAPrivateAddressIsNotOpened(): void
     {
-        $loader = $this->loader('feed.example.com/cars.json')->forUnapprovedTarget(
+        $loader = $this->loader(self::FEED)->forUnapprovedTarget(
             static fn (): array => [self::PUBLIC_ADDRESS, '10.0.0.7']
         );
 
@@ -101,13 +103,13 @@ class HttpLoaderUnapprovedTargetTest extends Unit
     /** an import keeps its own connection and redirects */
     public function testTheLoaderItselfIsLeftAsItWas(): void
     {
-        $loader = $this->loader('feed.example.com/cars.json');
+        $loader = $this->loader(self::FEED);
         $loader->forUnapprovedTarget(static fn (): array => [self::PUBLIC_ADDRESS]);
 
         $path = $loader->loadData();
 
         try {
-            static::assertSame(['https://feed.example.com/cars.json'], HttpStreamStub::$requestedUrls);
+            static::assertSame(['https://' . self::FEED], HttpStreamStub::$requestedUrls);
             static::assertSame(HttpStreamStub::BODY, file_get_contents($path));
         } finally {
             $loader->cleanup();

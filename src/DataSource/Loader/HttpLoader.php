@@ -129,9 +129,11 @@ final class HttpLoader implements DataLoaderInterface
      */
     private static function withAddress(array $parts, string $address): string
     {
-        $userInfo = isset($parts['user'])
-            ? $parts['user'] . (isset($parts['pass']) ? ':' . $parts['pass'] : '') . '@'
-            : '';
+        $userInfo = '';
+        if (isset($parts['user'])) {
+            $password = isset($parts['pass']) ? ':' . $parts['pass'] : '';
+            $userInfo = $parts['user'] . $password . '@';
+        }
         $host = str_contains($address, ':') ? '[' . $address . ']' : $address;
 
         return $userInfo . $host . (isset($parts['port']) ? ':' . $parts['port'] : '')
