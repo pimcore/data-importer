@@ -18,6 +18,8 @@ use Pimcore\Bundle\DataImporterBundle\Schema\ConfigurationDetail;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\Traits\ConfigurationPermissionTrait;
 use Pimcore\Bundle\DataImporterBundle\Utils\Constants\PermissionConstants;
 use Pimcore\Bundle\StudioBackendBundle\Exception\Api\ConflictException;
+use Pimcore\Bundle\StudioBackendBundle\Exception\Api\NotWriteableException;
+use function sprintf;
 
 /**
  * @internal
@@ -50,6 +52,13 @@ final readonly class ConfigurationService implements ConfigurationServiceInterfa
             $name,
             PermissionConstants::PLUGIN_DATA_IMPORTER_PERMISSION_UPDATE
         );
+
+        if ($config->isWriteable() === false) {
+            throw new NotWriteableException(
+                PermissionConstants::PLUGIN_DATA_IMPORTER_PERMISSION_UPDATE,
+                sprintf('Cannot update configuration "%s" as it is not writeable.', $name)
+            );
+        }
 
         if ($modificationDate < $config->getModificationDate()) {
             throw new ConflictException(
