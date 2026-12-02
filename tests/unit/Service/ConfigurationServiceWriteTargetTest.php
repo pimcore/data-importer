@@ -89,7 +89,7 @@ class ConfigurationServiceWriteTargetTest extends Unit
     public function testAnUpdateOfAConfigurationFromTheSettingsStoreIsRefusedWhileTheWriteTargetIsDisabled(): void
     {
         $name = uniqid('write-target-import-', false);
-        $stored = ['general' => ['name' => $name, 'type' => 'dataImporterDataObject', 'path' => '', 'modificationDate' => 1]];
+        $stored = $this->storedConfiguration($name);
 
         $connection = $this->createMock(Connection::class);
         $connection->method('fetchAssociative')->willReturn(
@@ -105,8 +105,9 @@ class ConfigurationServiceWriteTargetTest extends Unit
     {
         // the item's own yaml in the write directory: only the missing debug mode makes it not writeable
         $name = uniqid('write-target-import-', false);
-        $file = $this->directory . '/' . $name . '.yaml';
-        $content = "pimcore_data_hub:\n    configurations:\n        {$name}:\n            general:\n                name: {$name}\n";
+        $file = $this->configFile($name);
+        $content = "pimcore_data_hub:\n    configurations:\n        {$name}:\n"
+            . "            general:\n                name: {$name}\n";
         (new Filesystem())->dumpFile($file, $content);
 
         $this->assertUpdateIsRefused('symfony-config', false, $name);
@@ -117,7 +118,7 @@ class ConfigurationServiceWriteTargetTest extends Unit
     public function testAnUpdateOfAConfigurationFromTheSettingsStoreIsStoredWhileTheTargetIsTheSettingsStore(): void
     {
         $name = uniqid('write-target-import-', false);
-        $stored = ['general' => ['name' => $name, 'type' => 'dataImporterDataObject', 'path' => '', 'modificationDate' => 1]];
+        $stored = $this->storedConfiguration($name);
 
         $inserted = [];
         $connection = $this->createMock(Connection::class);
@@ -133,7 +134,10 @@ class ConfigurationServiceWriteTargetTest extends Unit
             }
         );
         // the settings store's primary key, which it reads from the table otherwise
-        RuntimeCache::set(self::SETTINGS_STORE_COLUMNS, ['columns' => ['id', 'scope', 'data', 'type'], 'primaryKeyColumns' => ['id', 'scope']]);
+        RuntimeCache::set(
+            self::SETTINGS_STORE_COLUMNS,
+            ['columns' => ['id', 'scope', 'data', 'type'], 'primaryKeyColumns' => ['id', 'scope']]
+        );
 
         // the cache of the workspaces the save rewrites, set by a booted kernel otherwise
         (new \ReflectionProperty(Cache::class, 'handler'))->setValue(null, $this->createStub(CoreCacheHandler::class));
@@ -159,7 +163,22 @@ class ConfigurationServiceWriteTargetTest extends Unit
         static::assertSame('updated', $saved['general']['description']);
         static::assertFalse($saved['general']['active']);
         static::assertTrue($workersStopped);
-        static::assertFileDoesNotExist($this->directory . '/' . $name . '.yaml');
+        static::assertFileDoesNotExist($this->configFile($name));
+    }
+
+    private function configFile(string $name): string
+    {
+        return $this->directory . '/' . $name . '.yaml';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function storedConfiguration(string $name): array
+    {
+        return [
+            'general' => ['name' => $name, 'type' => 'dataImporterDataObject', 'path' => '', 'modificationDate' => 1],
+        ];
     }
 
     /**
@@ -174,7 +193,7 @@ class ConfigurationServiceWriteTargetTest extends Unit
     ): void {
         // the data access object caches loaded configurations per name for the whole run
         $name ??= uniqid('write-target-import-', false);
-        $existed = file_exists($this->directory . '/' . $name . '.yaml');
+        $existed = file_exists($this->configFile($name));
         $this->installKernel($name, $writeTarget, $debug, $fileConfiguration, $connection);
 
         $hydrator = $this->createMock(ConfigurationDetailHydratorInterface::class);
@@ -195,7 +214,7 @@ class ConfigurationServiceWriteTargetTest extends Unit
         }
 
         if (!$existed) {
-            static::assertFileDoesNotExist($this->directory . '/' . $name . '.yaml');
+            static::assertFileDoesNotExist($this->configFile($name));
         }
     }
 
@@ -253,7 +272,11 @@ class ConfigurationServiceWriteTargetTest extends Unit
             ['event_dispatcher', ContainerInterface::EXCEPTION_ON_INVALID_REFERENCE, new EventDispatcher()],
             ['doctrine.dbal.default_connection', ContainerInterface::EXCEPTION_ON_INVALID_REFERENCE, $connection],
             ['console.command_loader', ContainerInterface::EXCEPTION_ON_INVALID_REFERENCE, $commands],
-            [MaintenanceModeHelperInterface::class, ContainerInterface::EXCEPTION_ON_INVALID_REFERENCE, $this->createStub(MaintenanceModeHelperInterface::class)],
+            [
+                MaintenanceModeHelperInterface::class,
+                ContainerInterface::EXCEPTION_ON_INVALID_REFERENCE,
+                $this->createStub(MaintenanceModeHelperInterface::class),
+            ],
         ]);
         $container->method('has')->willReturnCallback(static fn (string $id): bool => $id === 'console.command_loader');
         $container->method('getParameter')->willReturnMap([['pimcore_data_hub', $dataHub]]);
