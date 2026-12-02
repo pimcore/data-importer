@@ -48,6 +48,8 @@ class ImportConfigProposalApprovalTest extends Unit
 
     private const string REMOTE_PATH = '/feeds/cars.csv';
 
+    private const string HTTPS = 'https://';
+
     /** @var list<array<string, mixed>> */
     private array $saved = [];
 
@@ -96,7 +98,7 @@ class ImportConfigProposalApprovalTest extends Unit
         $document = $this->sftp();
         $document['loaderConfig'] = [
             'type' => 'http',
-            'settings' => ['schema' => 'https://', 'url' => 'feed.example.com/cars.json?token=model-made'],
+            'settings' => ['schema' => self::HTTPS, 'url' => 'feed.example.com/cars.json?token=model-made'],
         ];
         $this->builder(null)->build(self::NAME, $document, null);
     }
@@ -133,14 +135,14 @@ class ImportConfigProposalApprovalTest extends Unit
         $stored = $this->stored($this->sftp());
         $state = $this->builder($stored)->build(
             self::NAME,
-            ['loaderConfig' => ['type' => 'http', 'settings' => ['schema' => 'https://']]],
+            ['loaderConfig' => ['type' => 'http', 'settings' => ['schema' => self::HTTPS]]],
             $stored,
         );
 
         $this->handler($stored)->applyMerged($this->subject(), $state, $this->approver(), MergeSaveMode::Publish);
 
         static::assertSame(
-            ['type' => 'http', 'settings' => ['schema' => 'https://']],
+            ['type' => 'http', 'settings' => ['schema' => self::HTTPS]],
             $this->saved[0]['loaderConfig']
         );
     }
