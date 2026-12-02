@@ -83,9 +83,7 @@ final readonly class LoaderSettingsCheck
 
         $settings = $loaderConfig['settings'] ?? [];
         // judged as proposed, before a withheld setting is stood in for
-        $targetProblem = $type === self::HTTP && is_array($settings)
-            ? UnapprovedLoaderTarget::httpProblem($settings)
-            : null;
+        $targetProblem = self::targetProblem($type, $settings);
         if ($targetProblem !== null) {
             return [$targetProblem];
         }
@@ -112,6 +110,11 @@ final readonly class LoaderSettingsCheck
         $connectionProblem = $type === 'sql' && is_array($settings) ? $this->connectionProblem($settings) : null;
 
         return $connectionProblem === null ? [] : [$connectionProblem];
+    }
+
+    private static function targetProblem(string $type, mixed $settings): ?string
+    {
+        return $type === self::HTTP && is_array($settings) ? UnapprovedLoaderTarget::httpProblem($settings) : null;
     }
 
     /**

@@ -137,8 +137,8 @@ final class UnapprovedLoaderTarget
     /** the host the loader would connect to; null for an address it could read otherwise */
     private static function host(string $url): ?string
     {
-        // a backslash, whitespace or control character parses differently in the stream wrapper
-        if (preg_match('/[\\\\\s\x00-\x1f\x7f]/', $url) === 1) {
+        // a backslash, space, control character or invalid UTF-8 parses differently in the stream wrapper
+        if (preg_match('/[\\\\\x00-\x20\x7f]/u', $url) !== 0) {
             return null;
         }
 
@@ -156,7 +156,7 @@ final class UnapprovedLoaderTarget
         // a single label resolves through the server's search domains; a numeric last label is an
         // address in a form the resolver still reads (127.1, 0x7f.1)
         if (!str_contains($host, '.') || in_array($host, self::LOCAL_NAMES, true)
-            || preg_match('/(^|\\.)(0x[0-9a-f]*|[0-9]+)$/', $host) === 1) {
+            || preg_match('/(^|\\.)(0x[\da-f]*|\d+)$/', $host) === 1) {
             return false;
         }
         foreach (self::LOCAL_SUFFIXES as $suffix) {

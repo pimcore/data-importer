@@ -14,7 +14,6 @@ namespace Pimcore\Bundle\DataImporterBundle\DataSource\Loader;
 
 use Exception;
 use Pimcore\Bundle\DataImporterBundle\Exception\InvalidConfigurationException;
-use RuntimeException;
 use Symfony\Component\Filesystem\Filesystem;
 
 /**
@@ -84,15 +83,15 @@ final class HttpLoader implements DataLoaderInterface
         $context = stream_context_create(['http' => ['follow_location' => 0]]);
         $source = fopen($url, 'rb', false, $context);
         if ($source === false) {
-            throw new RuntimeException('The address could not be opened.');
+            throw new InvalidConfigurationException('The address could not be opened.');
         }
 
         try {
             $headers = stream_get_meta_data($source)['wrapper_data'] ?? null;
             $status = is_array($headers) && is_string($headers[0] ?? null)
-                && preg_match('/^HTTP\/\S+\s+(\d{3})/', $headers[0], $match) === 1 ? (int) $match[1] : null;
+                && preg_match('/^HTTP\/\S+\s+(\d{3})/u', $headers[0], $match) === 1 ? (int) $match[1] : null;
             if ($status !== null && $status >= self::FIRST_REDIRECT && $status <= self::LAST_REDIRECT) {
-                throw new RuntimeException('The address redirects.');
+                throw new InvalidConfigurationException('The address redirects.');
             }
 
             $this->filesystem->mkdir($folder);

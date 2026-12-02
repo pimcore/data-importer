@@ -22,6 +22,8 @@ class UnapprovedLoaderTargetTest extends Unit
 {
     private const string PUBLIC_ADDRESS = '93.184.215.14';
 
+    private const string HTTPS = 'https://';
+
     /**
      * @return iterable<string, array{string}>
      */
@@ -71,6 +73,7 @@ class UnapprovedLoaderTargetTest extends Unit
         yield 'credentials before the host' => ['example.com@127.0.0.1/feed.json'];
         yield 'backslash' => ['127.0.0.1\\@example.com/feed.json'];
         yield 'whitespace' => ['example.com /feed.json'];
+        yield 'invalid utf-8' => ["example.com\xff/feed.json"];
         yield 'no host' => ['/etc/hostname'];
     }
 
@@ -79,7 +82,7 @@ class UnapprovedLoaderTargetTest extends Unit
         foreach (self::localAddresses() as $case => [$url]) {
             static::assertStringStartsWith(
                 'loaderConfig: settings.url must name a public host',
-                (string) UnapprovedLoaderTarget::httpProblem(['schema' => 'https://', 'url' => $url]),
+                (string) UnapprovedLoaderTarget::httpProblem(['schema' => self::HTTPS, 'url' => $url]),
                 $case
             );
         }
@@ -87,7 +90,7 @@ class UnapprovedLoaderTargetTest extends Unit
 
     public function testAPublicAddressIsAccepted(): void
     {
-        $byName = ['schema' => 'https://', 'url' => 'example.com/feed.json'];
+        $byName = ['schema' => self::HTTPS, 'url' => 'example.com/feed.json'];
         $byAddress = ['schema' => 'http://', 'url' => self::PUBLIC_ADDRESS . '/a'];
 
         static::assertNull(UnapprovedLoaderTarget::httpProblem($byName));
@@ -98,7 +101,7 @@ class UnapprovedLoaderTargetTest extends Unit
     public function testMissingSettingsAreNoProblemOfTheTarget(): void
     {
         static::assertNull(UnapprovedLoaderTarget::httpProblem([]));
-        static::assertNull(UnapprovedLoaderTarget::httpProblem(['schema' => 'https://']));
+        static::assertNull(UnapprovedLoaderTarget::httpProblem(['schema' => self::HTTPS]));
         static::assertNull(UnapprovedLoaderTarget::httpProblem(['url' => '127.0.0.1/feed.json']));
     }
 
@@ -106,14 +109,14 @@ class UnapprovedLoaderTargetTest extends Unit
     {
         static::assertSame(
             'loaderConfig: settings.url is the address without its scheme, e.g. "example.com/feed.json".',
-            UnapprovedLoaderTarget::httpProblem(['schema' => 'https://', 'url' => 'file:///etc/hostname'])
+            UnapprovedLoaderTarget::httpProblem(['schema' => self::HTTPS, 'url' => 'file:///etc/hostname'])
         );
     }
 
     public function testAFetchIsRefusedWhenTheHostResolvesToAPrivateAddress(): void
     {
         $problem = UnapprovedLoaderTarget::httpFetchProblem(
-            ['schema' => 'https://', 'url' => 'feed.example.com/a.json'],
+            ['schema' => self::HTTPS, 'url' => 'feed.example.com/a.json'],
             static fn (string $host): array => [self::PUBLIC_ADDRESS, '10.1.2.3'],
         );
 
@@ -123,7 +126,7 @@ class UnapprovedLoaderTargetTest extends Unit
     public function testAFetchIsRefusedWhenTheHostDoesNotResolve(): void
     {
         $problem = UnapprovedLoaderTarget::httpFetchProblem(
-            ['schema' => 'https://', 'url' => 'feed.example.com/a.json'],
+            ['schema' => self::HTTPS, 'url' => 'feed.example.com/a.json'],
             static fn (string $host): array => [],
         );
 
@@ -134,7 +137,7 @@ class UnapprovedLoaderTargetTest extends Unit
     {
         $resolved = [];
         $problem = UnapprovedLoaderTarget::httpFetchProblem(
-            ['schema' => 'https://', 'url' => 'Feed.Example.com:8443/a.json?page=1'],
+            ['schema' => self::HTTPS, 'url' => 'Feed.Example.com:8443/a.json?page=1'],
             static function (string $host) use (&$resolved): array {
                 $resolved[] = $host;
 
@@ -149,7 +152,7 @@ class UnapprovedLoaderTargetTest extends Unit
     public function testAFetchFromAPublicAddressAsksNoResolver(): void
     {
         $problem = UnapprovedLoaderTarget::httpFetchProblem(
-            ['schema' => 'https://', 'url' => self::PUBLIC_ADDRESS . '/a.json'],
+            ['schema' => self::HTTPS, 'url' => self::PUBLIC_ADDRESS . '/a.json'],
             static function (): array {
                 throw new LogicException('an address is not resolved');
             },
