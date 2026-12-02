@@ -15,10 +15,21 @@ declare(strict_types=1);
 namespace Pimcore\Bundle\DataImporterBundle\Tests\unit\Service;
 
 use Codeception\Test\Unit;
+use Doctrine\DBAL\Connection;
 use Pimcore\Bundle\DataImporterBundle\Hydrator\ConfigurationDetailHydratorInterface;
+use Pimcore\Bundle\DataImporterBundle\Schema\ConfigurationDetail;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\ConfigurationService;
 use Pimcore\Bundle\StudioBackendBundle\Exception\Api\NotWriteableException;
+use Pimcore\Cache;
+use Pimcore\Cache\Core\CoreCacheHandler;
+use Pimcore\Cache\RuntimeCache;
+use Pimcore\Model\Tool\SettingsStore;
 use Pimcore\Security\User\TokenStorageUserResolver;
+use Pimcore\Tool\MaintenanceModeHelperInterface;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\CommandLoader\FactoryCommandLoader;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\Filesystem\Filesystem;
@@ -26,7 +37,13 @@ use Symfony\Component\HttpKernel\KernelInterface;
 
 class ConfigurationServiceWriteTargetTest extends Unit
 {
+    private const SETTINGS_STORE_COLUMNS = 'system_resource_columns_settings_store';
+
     private ?KernelInterface $previousKernel = null;
+
+    private ?CoreCacheHandler $previousCacheHandler = null;
+
+    private ?SettingsStore $previousSettingsStore = null;
 
     private string $directory;
 
@@ -34,6 +51,10 @@ class ConfigurationServiceWriteTargetTest extends Unit
     {
         parent::setUp();
         $this->previousKernel = (new \ReflectionProperty(\Pimcore::class, 'kernel'))->getValue();
+        $this->previousCacheHandler = (new \ReflectionProperty(Cache::class, 'handler'))->getValue();
+        // the settings store keeps the connection of its first use
+        $this->previousSettingsStore = (new \ReflectionProperty(SettingsStore::class, 'instance'))->getValue();
+        (new \ReflectionProperty(SettingsStore::class, 'instance'))->setValue(null, null);
         $this->directory = sys_get_temp_dir() . '/' . uniqid('data-importer-write-target-', true);
         (new Filesystem())->mkdir($this->directory);
     }
@@ -41,6 +62,11 @@ class ConfigurationServiceWriteTargetTest extends Unit
     protected function tearDown(): void
     {
         (new \ReflectionProperty(\Pimcore::class, 'kernel'))->setValue(null, $this->previousKernel);
+        (new \ReflectionProperty(Cache::class, 'handler'))->setValue(null, $this->previousCacheHandler);
+        (new \ReflectionProperty(SettingsStore::class, 'instance'))->setValue(null, $this->previousSettingsStore);
+        if (RuntimeCache::isRegistered(self::SETTINGS_STORE_COLUMNS)) {
+            RuntimeCache::getInstance()->offsetUnset(self::SETTINGS_STORE_COLUMNS);
+        }
         (new Filesystem())->remove($this->directory);
         parent::tearDown();
     }
@@ -58,6 +84,54 @@ class ConfigurationServiceWriteTargetTest extends Unit
     public function testAnUpdateOfAConfigurationFromAConfigFileIsRefusedWhileTheTargetIsTheSettingsStore(): void
     {
         $this->assertUpdateIsRefused('settings-store', true);
+    }
+
+    public function testAnUpdateOfAConfigurationFromTheSettingsStoreIsStoredWhileTheTargetIsTheSettingsStore(): void
+    {
+        $name = uniqid('write-target-import-', false);
+        $stored = ['general' => ['name' => $name, 'type' => 'dataImporterDataObject', 'path' => '', 'modificationDate' => 1]];
+
+        $inserted = [];
+        $connection = $this->createMock(Connection::class);
+        $connection->method('fetchAssociative')->willReturn(
+            ['id' => $name, 'scope' => 'pimcore_data_hub', 'type' => 'string', 'data' => json_encode($stored)]
+        );
+        $connection->method('quoteIdentifier')->willReturnArgument(0);
+        $connection->expects($this->once())->method('insert')->willReturnCallback(
+            static function (string $table, array $data) use (&$inserted): int {
+                $inserted[$table] = $data;
+
+                return 1;
+            }
+        );
+        // the settings store's primary key, which it reads from the table otherwise
+        RuntimeCache::set(self::SETTINGS_STORE_COLUMNS, ['columns' => ['id', 'scope', 'data', 'type'], 'primaryKeyColumns' => ['id', 'scope']]);
+
+        // the cache of the workspaces the save rewrites, set by a booted kernel otherwise
+        (new \ReflectionProperty(Cache::class, 'handler'))->setValue(null, $this->createStub(CoreCacheHandler::class));
+
+        $workersStopped = false;
+        $this->installKernel($name, 'settings-store', true, [], $connection, $workersStopped);
+
+        $detail = new ConfigurationDetail($name, [], [], 1);
+        $hydrator = $this->createMock(ConfigurationDetailHydratorInterface::class);
+        $hydrator->expects($this->once())->method('hydrate')->willReturn($detail);
+
+        $result = (new ConfigurationService($hydrator))->saveConfiguration(
+            $name,
+            ['general' => ['name' => $name, 'type' => 'dataImporterDataObject', 'description' => 'updated']],
+            time()
+        );
+
+        static::assertSame($detail, $result);
+        static::assertArrayHasKey('settings_store', $inserted);
+        static::assertSame($name, $inserted['settings_store']['id']);
+        static::assertSame('pimcore_data_hub', $inserted['settings_store']['scope']);
+        $saved = json_decode($inserted['settings_store']['data'], true);
+        static::assertSame('updated', $saved['general']['description']);
+        static::assertFalse($saved['general']['active']);
+        static::assertTrue($workersStopped);
+        static::assertFileDoesNotExist($this->directory . '/' . $name . '.yaml');
     }
 
     private function assertUpdateIsRefused(string $writeTarget, bool $debug): void
@@ -86,15 +160,24 @@ class ConfigurationServiceWriteTargetTest extends Unit
         static::assertFileDoesNotExist($this->directory . '/' . $name . '.yaml');
     }
 
-    private function installKernel(string $name, string $writeTarget, bool $debug): void
-    {
+    /**
+     * @param array<string, mixed>|null $fileConfiguration null: the configuration comes from a config file
+     */
+    private function installKernel(
+        string $name,
+        string $writeTarget,
+        bool $debug,
+        ?array $fileConfiguration = null,
+        ?Connection $connection = null,
+        bool &$workersStopped = false
+    ): void {
         $dataHub = [
             'config_location' => [
                 'data_hub' => [
                     'write_target' => ['type' => $writeTarget, 'options' => ['directory' => $this->directory]],
                 ],
             ],
-            'configurations' => [
+            'configurations' => $fileConfiguration ?? [
                 $name => [
                     'general' => [
                         'name' => $name,
@@ -106,6 +189,22 @@ class ConfigurationServiceWriteTargetTest extends Unit
             ],
         ];
 
+        // a save stops the messenger workers through the console
+        $stopWorkers = new class($workersStopped) extends Command {
+            public function __construct(private bool &$stopped)
+            {
+                parent::__construct('messenger:stop-workers');
+            }
+
+            protected function execute(InputInterface $input, OutputInterface $output): int
+            {
+                $this->stopped = true;
+
+                return Command::SUCCESS;
+            }
+        };
+        $commands = new FactoryCommandLoader(['messenger:stop-workers' => static fn (): Command => $stopWorkers]);
+
         $resolver = $this->createStub(TokenStorageUserResolver::class);
         $resolver->method('getUser')->willReturn(null);
 
@@ -113,7 +212,11 @@ class ConfigurationServiceWriteTargetTest extends Unit
         $container->method('get')->willReturnMap([
             [TokenStorageUserResolver::class, ContainerInterface::EXCEPTION_ON_INVALID_REFERENCE, $resolver],
             ['event_dispatcher', ContainerInterface::EXCEPTION_ON_INVALID_REFERENCE, new EventDispatcher()],
+            ['doctrine.dbal.default_connection', ContainerInterface::EXCEPTION_ON_INVALID_REFERENCE, $connection],
+            ['console.command_loader', ContainerInterface::EXCEPTION_ON_INVALID_REFERENCE, $commands],
+            [MaintenanceModeHelperInterface::class, ContainerInterface::EXCEPTION_ON_INVALID_REFERENCE, $this->createStub(MaintenanceModeHelperInterface::class)],
         ]);
+        $container->method('has')->willReturnCallback(static fn (string $id): bool => $id === 'console.command_loader');
         $container->method('getParameter')->willReturnMap([['pimcore_data_hub', $dataHub]]);
 
         $kernel = $this->createStub(KernelInterface::class);
