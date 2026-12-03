@@ -134,7 +134,9 @@ final class ImportProcessingService
             } else {
                 throw new InvalidConfigurationException('Unknown job type ' . $queueItem['jobType']);
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            // Throwable: the entry is removed below in any case, so a PHP error has to be logged here, and it must
+            // not escape, or the worker slot stays occupied and blocks further imports.
             $component = $configName ? PimcoreDataImporterBundle::LOGGER_COMPONENT_PREFIX . $configName : null;
             $context = ['component' => $component];
             if (
@@ -405,7 +407,7 @@ final class ImportProcessingService
                         'relatedObject' => $element
                     ]);
                 }
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 $message = 'Error cleaning up element: ';
                 $this->logError($configName, $message . $e->getMessage(), [
                     'component' => PimcoreDataImporterBundle::LOGGER_COMPONENT_PREFIX . $configName,
