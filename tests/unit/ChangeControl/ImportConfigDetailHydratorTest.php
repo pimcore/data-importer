@@ -23,6 +23,7 @@ use Pimcore\Bundle\DataHubBundle\Proposal\StoredConfigurationsInterface;
 use Pimcore\Bundle\DataHubBundle\Service\Studio\ConfigurationServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigDetailHydrator;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigPolicy;
+use Pimcore\Bundle\DataImporterBundle\Settings\LoaderCredentials;
 use Pimcore\Bundle\DataImporterBundle\Tests\Fixture\ImportConfigCheckFixture;
 use Symfony\Component\Uid\Uuid;
 
@@ -135,6 +136,7 @@ class ImportConfigDetailHydratorTest extends Unit
             [
                 'loaderConfig.settings.remotePath' => '/feeds/new.csv',
                 'loaderConfig.settings.password' => 'typed-in-review',
+                'loaderConfig.settings.url' => LoaderCredentials::MASK,
                 ConfigDocument::CREATE_MARKER => false,
             ],
             ['loaderConfig' => ['type' => 'sftp'], ConfigDocument::CREATE_MARKER => true]

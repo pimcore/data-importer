@@ -20,6 +20,7 @@ const briefProps: Array<Record<string, any>> = []
 const annotationProps: Array<Record<string, any>> = []
 const outcomeProps: Array<Record<string, any>> = []
 const dispatch = jest.fn()
+const getQuery = jest.fn()
 const upsertQueryData = jest.fn((...args: unknown[]) => ({ type: 'upsert', args }))
 const review = { data: undefined as ReviewPayload | undefined, isLoading: false, error: undefined as unknown }
 const liveQuery = { data: undefined as unknown, isLoading: false, isError: false }
@@ -64,7 +65,7 @@ jest.mock('../components/preview-scope', () => ({
 
 jest.mock('../data-importer-api-slice-enhanced', () => ({
   api: { util: { upsertQueryData: (...args: unknown[]) => upsertQueryData(...args) } },
-  useBundleDataImporterConfigGetQuery: () => liveQuery
+  useBundleDataImporterConfigGetQuery: (...args: unknown[]) => { getQuery(...args); return liveQuery }
 }))
 
 jest.mock('./use-change-set-review', () => ({
@@ -203,6 +204,7 @@ describe('ImportConfigReviewSurface', () => {
     expect(screen.queryByTestId('brief')).toBeNull()
     expect(screen.queryByTestId('outcome')).toBeNull()
     expect(dispatch).not.toHaveBeenCalled()
+    expect(getQuery.mock.calls[0]).toEqual([{ name: 'car-import', maskCredentials: true }])
   })
 
   it('tells a new configuration in one brief, marks no field and stands it in for the missing live one', () => {
@@ -215,7 +217,7 @@ describe('ImportConfigReviewSurface', () => {
     expect(screen.getByTestId('brief')).toBeTruthy()
     expect(screen.queryByTestId('change-list')).toBeNull()
     expect(last(annotationProps).annotations).toEqual({})
-    expect(upsertQueryData).toHaveBeenCalledWith('bundleDataImporterConfigGet', { name: 'car-import' }, {
+    expect(upsertQueryData).toHaveBeenCalledWith('bundleDataImporterConfigGet', { name: 'car-import', maskCredentials: true }, {
       name: 'car-import',
       configuration: expect.objectContaining({ general: { name: 'new-import', active: false } }),
       userPermissions: { update: false, delete: false },

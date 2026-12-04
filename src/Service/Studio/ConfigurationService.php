@@ -33,14 +33,14 @@ final readonly class ConfigurationService implements ConfigurationServiceInterfa
     ) {
     }
 
-    public function getConfiguration(string $name): ConfigurationDetail
+    public function getConfiguration(string $name, bool $maskCredentials = false): ConfigurationDetail
     {
         $config = $this->loadConfigurationWithPermission(
             $name,
             PermissionConstants::PLUGIN_DATA_IMPORTER_PERMISSION_READ
         );
 
-        return $this->configurationDetailHydrator->hydrate($config);
+        return $this->configurationDetailHydrator->hydrate($config, $maskCredentials);
     }
 
     public function saveConfiguration(

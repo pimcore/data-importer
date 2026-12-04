@@ -23,10 +23,12 @@ use Pimcore\Bundle\DataImporterBundle\Service\Studio\ConfigurationServiceInterfa
 use Pimcore\Bundle\DataImporterBundle\Utils\Constants\PermissionConstants;
 use Pimcore\Bundle\StudioBackendBundle\Controller\AbstractApiController;
 use Pimcore\Bundle\StudioBackendBundle\OpenApi\Attribute\Parameter\Path\IdParameter;
+use Pimcore\Bundle\StudioBackendBundle\OpenApi\Attribute\Parameter\Query\BoolParameter;
 use Pimcore\Bundle\StudioBackendBundle\OpenApi\Attribute\Response\DefaultResponses;
 use Pimcore\Bundle\StudioBackendBundle\OpenApi\Attribute\Response\SuccessResponse;
 use Pimcore\Bundle\StudioBackendBundle\Util\Constant\HttpResponseCodes;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Serializer\SerializerInterface;
@@ -62,6 +64,12 @@ final class GetController extends AbstractApiController
         schema: new Schema(type: 'string'),
         name: 'name',
     )]
+    #[BoolParameter(
+        name: 'maskCredentials',
+        description: 'Mask the loader credentials, for a view that does not save the configuration',
+        required: false,
+        example: false
+    )]
     #[SuccessResponse(
         description: 'bundle_data_importer_config_get_success_response',
         content: new JsonContent(ref: ConfigurationDetail::class)
@@ -71,10 +79,12 @@ final class GetController extends AbstractApiController
         HttpResponseCodes::UNAUTHORIZED,
         HttpResponseCodes::NOT_FOUND,
     ])]
-    public function getConfiguration(string $name): JsonResponse
-    {
+    public function getConfiguration(
+        string $name,
+        #[MapQueryParameter] bool $maskCredentials = false
+    ): JsonResponse {
         return $this->jsonResponse(
-            $this->configurationService->getConfiguration($name)
+            $this->configurationService->getConfiguration($name, $maskCredentials)
         );
     }
 }
