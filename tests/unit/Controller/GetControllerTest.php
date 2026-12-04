@@ -31,6 +31,10 @@ class GetControllerTest extends Unit
 {
     private const string HTTP_ADDRESS = 'feed:stored-secret@feed.example.com/cars.json?token=stored-token';
 
+    private const string SCHEMA = 'https://';
+
+    private const string MASK = '********';
+
     private ?KernelInterface $previousKernel = null;
 
     protected function setUp(): void
@@ -48,19 +52,19 @@ class GetControllerTest extends Unit
     public function testTheEditorReadsTheStoredLoaderSettings(): void
     {
         static::assertSame(
-            ['schema' => 'https://', 'url' => self::HTTP_ADDRESS],
-            $this->loaderSettings(['schema' => 'https://', 'url' => self::HTTP_ADDRESS], false)
+            ['schema' => self::SCHEMA, 'url' => self::HTTP_ADDRESS],
+            $this->loaderSettings(['schema' => self::SCHEMA, 'url' => self::HTTP_ADDRESS], false)
         );
     }
 
     public function testAReadOnlyViewReadsAMaskForEveryCredentialThatIsSet(): void
     {
         static::assertSame(
-            ['schema' => 'https://', 'url' => '********'],
-            $this->loaderSettings(['schema' => 'https://', 'url' => self::HTTP_ADDRESS], true)
+            ['schema' => self::SCHEMA, 'url' => self::MASK],
+            $this->loaderSettings(['schema' => self::SCHEMA, 'url' => self::HTTP_ADDRESS], true)
         );
         static::assertSame(
-            ['host' => '********', 'username' => '********', 'password' => '', 'remotePath' => '/cars.csv'],
+            ['host' => self::MASK, 'username' => self::MASK, 'password' => '', 'remotePath' => '/cars.csv'],
             $this->loaderSettings(
                 ['host' => 'files.example.com', 'username' => 'feed', 'password' => '', 'remotePath' => '/cars.csv'],
                 true
