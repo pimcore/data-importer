@@ -17,6 +17,7 @@ use Pimcore\Bundle\DataHubBundle\Configuration;
 use Pimcore\Bundle\DataImporterBundle\Event\Studio\PreResponse\ConfigurationDetailEvent;
 use Pimcore\Bundle\DataImporterBundle\Schema\ConfigurationDetail;
 use Pimcore\Bundle\DataImporterBundle\Settings\ConfigurationPreparationService;
+use Pimcore\Bundle\DataImporterBundle\Settings\LoaderCredentials;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 /**
@@ -31,7 +32,7 @@ final readonly class ConfigurationDetailHydrator implements ConfigurationDetailH
     ) {
     }
 
-    public function hydrate(Configuration $configuration): ConfigurationDetail
+    public function hydrate(Configuration $configuration, bool $maskCredentials = false): ConfigurationDetail
     {
         $name = $configuration->getName();
         $config = $this->configurationPreparationService->prepareConfiguration($name);
@@ -39,7 +40,7 @@ final readonly class ConfigurationDetailHydrator implements ConfigurationDetailH
 
         $hydratedConfig = new ConfigurationDetail(
             $name,
-            $config,
+            $maskCredentials ? LoaderCredentials::masked($config) : $config,
             $config['userPermissions'] ?? ['update' => false, 'delete' => false],
             $configuration->getModificationDate(),
             $columnHeaders

@@ -9,7 +9,7 @@
  */
 
 import React, { useMemo } from 'react'
-import { useBundleDataImporterConfigGetQuery } from '../../../../data-importer-api-slice-enhanced'
+import { useStoredConfigQuery } from '../../../../hooks/use-stored-config-query'
 import {
   useBundleDataImporterConfigCalculateTransformationResultTypeQuery,
   useBundleDataImporterConfigLoadColumnHeadersQuery,
@@ -65,7 +65,7 @@ export interface StoredConfigMappingSourceProps {
  * the configuration's endpoints.
  */
 export const StoredConfigMappingSource = ({ configName, children }: StoredConfigMappingSourceProps): React.JSX.Element => {
-  const { data, isSuccess, requestId } = useBundleDataImporterConfigGetQuery({ name: configName })
+  const { data, isSuccess, requestId } = useStoredConfigQuery(configName)
   const previewScope = usePreviewScope()
   const previewContext = usePreviewContext()
   const queries = useMemo(

@@ -23,6 +23,7 @@ use Pimcore\Bundle\DataHubBundle\Proposal\ConfigStateNormalizerInterface;
 use Pimcore\Bundle\DataHubBundle\Proposal\StoredConfigurationsInterface;
 use Pimcore\Bundle\DataHubBundle\Service\Studio\ConfigurationServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\ProposedImportConfiguration;
+use Pimcore\Bundle\DataImporterBundle\Settings\LoaderCredentials;
 use function time;
 
 /**
@@ -48,11 +49,7 @@ final readonly class ImportConfigPolicy implements ConfigProposalPolicyInterface
         'permissions' => ['permissions'],
     ];
 
-    /**
-     * loader settings that hold a credential or name the server it unlocks; the http loader's
-     * address may carry either in its user info or query
-     */
-    public const array LOADER_CREDENTIALS = ['host', 'username', 'password', 'apiKey', 'url'];
+    public const array LOADER_CREDENTIALS = LoaderCredentials::KEYS;
 
     private const string LOADER_SETTINGS = 'loaderConfig.settings.';
 

@@ -34,6 +34,7 @@ use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\SftpLoader;
 use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\ImportConfigProposalBuilder;
 use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\ImportConfigVocabulary;
 use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\ProposalRefusedException;
+use Pimcore\Bundle\DataImporterBundle\Settings\LoaderCredentials;
 use Pimcore\Bundle\DataImporterBundle\Tests\Fixture\ImportConfigCheckFixture;
 use Pimcore\Model\UserInterface;
 use Symfony\Component\Filesystem\Filesystem;
@@ -149,6 +150,21 @@ class ImportConfigProposalApprovalTest extends Unit
         $this->handler($stored)->applyMerged($this->subject(), $state, $this->approver(), MergeSaveMode::Publish);
 
         static::assertSame(['schema' => self::HTTP, 'url' => $address], $this->saved[0]['loaderConfig']['settings']);
+    }
+
+    /** the review shows a mask for the stored address; an approval carrying it back keeps the address */
+    public function testAnApprovalNeverStoresTheMaskOfTheReview(): void
+    {
+        $document = $this->sftp();
+        $address = 'feed.example.com/cars.json?token=stored-token';
+        $document['loaderConfig'] = ['type' => 'http', 'settings' => ['schema' => self::HTTPS, 'url' => $address]];
+        $stored = $this->stored($document);
+        $reviewed = LoaderCredentials::masked($document);
+        static::assertSame(LoaderCredentials::MASK, $reviewed['loaderConfig']['settings']['url']);
+
+        $this->handler($stored)->applyMerged($this->subject(), $reviewed, $this->approver(), MergeSaveMode::Publish);
+
+        static::assertSame(['schema' => self::HTTPS, 'url' => $address], $this->saved[0]['loaderConfig']['settings']);
     }
 
     /** the stored SFTP credentials belong to the SFTP loader: a switch away saves none of them */
