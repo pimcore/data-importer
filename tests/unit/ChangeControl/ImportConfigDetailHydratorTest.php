@@ -156,6 +156,35 @@ class ImportConfigDetailHydratorTest extends Unit
         static::assertSame(['general.description' => 'new'], $kept);
     }
 
+    /** the agent's refine adds what its first proposal left out */
+    public function testARefineAddsASectionThePendingProposalDoesNotHave(): void
+    {
+        $patch = ['general.description' => 'new', 'executionConfig.cronDefinition' => '0 2 * * *'];
+
+        static::assertSame($patch, $this->hydrator->dehydrate(
+            $this->subject,
+            $patch,
+            ['general' => ['name' => 'car-import'], ConfigDocument::CREATE_MARKER => true]
+        ));
+    }
+
+    /** a section a refine adds is held to the same rules as one the proposal started with */
+    public function testARefineNeverAddsAnUnknownSectionOrALoaderCredential(): void
+    {
+        $kept = $this->hydrator->dehydrate(
+            $this->subject,
+            [
+                'madeUp.leaf' => 'x',
+                'loaderConfig.settings.password' => 'typed-in-review',
+                'loaderConfig' => ['type' => 'sftp', 'settings' => ['password' => 'typed-in-review']],
+                'loaderConfig.settings.remotePath' => '/feeds/new.csv',
+            ],
+            ['general' => ['name' => 'car-import'], ConfigDocument::CREATE_MARKER => true]
+        );
+
+        static::assertSame(['loaderConfig.settings.remotePath' => '/feeds/new.csv'], $kept);
+    }
+
     /** a create has no tree to filter against: the whole document is the patch */
     public function testDehydrateKeepsEveryLeafWhenNothingIsRecordedYet(): void
     {
