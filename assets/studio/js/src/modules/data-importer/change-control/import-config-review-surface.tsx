@@ -15,6 +15,7 @@ import { DataImporterConfigEditor } from '../components/data-importer-config-edi
 import { PreviewScopeProvider } from '../components/preview-scope'
 import { api, useBundleDataImporterConfigGetQuery } from '../data-importer-api-slice-enhanced'
 import { ReviewOutcomeHeader, type ReviewDiffViewProps } from '@pimcore/change-control-bundle/sdk'
+import { reviewedConfigArg } from '../hooks/use-stored-config-query'
 import type { BackendConfiguration } from '../utils/transformers'
 import { FormAnnotationsProvider, type FormAnnotations } from './studio-form-annotations'
 import {
@@ -66,7 +67,7 @@ export const ImportConfigReviewSurface = (props: ImportConfigReviewSurfaceProps)
   const mode: ReviewMode = history ? 'history' : 'review'
 
   // the review payload carries only what changed; the editor needs the whole document
-  const { data: liveConfig, isLoading: liveLoading, isError: liveMissing } = useBundleDataImporterConfigGetQuery({ name: subjectRef })
+  const { data: liveConfig, isLoading: liveLoading, isError: liveMissing } = useBundleDataImporterConfigGetQuery(reviewedConfigArg(subjectRef))
   const live = liveConfig?.configuration as BackendConfiguration | undefined
   const dispatch = useAppDispatch()
 
@@ -83,7 +84,7 @@ export const ImportConfigReviewSurface = (props: ImportConfigReviewSurfaceProps)
   // one by name; the proposed document stands in, so the mapping step has something to load
   useEffect(() => {
     if (!liveMissing || payload === undefined) return
-    void dispatch(api.util.upsertQueryData('bundleDataImporterConfigGet', { name: subjectRef }, {
+    void dispatch(api.util.upsertQueryData('bundleDataImporterConfigGet', reviewedConfigArg(subjectRef), {
       name: subjectRef,
       configuration: configuration as Record<string, object>,
       // nothing to write and nothing written yet: the review is read-only either way

@@ -15,6 +15,7 @@ namespace Pimcore\Bundle\DataImporterBundle\Service\Studio;
 
 use Pimcore\Bundle\DataImporterBundle\DataSource\Interpreter\InterpreterFactory;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\DataLoaderFactory;
+use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\HttpLoader;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\PushLoader;
 use Pimcore\Bundle\DataImporterBundle\Event\Studio\PreResponse\ColumnHeadersEvent;
 use Pimcore\Bundle\DataImporterBundle\Event\Studio\PreResponse\DataPreviewEvent;
@@ -106,6 +107,10 @@ final readonly class PreviewDataService implements PreviewDataServiceInterface
             $proposal ?? $currentConfig
         );
         $loader = $this->dataLoaderFactory->loadDataLoader($preparedConfig['loaderConfig']);
+        // the address it is judged by must be the one it connects to
+        if ($loader instanceof HttpLoader && $this->previewAccess->fetchesUnapproved($name, $proposal)) {
+            $loader = $loader->forUnapprovedTarget();
+        }
 
         if ($loader instanceof PushLoader) {
             throw new EnvironmentException('Cannot copy data from push loader for preview.');

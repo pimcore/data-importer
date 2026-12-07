@@ -12,6 +12,7 @@ import {
   annotationsFor,
   configChanges,
   groupChanges,
+  isDocumentField,
   isNewConfiguration,
   mappingAnnotations,
   proposedConfiguration,
@@ -154,6 +155,23 @@ describe('config review model', () => {
     const config = proposedConfiguration(created, undefined) as unknown as Record<string, any>
 
     expect(config.processingConfig).toEqual({ cleanup: { strategy: 'delete' } })
+  })
+
+  it('binds a proposed version note to the field the processing step shows it in', () => {
+    const noted: ReviewPayload = {
+      slots: {
+        processing: { shape: 'record', current: {}, proposed: { 'processingConfig.versionNote': 'Imported by QA' } }
+      }
+    }
+
+    expect(isDocumentField('processingConfig.versionNote')).toBe(true)
+    expect(configChanges(noted)).toEqual([expect.objectContaining({
+      address: 'processingConfig.versionNote',
+      formPath: 'processingConfig.versionNote',
+      unbound: false,
+      status: 'added',
+      proposed: 'Imported by QA'
+    })])
   })
 
   it('tells a new configuration from a changed one', () => {

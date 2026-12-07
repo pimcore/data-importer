@@ -31,7 +31,7 @@ final class Classificationstore implements DataTargetInterface, ConfigNameAwareI
 
     private string $fieldName;
 
-    private ?string $language;
+    private ?string $language = null;
 
     private ClassificationstoreKeyReference $keyReference;
 

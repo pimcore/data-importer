@@ -14,10 +14,10 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\Mcp\Tool;
 
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
 use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
 use Pimcore\Bundle\DataHubBundle\Proposal\Mcp\ConfigProposalTools;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigPolicy;
 
@@ -42,6 +42,7 @@ final readonly class GetImportConfigTool
         title: 'Get Import Configuration',
         description: 'Read one Data Importer configuration in full: general, loaderConfig, '
             . 'interpreterConfig, resolverConfig, processingConfig, mappingConfig and executionConfig. '
+            . 'Loader credentials are withheld (listed under withheld) and cannot be proposed. '
             . 'Always read a configuration before proposing changes to it — propose_import_config '
             . 'takes the complete document back, not a patch.',
         annotations: new ToolAnnotations(

@@ -14,7 +14,7 @@ import { Dropdown, DropdownButton, Box, Flex, Grid, IconButton, SearchInput, For
 import { useTranslation } from '@pimcore/studio-ui-bundle/app'
 import { ApiError, trackError } from '@pimcore/studio-ui-bundle/modules/app'
 import { isNotFoundError, withApiMessage } from '../../../../utils/api-error-message'
-import { useBundleDataImporterConfigGetQuery } from '../../../../data-importer-api-slice-enhanced'
+import { useStoredConfigQuery } from '../../../../hooks/use-stored-config-query'
 import { transformFormToBackend, type BackendConfiguration } from '../../../../utils/transformers'
 import { type DataImporterFormValues } from '../../../../types'
 import { StepHeading } from '../step-heading/step-heading'
@@ -45,7 +45,7 @@ export const PreviewImportStep = ({ configName, isActive, onPreviewDataChange }:
   const [recordIndex, setRecordIndex] = useState(0)
   const [searchText, setSearchText] = useState('')
 
-  const { data: configData } = useBundleDataImporterConfigGetQuery({ name: configName })
+  const { data: configData } = useStoredConfigQuery(configName)
 
   const getBackendConfig = useCallback((): BackendConfiguration => {
     const formValues = form.getFieldsValue(true) as DataImporterFormValues

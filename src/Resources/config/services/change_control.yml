@@ -7,10 +7,15 @@ services:
 
     Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigPolicy: ~
 
-    pimcore.data_importer.proposal.subject_handler:
+    pimcore.data_importer.proposal.config_subject_handler:
         class: Pimcore\Bundle\DataHubBundle\Proposal\ChangeControl\ConfigSubjectHandler
         arguments:
             $policy: '@Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigPolicy'
+
+    pimcore.data_importer.proposal.subject_handler:
+        class: Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigSubjectHandler
+        arguments:
+            $handler: '@pimcore.data_importer.proposal.config_subject_handler'
         tags:
             - { name: change_control.subject_handler, index: 'data-importer-config' }
 

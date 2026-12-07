@@ -17,6 +17,7 @@ namespace Pimcore\Bundle\DataImporterBundle\Tests\unit\DependencyInjection;
 use Codeception\Test\Unit;
 use Pimcore\Bundle\DataHubBundle\DependencyInjection\ConfigProposalLane;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ChangeSetPreviewScopeResolver;
+use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigSubjectHandler;
 use Pimcore\Bundle\DataImporterBundle\DependencyInjection\PimcoreDataImporterExtension;
 use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\ProposeImportConfigTool;
 use Pimcore\Bundle\DataImporterBundle\Preview\NoPreviewScopeResolver;
@@ -56,6 +57,24 @@ class PimcoreDataImporterExtensionTest extends Unit
         $this->assertSame(
             $expected,
             $container->getDefinition(PreviewScopeResolverInterface::class)->getClass()
+        );
+    }
+
+    /** the approver is told why a create of a name saved since is refused, not only that it failed */
+    public function testTheImportConfigurationSubjectWordsItsOwnRefusals(): void
+    {
+        $container = new ContainerBuilder();
+        if (!ConfigProposalLane::canReview($container)) {
+            static::markTestSkipped('Change Control not installed');
+        }
+
+        (new PimcoreDataImporterExtension())->load([], $container);
+
+        $handler = $container->getDefinition('pimcore.data_importer.proposal.subject_handler');
+        $this->assertSame(ImportConfigSubjectHandler::class, $handler->getClass());
+        $this->assertSame(
+            [['index' => 'data-importer-config']],
+            $handler->getTag('change_control.subject_handler')
         );
     }
 

@@ -23,6 +23,7 @@ use function count;
 use Cron\CronExpression;
 use DateTime;
 use function explode;
+use function implode;
 use function in_array;
 use function is_array;
 use function is_scalar;
@@ -32,13 +33,17 @@ use Pimcore\Bundle\DataImporterBundle\Cleanup\CleanupStrategyFactory;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Interpreter\InterpreterFactory;
 use Pimcore\Bundle\DataImporterBundle\Exception\InvalidConfigurationException;
 use Pimcore\Bundle\DataImporterBundle\Mapping\MappingConfigurationFactory;
+use Pimcore\Bundle\DataImporterBundle\Processing\ImportProcessingService;
+use Pimcore\Bundle\DataImporterBundle\Processing\Scheduler\CronScheduler;
 use Pimcore\Bundle\DataImporterBundle\Processing\Scheduler\JobScheduler;
 use Pimcore\Bundle\DataImporterBundle\Resolver\ResolverFactory;
 use Pimcore\Model\DataObject\ClassDefinition;
 use Pimcore\Model\DataObject\ClassDefinition\Data;
 use Pimcore\Model\DataObject\Concrete;
 use Pimcore\Model\DataObject\Objectbrick;
+use Psr\Clock\ClockInterface;
 use function sprintf;
+use Symfony\Component\Clock\NativeClock;
 use function ucfirst;
 
 /**
@@ -61,6 +66,8 @@ final readonly class ImportConfigCheck
 
     private const string EXECUTION = 'executionConfig';
 
+    private const string PERMISSIONS = 'permissions';
+
     /** sections the importer reads as objects */
     private const array OBJECT_SECTIONS = [
         'general', 'loaderConfig', self::INTERPRETER, self::RESOLVER, self::PROCESSING, self::EXECUTION,
@@ -77,11 +84,20 @@ final readonly class ImportConfigCheck
     /** container.brick.field */
     private const int BRICK_PARTS = 3;
 
+    /** what the queue commands process; an item of any other type is never processed */
+    private const array EXECUTION_TYPES = [
+        ImportProcessingService::EXECUTION_TYPE_SEQUENTIAL,
+        ImportProcessingService::EXECUTION_TYPE_PARALLEL,
+    ];
+
     /** what JobScheduler reads */
     private const string SCHEDULED_AT_FORMAT = 'd-m-Y H:i';
 
     /** what a problem prints for a value that cannot be printed */
     private const string NOT_A_STRING = 'non-string';
+
+    /** Studio's execution tab stores this for a cron schedule */
+    private const string RECURRING = 'recurring';
 
     /** keeps enrichment, which may ask options providers, out of a field lookup */
     private const array NO_ENRICHMENT = ['suppressEnrichment' => true];
@@ -92,6 +108,8 @@ final readonly class ImportConfigCheck
         private ResolverFactory $resolvers,
         private MappingConfigurationFactory $mappings,
         private CleanupStrategyFactory $cleanupStrategies,
+        private PermissionsCheck $permissions,
+        private ClockInterface $clock = new NativeClock(),
     ) {
     }
 
@@ -115,20 +133,30 @@ final readonly class ImportConfigCheck
         $judged = static fn (string $section): bool => array_key_exists($section, $state) && $changed($section);
 
         $problems = $changed('loaderConfig') ? $this->loaderSettings->problems($state) : [];
+        $executionTypeProblem = $judged(self::PROCESSING)
+            ? self::executionTypeProblem($state[self::PROCESSING], $stored[self::PROCESSING] ?? null)
+            : null;
         // the interpreter is built with the processing settings too
         $interpreterJudged = array_key_exists(self::INTERPRETER, $state)
             && ($changed(self::INTERPRETER) || $changed(self::PROCESSING));
         if ($interpreterJudged) {
-            $problems[] = $this->interpreterProblem($state);
+            $problems[] = $this->interpreterProblem($state, $executionTypeProblem !== null);
         }
         if ($judged(self::RESOLVER)) {
             $problems[] = $this->resolverProblem($state);
         }
         if ($judged(self::PROCESSING)) {
             $problems[] = $this->cleanupProblem($state[self::PROCESSING]);
+            $problems[] = $executionTypeProblem;
         }
         if ($judged(self::EXECUTION)) {
             $problems[] = $this->scheduleProblem($state[self::EXECUTION]);
+        }
+        if ($judged(self::PERMISSIONS)) {
+            $problems = [
+                ...$problems,
+                ...$this->permissions->problems($state[self::PERMISSIONS], $stored[self::PERMISSIONS] ?? null),
+            ];
         }
 
         // rows written for another class are judged again when the class changes
@@ -163,7 +191,7 @@ final readonly class ImportConfigCheck
     /**
      * @param array<string, mixed> $state
      */
-    private function interpreterProblem(array $state): ?string
+    private function interpreterProblem(array $state, bool $executionTypeRefused): ?string
     {
         $config = $state[self::INTERPRETER];
         $type = $config['type'] ?? null;
@@ -172,6 +200,10 @@ final readonly class ImportConfigCheck
         }
 
         $processing = $state[self::PROCESSING] ?? [];
+        // a refused type the interpreter cannot take is named once, by its own problem
+        if ($executionTypeRefused && !is_string($processing['executionType'])) {
+            unset($processing['executionType']);
+        }
 
         return SettingsRead::problem(
             self::INTERPRETER,
@@ -227,23 +259,72 @@ final readonly class ImportConfigCheck
     }
 
     /**
+     * Queued items of another type block every later run of the configuration.
+     *
+     * @param array<string, mixed> $processing
+     */
+    private static function executionTypeProblem(array $processing, mixed $storedProcessing): ?string
+    {
+        // a missing type is queued as sequential
+        $type = $processing['executionType'] ?? null;
+        $storedType = is_array($storedProcessing) ? ($storedProcessing['executionType'] ?? null) : null;
+        // a stored type the update leaves alone is not the update's to refuse
+        if ($type === null || $type === $storedType || in_array($type, self::EXECUTION_TYPES, true)) {
+            return null;
+        }
+
+        return sprintf(
+            'processingConfig.executionType "%s" is not an execution type: use "%s".',
+            self::printable($type),
+            implode('" or "', self::EXECUTION_TYPES),
+        );
+    }
+
+    /**
      * An empty schedule never runs, which is the review's to judge; one the scheduler cannot read
-     * fails every run.
+     * fails every run, and a job scheduled before the save never runs.
      *
      * @param array<string, mixed> $execution
      */
     private function scheduleProblem(array $execution): ?string
     {
-        if (($execution['scheduleType'] ?? null) === JobScheduler::NAME) {
+        $type = $execution['scheduleType'] ?? null;
+        // SchedulerFactory reads any type but job as cron, so a misspelt job would run on the cron definition
+        $known = [CronScheduler::NAME, self::RECURRING, JobScheduler::NAME];
+        if (!self::isUnset($type) && !in_array($type, $known, true)) {
+            return sprintf(
+                'executionConfig.scheduleType "%s" is not a schedule type; use "%s", "%s" or "%s".',
+                self::printable($type),
+                CronScheduler::NAME,
+                self::RECURRING,
+                JobScheduler::NAME,
+            );
+        }
+
+        if ($type === JobScheduler::NAME) {
             $at = $execution['scheduledAt'] ?? null;
-            if (self::isUnset($at) || (is_string($at) && $this->isScheduledAt($at))) {
+            if (self::isUnset($at)) {
                 return null;
             }
 
-            return sprintf(
-                'executionConfig.scheduledAt "%s" is not a date and time like "31-12-2026 23:30" (d-m-Y H:i).',
-                self::printable($at),
-            );
+            $scheduledAt = is_string($at) ? $this->scheduledAt($at) : null;
+            if ($scheduledAt === null) {
+                return sprintf(
+                    'executionConfig.scheduledAt "%s" is not a date and time like "31-12-2026 23:30" (d-m-Y H:i).',
+                    self::printable($at),
+                );
+            }
+
+            // JobScheduler runs a job only when the configuration was saved before it, and a save stamps now
+            if ($scheduledAt <= $this->clock->now()) {
+                return sprintf(
+                    'executionConfig.scheduledAt "%s" is not in the future: a job is run only when it is '
+                        . 'scheduled after the configuration is saved, so this one would never run.',
+                    $at,
+                );
+            }
+
+            return null;
         }
 
         $cron = $execution['cronDefinition'] ?? null;
@@ -257,13 +338,14 @@ final readonly class ImportConfigCheck
         );
     }
 
-    private function isScheduledAt(string $at): bool
+    /** read as SchedulerFactory reads it, in the default time zone */
+    private function scheduledAt(string $at): ?DateTime
     {
         $parsed = DateTime::createFromFormat(self::SCHEDULED_AT_FORMAT, $at);
         $errors = DateTime::getLastErrors();
 
         // an overflowing date ("32-13-2026") parses with a warning into another day
-        return $parsed !== false && ($errors === false || $errors['warning_count'] === 0);
+        return $parsed !== false && ($errors === false || $errors['warning_count'] === 0) ? $parsed : null;
     }
 
     /**

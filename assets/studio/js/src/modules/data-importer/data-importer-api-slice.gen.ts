@@ -121,6 +121,7 @@ const injectedRtkApi = api
             >({
                 query: (queryArg) => ({
                     url: `/pimcore-studio/api/bundle/data-importer/config/${queryArg.name}`,
+                    params: { maskCredentials: queryArg.maskCredentials },
                 }),
                 providesTags: ["Bundle Data Importer"],
             }),
@@ -335,6 +336,8 @@ export type BundleDataImporterConfigGetApiResponse =
 export type BundleDataImporterConfigGetApiArg = {
     /** Name of the configuration */
     name: string;
+    /** Mask the loader credentials, for a view that does not save the configuration */
+    maskCredentials?: boolean;
 };
 export type BundleDataImporterConfigSaveApiResponse =
     /** status 200 Successfully saved configuration with updated details */ BundleDataImporterConfigurationDetail;
@@ -541,6 +544,8 @@ export type BundleDataImporterImportProgressResponse = {
     processedItems: number;
     /** Progress as a ratio between 0 and 1 */
     progress: number;
+    /** Whether the last import stopped after an error, with Stop Import on Error enabled */
+    stoppedAfterError: boolean;
 };
 export type BundleDataImporterCopyPreviewParameters = {
     /** Optional unsaved in-progress configuration from the UI. When provided, the loader uses these settings instead of the saved configuration. */

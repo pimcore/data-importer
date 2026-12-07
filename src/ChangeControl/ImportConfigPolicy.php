@@ -14,12 +14,16 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\ChangeControl;
 
+use function array_map;
+use function is_array;
 use function is_string;
+use Pimcore\Bundle\DataHubBundle\Proposal\ConfigDocument;
 use Pimcore\Bundle\DataHubBundle\Proposal\ConfigProposalPolicyInterface;
 use Pimcore\Bundle\DataHubBundle\Proposal\ConfigStateNormalizerInterface;
 use Pimcore\Bundle\DataHubBundle\Proposal\StoredConfigurationsInterface;
 use Pimcore\Bundle\DataHubBundle\Service\Studio\ConfigurationServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\ProposedImportConfiguration;
+use Pimcore\Bundle\DataImporterBundle\Settings\LoaderCredentials;
 use function time;
 
 /**
@@ -44,6 +48,10 @@ final readonly class ImportConfigPolicy implements ConfigProposalPolicyInterface
         'execution' => ['executionConfig'],
         'permissions' => ['permissions'],
     ];
+
+    public const array LOADER_CREDENTIALS = LoaderCredentials::KEYS;
+
+    private const string LOADER_SETTINGS = 'loaderConfig.settings.';
 
     public function __construct(
         private ConfigurationServiceInterface $configurations,
@@ -79,12 +87,16 @@ final readonly class ImportConfigPolicy implements ConfigProposalPolicyInterface
 
     public function withheld(): array
     {
-        return [];
+        return array_map(
+            static fn (string $key): string => self::LOADER_SETTINGS . $key,
+            self::LOADER_CREDENTIALS,
+        );
     }
 
     public function withheldReason(): string
     {
-        return '';
+        return 'Loader credentials (the SFTP host, username and password, the HTTP address, and the push '
+            . 'API key) are changed by a person in the Data Importer editor.';
     }
 
     public function slots(): array
@@ -116,7 +128,31 @@ final readonly class ImportConfigPolicy implements ConfigProposalPolicyInterface
 
     public function restored(array $approved, array $stored): array
     {
-        return MappingRowIds::restored($approved, $stored);
+        return self::withoutForeignCredentials(MappingRowIds::restored($approved, $stored), $stored);
+    }
+
+    /**
+     * A stored loader credential belongs to the loader type it was entered for: no proposal
+     * carries one, so under a switched type every credential left is the previous loader's.
+     *
+     * @param array<string, mixed> $configuration with the withheld paths restored from storage
+     * @param array<string, mixed> $stored
+     *
+     * @return array<string, mixed>
+     */
+    public static function withoutForeignCredentials(array $configuration, array $stored): array
+    {
+        $type = $configuration['loaderConfig']['type'] ?? null;
+        if ($type === ($stored['loaderConfig']['type'] ?? null)
+            || !is_array($configuration['loaderConfig']['settings'] ?? null)) {
+            return $configuration;
+        }
+
+        foreach (self::LOADER_CREDENTIALS as $key) {
+            unset($configuration['loaderConfig']['settings'][$key]);
+        }
+
+        return $configuration;
     }
 
     /**
@@ -128,6 +164,9 @@ final readonly class ImportConfigPolicy implements ConfigProposalPolicyInterface
     {
         $name = $state['general']['name'] ?? null;
 
-        return is_string($name) ? $this->stored->find($name)?->getConfiguration() : null;
+        $stored = is_string($name) ? $this->stored->find($name)?->getConfiguration() : null;
+
+        // compared as the state is: a withheld credential never rides it, so it is no change
+        return $stored === null ? null : ConfigDocument::readable($stored, $this);
     }
 }

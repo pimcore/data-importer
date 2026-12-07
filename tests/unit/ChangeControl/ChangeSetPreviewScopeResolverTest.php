@@ -22,9 +22,14 @@ use Pimcore\Bundle\ChangeControlBundle\Service\ChangeControlAuthoringInterface;
 use Pimcore\Bundle\ChangeControlBundle\Service\ChangeSetSummary;
 use Pimcore\Bundle\ChangeControlBundle\Storage\Schema;
 use Pimcore\Bundle\ChangeControlBundle\Subject\SubjectRef;
+use Pimcore\Bundle\DataHubBundle\Configuration;
+use Pimcore\Bundle\DataHubBundle\Proposal\ConfigDocument;
+use Pimcore\Bundle\DataHubBundle\Proposal\StoredConfigurationsInterface;
+use Pimcore\Bundle\DataHubBundle\Service\Studio\ConfigurationServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ChangeSetPreviewScopeResolver;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigPolicy;
 use Pimcore\Bundle\DataImporterBundle\Preview\PreviewScope;
+use Pimcore\Bundle\DataImporterBundle\Tests\Fixture\ImportConfigCheckFixture;
 use Symfony\Component\Uid\Uuid;
 
 class ChangeSetPreviewScopeResolverTest extends Unit
@@ -65,7 +70,7 @@ class ChangeSetPreviewScopeResolverTest extends Unit
 
         static::assertSame(
             ['interpreterConfig' => ['type' => 'csv']],
-            (new ChangeSetPreviewScopeResolver($changeSets, $authoring))
+            $this->resolver($changeSets, $authoring)
                 ->proposal('car-import', new PreviewScope(self::CHANGE_SET, 'agent-session:7'))
         );
     }
@@ -79,7 +84,7 @@ class ChangeSetPreviewScopeResolverTest extends Unit
         $authoring->expects($this->never())->method('subjectStatesOf');
 
         static::assertNull(
-            (new ChangeSetPreviewScopeResolver($changeSets, $authoring))
+            $this->resolver($changeSets, $authoring)
                 ->proposal('car-import', new PreviewScope(self::CHANGE_SET))
         );
     }
@@ -90,7 +95,7 @@ class ChangeSetPreviewScopeResolverTest extends Unit
         $changeSets->expects($this->never())->method('list');
 
         static::assertNull(
-            (new ChangeSetPreviewScopeResolver($changeSets, $this->createStub(ChangeControlAuthoringInterface::class)))
+            $this->resolver($changeSets, $this->createStub(ChangeControlAuthoringInterface::class))
                 ->proposal('car-import', new PreviewScope('car-import'))
         );
     }
@@ -110,7 +115,7 @@ class ChangeSetPreviewScopeResolverTest extends Unit
 
         // listed, but the change set holds no import configuration of that name
         static::assertNull(
-            (new ChangeSetPreviewScopeResolver($changeSets, $authoring))
+            $this->resolver($changeSets, $authoring)
                 ->proposal('car-import', new PreviewScope(self::CHANGE_SET))
         );
     }
@@ -124,7 +129,7 @@ class ChangeSetPreviewScopeResolverTest extends Unit
             ->willReturn([self::CHANGE_SET => $this->summary(Schema::STATE_DRAFT)]);
 
         static::assertTrue(
-            (new ChangeSetPreviewScopeResolver($this->createStub(ChangeSetServiceInterface::class), $authoring))
+            $this->resolver($this->createStub(ChangeSetServiceInterface::class), $authoring)
                 ->isOpen(new PreviewScope(self::CHANGE_SET, 'agent-session:7'))
         );
     }
@@ -136,11 +141,131 @@ class ChangeSetPreviewScopeResolverTest extends Unit
             [self::CHANGE_SET => $this->summary(Schema::STATE_DISCARDED)],
             [],
         );
-        $resolver = new ChangeSetPreviewScopeResolver($this->createStub(ChangeSetServiceInterface::class), $authoring);
+        $resolver = $this->resolver($this->createStub(ChangeSetServiceInterface::class), $authoring);
 
         static::assertFalse($resolver->isOpen(new PreviewScope(self::CHANGE_SET)));
         static::assertFalse($resolver->isOpen(new PreviewScope(self::CHANGE_SET)));
         static::assertFalse($resolver->isOpen(new PreviewScope('car-import')));
+    }
+
+    /** a preview of a proposal runs the loader with the stored credentials it never carries */
+    public function testTheProposalRunsWithTheStoredCredentials(): void
+    {
+        $subject = new SubjectRef(ImportConfigPolicy::SUBJECT_TYPE, Uuid::v4(), 'car-import');
+        $changeSets = $this->createStub(ChangeSetServiceInterface::class);
+        $changeSets->method('list')->willReturn([$this->item(self::CHANGE_SET)]);
+        $authoring = $this->createStub(ChangeControlAuthoringInterface::class);
+        $authoring->method('subjectsOf')->willReturn([$subject]);
+        $authoring->method('subjectStatesOf')->willReturn([
+            $subject->key() => [
+                'subject' => $subject,
+                'proposed' => [
+                    'loaderConfig' => ['type' => 'sftp', 'settings' => ['remotePath' => '/feeds/new.csv']],
+                    'interpreterConfig' => ['type' => 'csv'],
+                ],
+                'base' => [],
+            ],
+        ]);
+        $stored = $this->createStub(Configuration::class);
+        $stored->method('getType')->willReturn(ImportConfigPolicy::CONFIG_TYPE);
+        $stored->method('getConfiguration')->willReturn([
+            'loaderConfig' => ['type' => 'sftp', 'settings' => [
+                'host' => 'files.example.com',
+                'username' => 'feed',
+                'password' => 'stored-secret',
+                'remotePath' => '/feeds/cars.csv',
+            ]],
+        ]);
+
+        static::assertSame(
+            [
+                'loaderConfig' => ['type' => 'sftp', 'settings' => [
+                    'remotePath' => '/feeds/new.csv',
+                    'host' => 'files.example.com',
+                    'username' => 'feed',
+                    'password' => 'stored-secret',
+                ]],
+                'interpreterConfig' => ['type' => 'csv'],
+            ],
+            $this->resolver($changeSets, $authoring, $stored)
+                ->proposal('car-import', new PreviewScope(self::CHANGE_SET))
+        );
+    }
+
+    /** the stored SFTP credentials never follow a proposal onto another loader */
+    public function testALoaderSwitchIsPreviewedWithoutThePreviousLoadersCredentials(): void
+    {
+        $subject = new SubjectRef(ImportConfigPolicy::SUBJECT_TYPE, Uuid::v4(), 'car-import');
+        $changeSets = $this->createStub(ChangeSetServiceInterface::class);
+        $changeSets->method('list')->willReturn([$this->item(self::CHANGE_SET)]);
+        $authoring = $this->createStub(ChangeControlAuthoringInterface::class);
+        $authoring->method('subjectsOf')->willReturn([$subject]);
+        $authoring->method('subjectStatesOf')->willReturn([
+            $subject->key() => [
+                'subject' => $subject,
+                'proposed' => [
+                    'loaderConfig' => ['type' => 'http', 'settings' => ['schema' => 'https://']],
+                ],
+                'base' => [],
+            ],
+        ]);
+        $stored = $this->createStub(Configuration::class);
+        $stored->method('getType')->willReturn(ImportConfigPolicy::CONFIG_TYPE);
+        $stored->method('getConfiguration')->willReturn([
+            'loaderConfig' => ['type' => 'sftp', 'settings' => [
+                'host' => 'files.example.com',
+                'username' => 'feed',
+                'password' => 'stored-secret',
+                'remotePath' => '/feeds/cars.csv',
+            ]],
+        ]);
+
+        static::assertSame(
+            ['loaderConfig' => ['type' => 'http', 'settings' => ['schema' => 'https://']]],
+            $this->resolver($changeSets, $authoring, $stored)
+                ->proposal('car-import', new PreviewScope(self::CHANGE_SET))
+        );
+    }
+
+    public function testACreateIsPreviewedWithoutItsMarker(): void
+    {
+        $subject = new SubjectRef(ImportConfigPolicy::SUBJECT_TYPE, Uuid::v4(), 'car-import');
+        $changeSets = $this->createStub(ChangeSetServiceInterface::class);
+        $changeSets->method('list')->willReturn([$this->item(self::CHANGE_SET)]);
+        $authoring = $this->createStub(ChangeControlAuthoringInterface::class);
+        $authoring->method('subjectsOf')->willReturn([$subject]);
+        $authoring->method('subjectStatesOf')->willReturn([
+            $subject->key() => [
+                'subject' => $subject,
+                'proposed' => ['interpreterConfig' => ['type' => 'csv'], ConfigDocument::CREATE_MARKER => true],
+                'base' => [],
+            ],
+        ]);
+
+        static::assertSame(
+            ['interpreterConfig' => ['type' => 'csv']],
+            $this->resolver($changeSets, $authoring)->proposal('car-import', new PreviewScope(self::CHANGE_SET))
+        );
+    }
+
+    private function resolver(
+        ChangeSetServiceInterface $changeSets,
+        ChangeControlAuthoringInterface $authoring,
+        ?Configuration $stored = null,
+    ): ChangeSetPreviewScopeResolver {
+        $configurations = $this->createStub(StoredConfigurationsInterface::class);
+        $configurations->method('find')->willReturn($stored);
+
+        return new ChangeSetPreviewScopeResolver(
+            $changeSets,
+            $authoring,
+            new ImportConfigPolicy(
+                $this->createStub(ConfigurationServiceInterface::class),
+                ImportConfigCheckFixture::check(),
+                $configurations,
+            ),
+            $configurations,
+        );
     }
 
     private function summary(int $state): ChangeSetSummary

@@ -21,6 +21,7 @@ services:
 
     Pimcore\Bundle\DataImporterBundle\Queue\QueueService: ~
     Pimcore\Bundle\DataImporterBundle\Processing\ExecutionService: ~
+    Pimcore\Bundle\DataImporterBundle\Processing\ImportStopper: ~
     Pimcore\Bundle\DataImporterBundle\Settings\ConfigurationPreparationService: ~
     Pimcore\Bundle\DataImporterBundle\Preview\PreviewService: ~
     Pimcore\Bundle\DataImporterBundle\Preview\PreviewAccess: ~
@@ -47,8 +48,12 @@ services:
     Pimcore\Bundle\DataImporterBundle\ChangeControl\LoaderSettingsCheck:
         arguments:
             $loaders: !tagged_locator { tag: 'pimcore.datahub.data_importer.loader', index_by: 'type' }
+            $doctrineConnections: '%doctrine.connections%'
 
     Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigCheck: ~
+    Pimcore\Bundle\DataImporterBundle\ChangeControl\PermissionsCheck: ~
+    Pimcore\Bundle\DataImporterBundle\ChangeControl\ConfigPrincipalsInterface:
+        class: Pimcore\Bundle\DataImporterBundle\ChangeControl\ConfigPrincipals
 
     Pimcore\Bundle\DataImporterBundle\DataSource\Loader\AssetLoader:
         tags:

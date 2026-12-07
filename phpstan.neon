@@ -12,6 +12,7 @@ parameters:
         # yet; registered only when it is present
         - src/ChangeControl/ChangeSetPreviewScopeResolver.php
         - src/ChangeControl/ImportConfigDetailHydrator.php
+        - src/ChangeControl/ImportConfigSubjectHandler.php
     ignoreErrors:
         # the same integration, and the Agent bundle it proposes through
         -

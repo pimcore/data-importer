@@ -70,7 +70,7 @@ final class ClassificationstoreBatch implements DataTargetInterface, ConfigNameA
 
     private string $fieldName;
 
-    private ?string $language;
+    private ?string $language = null;
 
     public function __construct(
         ApplicationLogger $applicationLogger,
