@@ -231,15 +231,11 @@ class StopOnErrorTest extends Unit
         $this->seedConfiguration(['stopOnError' => true], ['throwError' => true]);
         $this->queueRecords('row-1', 'row-2');
 
-        try {
-            $this->processSequentialQueue();
-            static::fail('the error is passed on');
-        } catch (\Error $error) {
-            static::assertSame(self::FAILURE, $error->getMessage());
-        }
+        $this->processSequentialQueue();
 
-        static::assertCount(1, $this->errors);
-        static::assertStringContainsString($this->stopMessage(1), $this->errors[0]);
+        static::assertCount(2, $this->errors);
+        static::assertSame(self::FAILURE, $this->errors[0]);
+        static::assertStringContainsString($this->stopMessage(1), $this->errors[1]);
         static::assertSame(0, (new QueueService())->getQueueItemCount($this->configName));
         static::assertTrue($this->createService()->getImportStatus($this->configName)['stoppedAfterError']);
     }
@@ -249,19 +245,10 @@ class StopOnErrorTest extends Unit
         $this->seedConfiguration([], ['throwError' => true]);
         $this->queueRecords('row-1', 'row-2');
 
-        try {
-            $this->processSequentialQueue();
-            static::fail('the error is passed on');
-        } catch (\Error $error) {
-            static::assertSame(self::FAILURE, $error->getMessage());
-        }
+        $this->processSequentialQueue();
 
-        static::assertSame([], $this->errors);
-        static::assertSame(
-            1,
-            (new QueueService())->getQueueItemCount($this->configName),
-            'the second row stays queued'
-        );
+        static::assertSame([self::FAILURE, self::FAILURE], $this->errors, 'both rows are tried and logged');
+        static::assertSame(0, (new QueueService())->getQueueItemCount($this->configName));
     }
 
     public function testNextAttemptCompletesAStopThatFailed(): void
