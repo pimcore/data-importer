@@ -102,7 +102,8 @@ final class ImportPreparationService
             $this->applicationLogger->warning($message, [
                 'component' => PimcoreDataImporterBundle::LOGGER_COMPONENT_PREFIX . $configName,
             ]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            // Throwable: a PHP error has to reach the import log too and must not stop further configurations
             $message = 'Error preparing Import: ';
             $this->logger->warning($message . $e);
 
