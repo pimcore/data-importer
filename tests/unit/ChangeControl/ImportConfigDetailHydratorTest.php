@@ -29,6 +29,8 @@ use Symfony\Component\Uid\Uuid;
 
 class ImportConfigDetailHydratorTest extends Unit
 {
+    private const NEW_REMOTE_PATH = '/feeds/new.csv';
+
     private ImportConfigDetailHydrator $hydrator;
 
     private SubjectRef $subject;
@@ -134,7 +136,7 @@ class ImportConfigDetailHydratorTest extends Unit
         $kept = $this->hydrator->dehydrate(
             $this->subject,
             [
-                'loaderConfig.settings.remotePath' => '/feeds/new.csv',
+                'loaderConfig.settings.remotePath' => self::NEW_REMOTE_PATH,
                 'loaderConfig.settings.password' => 'typed-in-review',
                 'loaderConfig.settings.url' => LoaderCredentials::MASK,
                 ConfigDocument::CREATE_MARKER => false,
@@ -142,7 +144,7 @@ class ImportConfigDetailHydratorTest extends Unit
             ['loaderConfig' => ['type' => 'sftp'], ConfigDocument::CREATE_MARKER => true]
         );
 
-        static::assertSame(['loaderConfig.settings.remotePath' => '/feeds/new.csv'], $kept);
+        static::assertSame(['loaderConfig.settings.remotePath' => self::NEW_REMOTE_PATH], $kept);
     }
 
     public function testDehydrateKeepsOnlyAddressesTheProposedTreeCanTakeBack(): void
@@ -154,6 +156,38 @@ class ImportConfigDetailHydratorTest extends Unit
         );
 
         static::assertSame(['general.description' => 'new'], $kept);
+    }
+
+    /** the agent's refine adds what its first proposal left out */
+    public function testARefineAddsASectionThePendingProposalDoesNotHave(): void
+    {
+        $patch = ['general.description' => 'new', 'executionConfig.cronDefinition' => '0 2 * * *'];
+
+        static::assertSame(
+            $patch,
+            $this->hydrator->dehydrate(
+                $this->subject,
+                $patch,
+                ['general' => ['name' => 'car-import'], ConfigDocument::CREATE_MARKER => true]
+            )
+        );
+    }
+
+    /** a section a refine adds is held to the same rules as one the proposal started with */
+    public function testARefineNeverAddsAnUnknownSectionOrALoaderCredential(): void
+    {
+        $kept = $this->hydrator->dehydrate(
+            $this->subject,
+            [
+                'madeUp.leaf' => 'x',
+                'loaderConfig.settings.password' => 'typed-in-review',
+                'loaderConfig' => ['type' => 'sftp', 'settings' => ['password' => 'typed-in-review']],
+                'loaderConfig.settings.remotePath' => self::NEW_REMOTE_PATH,
+            ],
+            ['general' => ['name' => 'car-import'], ConfigDocument::CREATE_MARKER => true]
+        );
+
+        static::assertSame(['loaderConfig.settings.remotePath' => self::NEW_REMOTE_PATH], $kept);
     }
 
     /** a create has no tree to filter against: the whole document is the patch */
