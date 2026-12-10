@@ -58,6 +58,8 @@ import { DialogSteps, STEPS } from './dialog-steps'
 import { BOLD } from './dialog-layout'
 
 const DIALOG_WIDTH = 1160
+// close to the top, so the whole dialog with its footer fits a small screen
+const DIALOG_TOP = 20
 // what the dialog takes beside a step: its margins, header, steps and footer
 const STEP_OFFSET = 240
 
@@ -528,6 +530,7 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
       maskClosable={ false }
       onCancel={ close }
       open
+      style={ { top: DIALOG_TOP } }
       title={ fileInTitle === undefined
         ? t('data-importer.ad-hoc-import.title', {
             path: titlePath(target),
