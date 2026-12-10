@@ -25,8 +25,9 @@ const useStyles = createStyles(({ token, css }) => ({
   errorModeLabel: css`
     color: ${token.colorTextSecondary};
   `,
+  // the dark warning text reaches the contrast a sentence needs
   undecided: css`
-    color: ${token.colorWarningText};
+    color: ${token.Colors.Brand.Warning.colorWarningText};
   `,
   decided: css`
     color: ${token.colorSuccess};
