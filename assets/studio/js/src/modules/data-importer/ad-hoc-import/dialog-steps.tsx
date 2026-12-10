@@ -23,13 +23,13 @@ const useStyles = createStyles(({ token, css }) => ({
     padding: 0 ${DIALOG_PADDING}px ${token.padding}px;
     border-bottom: ${token.lineWidth}px solid ${token.colorBorderContainer};
   `,
-  // the small steps keep their 24px circles; the board draws their numbers at the small font size and the titles at
-  // the large one, which antd's small-size rules would otherwise win over
+  // the small steps keep their 24px circles; the board draws their numbers at the body size (12px; antd's small font
+  // size is 10px) and the titles at the large one, which antd's small-size rules would otherwise win over
   steps: css`
     max-width: ${STEPS_WIDTH}px;
 
     .ant-steps.ant-steps-small .ant-steps-item-icon {
-      font-size: ${token.fontSizeSM}px;
+      font-size: ${token.fontSize}px;
       line-height: 1;
     }
 

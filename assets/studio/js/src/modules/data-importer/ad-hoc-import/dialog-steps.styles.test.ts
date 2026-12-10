@@ -26,7 +26,8 @@ describe('the dialog steps', () => {
   require('./dialog-steps')
   const styles = mockStyleFactory!({
     token: {
-      fontSizeSM: 12,
+      fontSize: 12,
+      fontSizeSM: 10,
       fontSizeLG: 16,
       colorPrimary: 'purple',
       colorPrimaryBg: 'light-purple'
@@ -34,7 +35,7 @@ describe('the dialog steps', () => {
     css: String.raw
   })
 
-  it('writes the step numbers at the small font size', () => {
+  it('writes the step numbers at the body size, not antd\'s smaller one', () => {
     expect(styles.steps).toMatch(/\.ant-steps-item-icon \{\s*font-size: 12px;\s*line-height: 1;/)
     expect(styles.steps).toMatch(/\.ant-steps-item-icon \.ant-steps-icon \{\s*font-size: inherit;\s*line-height: inherit;/)
   })

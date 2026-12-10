@@ -24,6 +24,8 @@ export const PAGE_SIZE = 50
 const FIELD_COLUMN_SIZE = 48
 // the cell's border and the rounding of the measured text
 const CELL_SLACK = 4
+// the export is a compact button, lower and narrower than Studio's default 32px one, as the toolbar's row is
+export const EXPORT_BUTTON = { controlHeight: 28, paddingInline: 12 }
 
 // neither a header nor a value is cut or wrapped: a column is as wide as its widest text and the cell's padding
 export const fieldColumnSize = (textWidth: number, cellPadding: number): number =>
@@ -208,12 +210,14 @@ export const ImportObjectsWidget = ({ fileId, userName, finishedAt, updated, cre
             >
               { importedBy }
             </Text>
-            <Button
-              className={ styles.noShrink }
-              href={ objectsExportUrl(fileId, kind) }
-            >
-              { t('data-importer.ad-hoc-import.saved-objects.export') }
-            </Button>
+            <ConfigProvider theme={ { components: { Button: EXPORT_BUTTON } } }>
+              <Button
+                className={ styles.noShrink }
+                href={ objectsExportUrl(fileId, kind) }
+              >
+                { t('data-importer.ad-hoc-import.saved-objects.export') }
+              </Button>
+            </ConfigProvider>
           </div>
         </Toolbar>
       }

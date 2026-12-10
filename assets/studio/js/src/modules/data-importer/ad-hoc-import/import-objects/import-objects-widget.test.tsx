@@ -10,7 +10,8 @@
 
 import React from 'react'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { fieldColumnSize, ImportObjectsWidget, PAGE_SIZE } from './import-objects-widget'
+import { Button as AntButton, ConfigProvider } from 'antd'
+import { EXPORT_BUTTON, fieldColumnSize, ImportObjectsWidget, PAGE_SIZE } from './import-objects-widget'
 
 jest.mock('@pimcore/studio-ui-bundle/api', () => ({ getPrefix: () => '/pimcore-studio/api' }))
 jest.mock('@pimcore/studio-ui-bundle/app', () => ({
@@ -114,6 +115,20 @@ describe('the objects an import saved', () => {
 
     expect(screen.getByRole('alert').textContent).toContain('can no longer be listed')
     expect(screen.queryByRole('table')).toBeNull()
+  })
+})
+
+describe('the export button', () => {
+  // Studio's Button hands these tokens on to antd's, which draws it
+  it('is 28px high with 12px at either side', () => {
+    render(
+      <ConfigProvider theme={ { components: { Button: EXPORT_BUTTON } } }>
+        <AntButton href="/export">Export CSV</AntButton>
+      </ConfigProvider>
+    )
+    const style = getComputedStyle(screen.getByRole('link', { name: 'Export CSV' }))
+
+    expect([style.height, style.paddingLeft, style.paddingRight]).toEqual(['28px', '12px', '12px'])
   })
 })
 
