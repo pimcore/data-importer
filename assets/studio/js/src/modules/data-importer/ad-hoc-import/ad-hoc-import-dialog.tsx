@@ -56,8 +56,8 @@ import { DialogSteps, STEPS } from './dialog-steps'
 import { BOLD } from './dialog-layout'
 
 const DIALOG_WIDTH = 1160
-// what the dialog takes beside the file step: its margins, header, steps and footer
-const FILE_STEP_OFFSET = 240
+// what the dialog takes beside a step: its margins, header, steps and footer
+const STEP_OFFSET = 240
 
 const useStyles = createStyles(({ css }) => ({
   // Studio's Modal sets its title in 900
@@ -68,8 +68,14 @@ const useStyles = createStyles(({ css }) => ({
   `,
   // the file step scrolls under the steps, so the footer stays in view
   fileStep: css`
-    max-height: calc(100vh - ${FILE_STEP_OFFSET}px);
+    max-height: calc(100vh - ${STEP_OFFSET}px);
     overflow-y: auto;
+  `,
+  // the mapping step's table takes the height left and scrolls itself, so the footer stays in view
+  mappingStep: css`
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - ${STEP_OFFSET}px);
   `
 }))
 
@@ -342,7 +348,7 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
 
   const canMapOn = (): boolean => configurationMapping.mapWith === 'configuration'
     ? configurationMapping.canContinue
-    : mapping !== null && canContinueMapping(mapping, fields)
+    : mapping !== null && canContinueMapping(mapping)
 
   const canGoOn = step === 0
     ? !isInspecting && canContinue(phase, objects)
@@ -534,17 +540,19 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
         </div>
       ) }
       { step === 1 && objects.classId !== undefined && (
-        <MappingStep
-          classId={ objects.classId }
-          configuration={ configurationMapping.choice }
-          fields={ fields }
-          isLoading={ isLoadingMapping }
-          mapWith={ configurationMapping.mapWith }
-          mapping={ mapping }
-          onChange={ setMapping }
-          onMapWithChange={ configurationMapping.setMapWith }
-          source={ transformationSource }
-        />
+        <div className={ styles.mappingStep }>
+          <MappingStep
+            classId={ objects.classId }
+            configuration={ { ...configurationMapping.choice, fileName: phase.kind === 'inspected' ? phase.file.name : undefined } }
+            fields={ fields }
+            isLoading={ isLoadingMapping }
+            mapWith={ configurationMapping.mapWith }
+            mapping={ mapping }
+            onChange={ setMapping }
+            onMapWithChange={ configurationMapping.setMapWith }
+            source={ transformationSource }
+          />
+        </div>
       ) }
       { step === IMPORT_STEP && (phase.kind === 'inspected' || runFileId !== null) && (
         <ImportStep
