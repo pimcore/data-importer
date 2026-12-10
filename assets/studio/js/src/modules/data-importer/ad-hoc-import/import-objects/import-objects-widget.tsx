@@ -30,6 +30,10 @@ export const EXPORT_BUTTON = { controlHeight: 28, paddingInline: 12 }
 // the grid starts right under the top toolbar, as on the board; Content's default padding leaves 12px above it
 export const CONTENT_PADDING = { top: 'none', x: 'extra-small', bottom: 'extra-small' } as const
 
+// the board's top toolbar is a 40px row: a 30px switch (26px items in a 2px track) with 4px above and below
+export const KIND_SWITCH_HEIGHT = 30
+export const TOP_BAR_PADDING = { x: 'extra-small', y: 'mini' } as const
+
 // neither a header nor a value is cut or wrapped: a column is as wide as its widest text and the cell's padding
 export const fieldColumnSize = (textWidth: number, cellPadding: number): number =>
   Math.max(FIELD_COLUMN_SIZE, Math.ceil(textWidth) + 2 * cellPadding + CELL_SLACK)
@@ -178,7 +182,7 @@ export const ImportObjectsWidget = ({ fileId, userName, finishedAt, updated, cre
   }, [fields, items, t, textWidth, theme.paddingXS])
 
   // the chosen kind in the primary colour, as a filter that is on; Studio's Segmented draws its selection from these
-  const selectedKind = { colorFill: theme.colorPrimary, itemSelectedColor: theme.colorTextLightSolid }
+  const selectedKind = { colorFill: theme.colorPrimary, itemSelectedColor: theme.colorTextLightSolid, controlHeight: KIND_SWITCH_HEIGHT }
 
   const choose = (next: ObjectsKind): void => {
     setKind(next)
@@ -214,6 +218,7 @@ export const ImportObjectsWidget = ({ fileId, userName, finishedAt, updated, cre
       }
       renderTopBar={
         <Toolbar
+          padding={ TOP_BAR_PADDING }
           position="top"
           size="auto"
         >

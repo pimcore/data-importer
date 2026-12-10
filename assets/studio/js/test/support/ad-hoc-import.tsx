@@ -366,8 +366,9 @@ export const components = {
       )) }
     </ol>
   ),
-  Toolbar: ({ children, theme }: WithChildren & { theme?: 'primary' | 'secondary' }) => (
+  Toolbar: ({ children, theme, padding }: WithChildren & { theme?: 'primary' | 'secondary', padding?: object }) => (
     <div
+      data-padding={ padding === undefined ? undefined : JSON.stringify(padding) }
       data-theme={ theme ?? 'primary' }
       role="toolbar"
     >

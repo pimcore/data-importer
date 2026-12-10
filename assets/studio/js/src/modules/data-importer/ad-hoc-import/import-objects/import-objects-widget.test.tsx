@@ -10,8 +10,8 @@
 
 import React from 'react'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { Button as AntButton, ConfigProvider } from 'antd'
-import { EXPORT_BUTTON, fieldColumnSize, ImportObjectsWidget, PAGE_SIZE } from './import-objects-widget'
+import { Button as AntButton, ConfigProvider, Segmented as AntSegmented } from 'antd'
+import { EXPORT_BUTTON, fieldColumnSize, ImportObjectsWidget, KIND_SWITCH_HEIGHT, PAGE_SIZE, TOP_BAR_PADDING } from './import-objects-widget'
 
 jest.mock('@pimcore/studio-ui-bundle/api', () => ({ getPrefix: () => '/pimcore-studio/api' }))
 jest.mock('@pimcore/studio-ui-bundle/app', () => ({
@@ -143,6 +143,28 @@ describe('the export button', () => {
     const style = getComputedStyle(screen.getByRole('link', { name: 'Export CSV' }))
 
     expect([style.height, style.paddingLeft, style.paddingRight]).toEqual(['28px', '12px', '12px'])
+  })
+})
+
+describe('the top toolbar', () => {
+  // Studio's Segmented hands the token on to antd's, which draws each item 2px inside its track on either side
+  it('draws the kind switch with 26px items', () => {
+    render(
+      <ConfigProvider theme={ { token: { controlHeight: KIND_SWITCH_HEIGHT } } }>
+        <AntSegmented options={ ['Updated 298', 'Created 11'] } />
+      </ConfigProvider>
+    )
+    const label = screen.getByText('Updated 298').closest('.ant-segmented-item-label')
+
+    expect(label).not.toBeNull()
+    expect(getComputedStyle(label!).minHeight).toBe('26px')
+  })
+
+  it('keeps 4px above and below the switch', () => {
+    mockListObjects.mockReturnValue({ data: answer, isLoading: false, isFetching: false, isError: false })
+    renderWidget()
+
+    expect(within(screen.getByRole('banner')).getByRole('toolbar').getAttribute('data-padding')).toBe(JSON.stringify(TOP_BAR_PADDING))
   })
 })
 
