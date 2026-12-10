@@ -154,7 +154,7 @@ export const components = {
       <section aria-label={ title }>{ children }</section>
     )
   },
-  Grid: ({ columns, data, isLoading, setRowId }: {
+  Grid: ({ columns, data, docked, isLoading, setRowId }: {
     columns: Array<{
       id: string
       header: string | (() => React.ReactNode)
@@ -164,10 +164,14 @@ export const components = {
       meta?: { autoWidth?: boolean }
     }>
     data: unknown[]
+    docked?: boolean
     isLoading?: boolean
     setRowId?: (row: unknown) => string
   }) => (
-    <table aria-busy={ isLoading }>
+    <table
+      aria-busy={ isLoading }
+      data-docked={ docked === true ? 'true' : undefined }
+    >
       <thead>
         <tr>
           { columns.map((column) => (

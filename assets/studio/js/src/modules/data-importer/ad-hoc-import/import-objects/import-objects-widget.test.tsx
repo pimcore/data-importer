@@ -81,6 +81,13 @@ describe('the objects an import saved', () => {
     expect(within(screen.getByRole('contentinfo')).getByRole('toolbar').getAttribute('data-theme')).toBe('secondary')
   })
 
+  it('draws the grid without a frame, as the board does', () => {
+    mockListObjects.mockReturnValue({ data: answer, isLoading: false, isFetching: false, isError: false })
+    renderWidget()
+
+    expect(screen.getByRole('table').getAttribute('data-docked')).toBe('true')
+  })
+
   it('shows the info line and the footer note whole instead of cutting them off', () => {
     mockListObjects.mockReturnValue({ data: answer, isLoading: false, isFetching: false, isError: false })
     renderWidget()

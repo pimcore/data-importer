@@ -91,6 +91,27 @@ const useStyles = createStyles(({ token, css }) => ({
       font-weight: ${token.fontWeightStrong};
     }
   `,
+  // the folder's grid as the board draws it: no frame, lines between the rows only (no column lines, none between the
+  // header cells), each row one 20px line with 4px above and below and its divider (29px); doubled, and antd's own
+  // selector for its header split lines, to win over the grid's cell borders, line height and 32px small rows
+  grid: css`
+    && .ant-table-cell:not(:first-child) {
+      border-left: 0;
+    }
+
+    && .ant-table-thead > tr > th:not(:last-child):not(.ant-table-selection-column):not(.ant-table-row-expand-icon-cell):not([colspan])::before {
+      display: none;
+    }
+
+    && th,
+    && td {
+      line-height: 20px;
+    }
+
+    && .ant-table-row {
+      height: 29px;
+    }
+  `,
   footer: css`
     display: flex;
     align-items: center;
@@ -237,8 +258,10 @@ export const ImportObjectsWidget = ({ fileId, userName, finishedAt, updated, cre
           : (
             <Grid
               autoWidth
+              className={ styles.grid }
               columns={ columns }
               data={ data?.items ?? [] }
+              docked
               isLoading={ isFetching }
               setRowId={ (object: ImportedObject) => String(object.id) }
               size="small"
