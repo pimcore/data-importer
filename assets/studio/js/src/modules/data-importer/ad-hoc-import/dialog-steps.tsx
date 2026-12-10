@@ -23,13 +23,19 @@ const useStyles = createStyles(({ token, css }) => ({
     padding: 0 ${DIALOG_PADDING}px ${token.padding}px;
     border-bottom: ${token.lineWidth}px solid ${token.colorBorderContainer};
   `,
-  // the small steps keep their 24px circles; the numbers and titles take the default size's text, which antd's
-  // small-size rules would otherwise win over
+  // the small steps keep their 24px circles; the board draws their numbers at the small font size and the titles at
+  // the large one, which antd's small-size rules would otherwise win over
   steps: css`
     max-width: ${STEPS_WIDTH}px;
 
     .ant-steps.ant-steps-small .ant-steps-item-icon {
-      font-size: ${token.fontSize}px;
+      font-size: ${token.fontSizeSM}px;
+      line-height: 1;
+    }
+
+    .ant-steps.ant-steps-small .ant-steps-item-icon .ant-steps-icon {
+      font-size: inherit;
+      line-height: inherit;
     }
 
     .ant-steps.ant-steps-small .ant-steps-item-title {
@@ -38,6 +44,17 @@ const useStyles = createStyles(({ token, css }) => ({
 
     .ant-steps.ant-steps-small .ant-steps-item-process .ant-steps-item-title {
       font-weight: ${BOLD};
+    }
+
+    /* a finished step is a light circle with the check in the primary colour, as on the board;
+       Studio's Steps sets the check white with !important for its filled circle */
+    .ant-steps.ant-steps-small .ant-steps-item-finish .ant-steps-item-icon {
+      background-color: ${token.colorPrimaryBg};
+      border-color: ${token.colorPrimaryBg};
+    }
+
+    .ant-steps.ant-steps-small .ant-steps-item-finish .ant-steps-item-icon .ant-steps-icon {
+      color: ${token.colorPrimary} !important;
     }
   `
 }))
