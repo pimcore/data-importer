@@ -10,8 +10,8 @@
 
 /* eslint-disable max-lines */
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { useTranslation } from '@pimcore/studio-ui-bundle/app'
-import { Alert, Modal, Steps } from '@pimcore/studio-ui-bundle/components'
+import { createStyles, useTranslation } from '@pimcore/studio-ui-bundle/app'
+import { Alert, Modal } from '@pimcore/studio-ui-bundle/components'
 import { ApiError, GeneralError, trackError } from '@pimcore/studio-ui-bundle/modules/app'
 import {
   useBundleDataImporterAdHocImportDeleteFileMutation,
@@ -52,13 +52,29 @@ import { isDone, isSettled } from './import-step/import-state'
 import { ImportStep } from './import-step/import-step'
 import { useLanguages } from './mapping-step/use-languages'
 import { ImportFooter, PreviewFooter, StepFooter } from './dialog-footers'
-import { useStyles } from './ad-hoc-import-dialog.styles'
+import { DialogSteps, STEPS } from './dialog-steps'
+import { BOLD } from './dialog-layout'
 
 const DIALOG_WIDTH = 1160
 // close to the top, so the whole dialog with its footer fits a small screen
 const DIALOG_TOP = 20
+// what the dialog takes beside the file step: its margins, header, steps and footer
+const FILE_STEP_OFFSET = 240
 
-const STEPS = ['file', 'mapping', 'preview', 'import']
+const useStyles = createStyles(({ css }) => ({
+  // Studio's Modal sets its title in 900
+  dialog: css`
+    .ant-modal-content .ant-modal-header .ant-modal-title {
+      font-weight: ${BOLD};
+    }
+  `,
+  // the file step scrolls under the steps, so the footer stays in view
+  fileStep: css`
+    max-height: calc(100vh - ${FILE_STEP_OFFSET}px);
+    overflow-y: auto;
+  `
+}))
+
 const IMPORT_STEP = 3
 const RUN_POLLING_MS = 1000
 
@@ -487,6 +503,8 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
 
   return (
     <Modal
+      centered
+      className={ styles.dialog }
       footer={ footer() }
       maskClosable={ false }
       onCancel={ close }
@@ -504,24 +522,19 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
           }) }
       width={ DIALOG_WIDTH }
     >
-      <div className={ styles.header }>
-        <Steps
-          className={ styles.steps }
-          current={ isDone(run) ? STEPS.length : step }
-          items={ STEPS.map((name) => ({ title: t(`data-importer.ad-hoc-import.step.${name}`) })) }
-          size="small"
-        />
-      </div>
+      <DialogSteps current={ isDone(run) ? STEPS.length : step } />
       { step === 0 && (
-        <FileStep
-          isInspecting={ isInspecting }
-          objects={ objects }
-          onFile={ onFile }
-          onObjectsChange={ setObjects }
-          onRemoveFile={ onRemoveFile }
-          onSettingsChange={ onSettingsChange }
-          phase={ phase }
-        />
+        <div className={ styles.fileStep }>
+          <FileStep
+            isInspecting={ isInspecting }
+            objects={ objects }
+            onFile={ onFile }
+            onObjectsChange={ setObjects }
+            onRemoveFile={ onRemoveFile }
+            onSettingsChange={ onSettingsChange }
+            phase={ phase }
+          />
+        </div>
       ) }
       { step === 1 && objects.classId !== undefined && (
         <MappingStep
