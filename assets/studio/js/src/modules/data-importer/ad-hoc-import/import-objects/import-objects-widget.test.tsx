@@ -37,7 +37,6 @@ const renderWidget = (): void => {
   render(<ImportObjectsWidget
     created={ 11 }
     fileId="file-1"
-    fileName="northhike-autumn.xlsx"
     finishedAt={ 1_800_000_000 }
     kind="updated"
     updated={ 298 }

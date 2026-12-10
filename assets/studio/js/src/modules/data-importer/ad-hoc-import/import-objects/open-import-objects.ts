@@ -18,7 +18,6 @@ export const IMPORT_OBJECTS_WIDGET = 'data-importer-ad-hoc-import-objects'
 export const importObjectsTab = (fileId: string, run: ImportRun, kind: ObjectsKind, title: string): WidgetManagerTabConfig => {
   const props: ImportObjectsWidgetProps = {
     fileId,
-    fileName: run.fileName,
     userName: run.userName,
     finishedAt: run.finishedAt,
     updated: run.updated,

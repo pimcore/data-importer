@@ -56,7 +56,6 @@ type ImportedObject = BundleDataImporterAdHocImportRunObjectsResponse['items'][n
 
 export interface ImportObjectsWidgetProps {
   fileId: string
-  fileName: string
   userName: string
   finishedAt: number | null
   updated: number

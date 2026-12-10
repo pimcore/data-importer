@@ -71,10 +71,13 @@ final class AdHocImportRunObjectsService implements AdHocImportRunObjectsService
 
         return new AdHocImportRunObjectsResponse(
             count($ids),
-            array_map(static fn (array $field): array => [
-                'key' => $field['key'],
-                'label' => $field['label'],
-            ], $run->fields),
+            array_map(
+                static fn (array $field): array => [
+                    'key' => $field['key'],
+                    'label' => $field['label'],
+                ],
+                $run->fields
+            ),
             $items
         );
     }
@@ -142,9 +145,12 @@ final class AdHocImportRunObjectsService implements AdHocImportRunObjectsService
      */
     private function valuesOf(Concrete $object, RunRecord $run, User $user): array
     {
-        return array_map(static fn (array $field): ?string => ValueText::of(
-            FieldAccess::read($object, $field['key'], $field['language'], StoreKey::fromId($field['storeKey'])),
-            $user
-        ), $run->fields);
+        return array_map(
+            static fn (array $field): ?string => ValueText::of(
+                FieldAccess::read($object, $field['key'], $field['language'], StoreKey::fromId($field['storeKey'])),
+                $user
+            ),
+            $run->fields
+        );
     }
 }
