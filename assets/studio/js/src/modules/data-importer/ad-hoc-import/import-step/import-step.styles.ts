@@ -11,6 +11,11 @@
 import { createStyles } from '@pimcore/studio-ui-bundle/app'
 
 export const useStyles = createStyles(({ token, css }) => ({
+  // the import step sits 20px below the steps' line and 20px above the footer's, as the board draws it: the steps
+  // band leaves 12px and the modal's footer 16px, so the step adds the rest
+  body: css`
+    padding: ${token.paddingXS}px 0 ${token.paddingXXS}px;
+  `,
   card: css`
     max-width: 640px;
   `,
@@ -133,8 +138,9 @@ export const useStyles = createStyles(({ token, css }) => ({
       height: auto;
     }
   `,
+  // the board keeps 16px between the notice and the counts below it
   notSaved: css`
-    margin-bottom: ${token.marginSM}px;
+    margin-bottom: ${token.margin}px;
   `,
   failedCount: css`
     border-color: ${token.colorErrorBorder};

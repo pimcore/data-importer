@@ -230,31 +230,37 @@ const WithFailures = ({ run }: { run: ImportRun }): React.JSX.Element => {
 }
 
 export const ImportStep = ({ fileId, run, total, waitingFile, onShowList }: ImportStepProps): React.JSX.Element => {
-  if (run !== undefined && isDeciding(run)) {
-    return (
-      <Decision
-        run={ run }
-        waitingFile={ waitingFile }
-      />
-    )
-  }
+  const { styles } = useStyles()
 
-  if (!isDone(run)) {
-    return (
-      <Running
-        run={ run }
-        total={ total }
-      />
-    )
-  }
-
-  return run.failed > 0
-    ? <WithFailures run={ run } />
-    : (
-      <Complete
-        fileId={ fileId }
-        onShowList={ onShowList }
-        run={ run }
-      />
+  const state = (): React.JSX.Element => {
+    if (run !== undefined && isDeciding(run)) {
+      return (
+        <Decision
+          run={ run }
+          waitingFile={ waitingFile }
+        />
       )
+    }
+
+    if (!isDone(run)) {
+      return (
+        <Running
+          run={ run }
+          total={ total }
+        />
+      )
+    }
+
+    return run.failed > 0
+      ? <WithFailures run={ run } />
+      : (
+        <Complete
+          fileId={ fileId }
+          onShowList={ onShowList }
+          run={ run }
+        />
+        )
+  }
+
+  return <div className={ styles.body }>{ state() }</div>
 }

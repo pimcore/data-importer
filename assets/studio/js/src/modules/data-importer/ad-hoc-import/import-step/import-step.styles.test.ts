@@ -65,3 +65,17 @@ describe('the table of rows not saved', () => {
     expect(rule('&& .ant-table-row')).toMatch(/height: 29px;/)
   })
 })
+
+describe('the import step\'s spacing', () => {
+  const token = theme.getDesignToken({ token: { colorPrimary: '#722ed1', fontSize: 12 } })
+  const styles = (useStyles as unknown as Build)({ token: { ...token, Table: {} }, css: String.raw })
+
+  // the steps band leaves 12px (marginSM) and the modal's footer 16px: 8px and 4px more make the board's 20px
+  it('keeps 20px to the steps\' line above and the footer\'s line below', () => {
+    expect(styles.body).toMatch(new RegExp(`padding: ${20 - token.marginSM}px 0 ${20 - 16}px;`))
+  })
+
+  it('keeps 16px between a notice and the counts below it', () => {
+    expect(styles.notSaved).toMatch(/margin-bottom: 16px;/)
+  })
+})
