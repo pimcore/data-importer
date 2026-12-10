@@ -192,6 +192,22 @@ export const useStyles = createStyles(({ token, css }) => ({
     line-height: 0;
     color: ${token.colorPrimary};
   `,
+  // the rows that were not saved: lines between the rows only, each row one 20px line with 4px above and below and its
+  // divider (29px); doubled to win over the grid's own cell borders, line height and 32px small rows
+  failures: css`
+    && .ant-table-cell:not(:first-child) {
+      border-left: 0;
+    }
+
+    && th,
+    && td {
+      line-height: 20px;
+    }
+
+    && .ant-table-row {
+      height: 29px;
+    }
+  `,
   // a cell of one's own loses the grid's padding
   rowNumber: css`
     display: block;
