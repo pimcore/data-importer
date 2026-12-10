@@ -12,13 +12,20 @@ import React from 'react'
 import { cleanup, render, screen } from '@testing-library/react'
 import { PreviewFooter, StepFooter } from './dialog-footers'
 
-jest.mock('@pimcore/studio-ui-bundle/app', () => ({
-  ...jest.requireActual<object>('../../../../test/support/ad-hoc-import'),
-  // each class name is its css with every token read as its own name
-  createStyles: (build: (theme: { token: object, css: typeof String.raw }) => object) => () => ({
-    styles: build({ token: new Proxy({}, { get: (_, key) => String(key) }), css: String.raw })
+jest.mock('@pimcore/studio-ui-bundle/app', () => {
+  // every token reads as its own name, nested ones as their path
+  const token = (path: string): object => new Proxy({}, {
+    get: (_, key) => key === Symbol.toPrimitive ? () => path : token(path === '' ? String(key) : `${path}.${String(key)}`)
   })
-}))
+
+  return {
+    ...jest.requireActual<object>('../../../../test/support/ad-hoc-import'),
+    // each class name is its css with the tokens read as above
+    createStyles: (build: (theme: { token: object, css: typeof String.raw }) => object) => () => ({
+      styles: build({ token: token(''), css: String.raw })
+    })
+  }
+})
 jest.mock('@pimcore/studio-ui-bundle/components', () => jest.requireActual<{ components: object }>('../../../../test/support/ad-hoc-import').components)
 
 const footer = (undecided?: number): void => {
