@@ -37,6 +37,24 @@ const useStyles = createStyles(({ token, css }) => {
       .ant-dropdown-menu .ant-dropdown-menu-item-active:has(&) {
         ${hovered}
       }
+    `,
+    // the menu leaves out hidden items, so a divider without a shown item on its side sits at an edge or by another divider
+    divider: css`
+      &:first-child {
+        display: none;
+      }
+
+      &:last-child {
+        display: none;
+      }
+
+      [role=separator] + & {
+        display: none;
+      }
+
+      &:has(+ [role=separator]) {
+        display: none;
+      }
     `
   }
 })
@@ -70,18 +88,9 @@ export const useImportFileMenuItem = (node: TreeNodeProps): ItemType => {
   }
 }
 
-// sets the entry off from adding above and editing below; only where the entry shows and the menu has an item on that side
-export const useImportFileDivider = (node: TreeNodeProps, key: string, hasItemOnThatSide: boolean = true): ItemType => {
-  return useCanImportFile(node) && hasItemOnThatSide ? { type: 'divider', key } : null
-}
+// sets the entry off from adding above and editing below; only where the entry shows, its styles drop a divider with nothing beside it
+export const useImportFileDivider = (node: TreeNodeProps, key: string): ItemType => {
+  const { styles } = useStyles()
 
-interface MenuItemProvider {
-  useMenuItem: (context: any) => ItemType | null
-}
-
-// the menu drops hidden items but keeps a divider at its edge, so a divider needs a visible item beside it
-export const useShowsAnyItem = (providers: MenuItemProvider[], context: unknown): boolean => {
-  return providers
-    .map(provider => provider.useMenuItem(context) as { type?: string, hidden?: boolean } | null)
-    .some(item => item !== null && item !== undefined && item.type !== 'divider' && item.hidden !== true)
+  return useCanImportFile(node) ? { type: 'divider', key, className: styles.divider } : null
 }
