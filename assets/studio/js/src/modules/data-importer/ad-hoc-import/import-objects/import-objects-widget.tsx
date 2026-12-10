@@ -84,11 +84,12 @@ const useStyles = createStyles(({ token, css }) => ({
   noShrink: css`
     flex-shrink: 0;
   `,
+  // the chosen kind in bold as the board measures it (700), heavier than the theme's strong weight (600)
   kinds: css`
     flex-shrink: 0;
 
     .ant-segmented-item-selected {
-      font-weight: ${token.fontWeightStrong};
+      font-weight: bold;
     }
   `,
   // the folder's grid as the board draws it: no frame, lines between the rows only (no column lines, none between the
