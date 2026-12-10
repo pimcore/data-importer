@@ -55,6 +55,11 @@ describe('the table of rows not saved', () => {
     expect(rule('&& .ant-table-cell:not(:first-child)')).toMatch(/border-left: 0;/)
   })
 
+  it('draws no split lines between the header cells', () => {
+    expect(rule('&& .ant-table-thead > tr > th:not(:last-child):not(.ant-table-selection-column):not(.ant-table-row-expand-icon-cell):not([colspan])::before'))
+      .toMatch(/display: none;/)
+  })
+
   it('makes each row one 20px line with 4px above and below and its divider, 29px', () => {
     expect(rule('&& td')).toMatch(/line-height: 20px;/)
     expect(rule('&& .ant-table-row')).toMatch(/height: 29px;/)

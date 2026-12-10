@@ -199,6 +199,11 @@ export const useStyles = createStyles(({ token, css }) => ({
       border-left: 0;
     }
 
+    /* nor antd's short split lines between the header cells: its own selector, doubled, to win over it */
+    && .ant-table-thead > tr > th:not(:last-child):not(.ant-table-selection-column):not(.ant-table-row-expand-icon-cell):not([colspan])::before {
+      display: none;
+    }
+
     && th,
     && td {
       line-height: 20px;
