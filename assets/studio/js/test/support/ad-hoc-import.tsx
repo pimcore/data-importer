@@ -119,7 +119,14 @@ export const components = {
       )) }
     </div>
   ),
-  Content: ({ children, loading }: WithChildren & { loading?: boolean }) => <main aria-busy={ loading }>{ children }</main>,
+  Content: ({ children, loading, padding }: WithChildren & { loading?: boolean, padding?: { top?: string } }) => (
+    <main
+      aria-busy={ loading }
+      data-padding-top={ padding?.top }
+    >
+      { children }
+    </main>
+  ),
   ContentLayout: ({ children, renderTopBar, renderToolbar }: WithChildren & { renderTopBar?: React.ReactNode, renderToolbar?: React.ReactNode }) => (
     <div>
       <header>{ renderTopBar }</header>

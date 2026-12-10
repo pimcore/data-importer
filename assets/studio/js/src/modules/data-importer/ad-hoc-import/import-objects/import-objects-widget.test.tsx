@@ -88,6 +88,13 @@ describe('the objects an import saved', () => {
     expect(screen.getByRole('table').getAttribute('data-docked')).toBe('true')
   })
 
+  it('starts the grid right under the top toolbar, with no padding above it', () => {
+    mockListObjects.mockReturnValue({ data: answer, isLoading: false, isFetching: false, isError: false })
+    renderWidget()
+
+    expect(screen.getByRole('main').getAttribute('data-padding-top')).toBe('none')
+  })
+
   it('shows the info line and the footer note whole instead of cutting them off', () => {
     mockListObjects.mockReturnValue({ data: answer, isLoading: false, isFetching: false, isError: false })
     renderWidget()

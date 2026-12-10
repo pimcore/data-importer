@@ -27,6 +27,9 @@ const CELL_SLACK = 4
 // the export is a compact button, lower and narrower than Studio's default 32px one, as the toolbar's row is
 export const EXPORT_BUTTON = { controlHeight: 28, paddingInline: 12 }
 
+// the grid starts right under the top toolbar, as on the board; Content's default padding leaves 12px above it
+export const CONTENT_PADDING = { top: 'none', x: 'extra-small', bottom: 'extra-small' } as const
+
 // neither a header nor a value is cut or wrapped: a column is as wide as its widest text and the cell's padding
 export const fieldColumnSize = (textWidth: number, cellPadding: number): number =>
   Math.max(FIELD_COLUMN_SIZE, Math.ceil(textWidth) + 2 * cellPadding + CELL_SLACK)
@@ -247,6 +250,7 @@ export const ImportObjectsWidget = ({ fileId, userName, finishedAt, updated, cre
       <Content
         loading={ isLoading }
         padded
+        padding={ CONTENT_PADDING }
       >
         { isError
           ? (
