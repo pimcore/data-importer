@@ -72,8 +72,9 @@ export const useStyles = createStyles(({ token, css }) => ({
     flex-direction: column;
     gap: ${token.marginXXS}px;
   `,
+  // the board's footnote band: one 20px line with 10px above and below, as the card's lines have
   resultFootnote: css`
-    padding: ${token.paddingSM}px ${token.paddingXL}px;
+    padding: 10px ${token.paddingXL}px;
     border-top: 1px solid ${token.colorBorderSecondary};
     background: ${token.Table.headerBg};
     color: ${token.colorTextSecondary};

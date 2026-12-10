@@ -42,6 +42,16 @@ describe('the result card', () => {
   })
 })
 
+describe('the result card\'s footnote', () => {
+  const token = theme.getDesignToken({ token: { colorPrimary: '#722ed1', fontSize: 12 } })
+  const styles = (useStyles as unknown as Build)({ token: { ...token, Table: {} }, css: String.raw })
+
+  it('keeps 10px above and below its line and the card\'s 32px at the sides', () => {
+    expect(styles.resultFootnote).toMatch(new RegExp(`padding: 10px ${token.paddingXL}px;`))
+    expect(token.paddingXL).toBe(32)
+  })
+})
+
 describe('the table of rows not saved', () => {
   const token = theme.getDesignToken({ token: { colorPrimary: '#722ed1', fontSize: 12 } })
   const styles = (useStyles as unknown as Build)({ token: { ...token, Table: {} }, css: String.raw })
