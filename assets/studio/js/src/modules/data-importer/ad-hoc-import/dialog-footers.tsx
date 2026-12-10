@@ -22,8 +22,9 @@ const useStyles = createStyles(({ token, css }) => ({
     padding: ${token.paddingSM}px ${DIALOG_PADDING}px 0;
     border-top: ${token.lineWidth}px solid ${token.colorBorderContainer};
   `,
+  // the dark warning text reaches the contrast a sentence needs
   undecided: css`
-    color: ${token.colorWarningText};
+    color: ${token.Colors.Brand.Warning.colorWarningText};
   `,
   decided: css`
     color: ${token.colorSuccess};
