@@ -549,6 +549,10 @@ data-importer.ad-hoc-import.preview.check.retry: Opnieuw proberen
 data-importer.ad-hoc-import.preview.check.unreachable: De server gaf geen antwoord. Probeer het zo meteen opnieuw.
 data-importer.ad-hoc-import.preview.check.unreachable-status: 'De server antwoordde met fout {{status}}. Probeer het zo meteen opnieuw.'
 data-importer.ad-hoc-import.preview.check.refused: De import kon niet starten met deze controle. Controleer het bestand opnieuw.
+data-importer.ad-hoc-import.preview.check.not-accepted: De controle kon met deze instellingen niet starten.
+data-importer.ad-hoc-import.preview.check.back-to-mapping: Terug naar mapping
+data-importer.ad-hoc-import.preview.check.file-gone: Het bestand staat niet meer op de server. Upload het opnieuw.
+data-importer.ad-hoc-import.preview.check.start-over: Opnieuw beginnen
 data-importer.ad-hoc-import.run.importing: '{{count}} objecten importeren'
 data-importer.ad-hoc-import.run.count-of: '{{done}} van {{total}}'
 data-importer.ad-hoc-import.run.saving: Opslaan

@@ -8,8 +8,9 @@
  *  @license    Pimcore Open Core License (POCL)
  */
 
+/* eslint-disable max-lines */
 import { act, renderHook } from '@testing-library/react'
-import { CHECK_POLLING_MS, type CheckStatus } from './check-state'
+import { CHECK_POLLING_MS, CHECK_STATUS_RETRIES, type CheckStatus } from './check-state'
 import { type DryRunParameters } from './preview-state'
 import { useFileCheck } from './use-file-check'
 
@@ -161,10 +162,42 @@ describe('the background check of a file', () => {
     expect(result.current.phase).toEqual({ kind: 'done' })
   })
 
-  it('stops on a status the server did not answer, and asks again without starting over', async () => {
+  it('asks again, each time waiting twice as long, before it says the status did not come', async () => {
     mockLoadStatus
       .mockResolvedValueOnce({ data: status({}) })
       .mockResolvedValueOnce({ error: { status: 500, data: { message: 'Database gone' } } })
+      .mockResolvedValueOnce({ error: { status: 'FETCH_ERROR', error: 'TypeError: Failed to fetch' } })
+      .mockResolvedValueOnce({ data: status({ processedRows: 10, totalRows: 2000 }) })
+      .mockResolvedValue({ data: status({ state: 'done' }) })
+    const { result } = renderHook(() => useFileCheck())
+
+    act(() => { result.current.check('file-1', parameters) })
+    await settle()
+    await nextPoll()
+    expect(mockLoadStatus).toHaveBeenCalledTimes(2)
+    expect(result.current.phase.kind).toBe('running')
+
+    await act(async () => { jest.advanceTimersByTime(CHECK_POLLING_MS * 2) })
+    await settle()
+    expect(mockLoadStatus).toHaveBeenCalledTimes(3)
+    expect(result.current.phase.kind).toBe('running')
+
+    await act(async () => { jest.advanceTimersByTime(CHECK_POLLING_MS * 4 - 1) })
+    expect(mockLoadStatus).toHaveBeenCalledTimes(3)
+    await act(async () => { jest.advanceTimersByTime(1) })
+    await settle()
+    expect(result.current.phase).toEqual({ kind: 'running', jobRunId: 41, processedRows: 10, totalRows: 2000 })
+
+    await nextPoll()
+    expect(result.current.phase).toEqual({ kind: 'done' })
+  })
+
+  it('stops once the status did not come too often in a row, and asks again without starting over', async () => {
+    mockLoadStatus
+      .mockResolvedValueOnce({ data: status({}) })
+      .mockResolvedValueOnce({ error: { status: 500, data: { message: 'Database gone' } } })
+      .mockResolvedValueOnce({ error: { status: 502 } })
+      .mockResolvedValueOnce({ error: { status: 503 } })
       .mockResolvedValueOnce({ error: { status: 'FETCH_ERROR', error: 'TypeError: Failed to fetch' } })
       .mockResolvedValue({ data: status({ state: 'done' }) })
     const { result } = renderHook(() => useFileCheck())
@@ -172,19 +205,48 @@ describe('the background check of a file', () => {
     act(() => { result.current.check('file-1', parameters) })
     await settle()
     await nextPoll()
-    expect(result.current.phase).toEqual({ kind: 'unreachable', call: 'status', status: 500, message: 'Database gone' })
-
-    await nextPoll()
-    expect(mockLoadStatus).toHaveBeenCalledTimes(2)
-
-    act(() => { result.current.retry() })
-    await settle()
+    for (let retry = 1; retry <= CHECK_STATUS_RETRIES; retry++) {
+      await act(async () => { jest.advanceTimersByTime(CHECK_POLLING_MS * 2 ** retry) })
+      await settle()
+    }
+    expect(mockLoadStatus).toHaveBeenCalledTimes(2 + CHECK_STATUS_RETRIES)
     expect(result.current.phase).toEqual({ kind: 'unreachable', call: 'status', status: null, message: null })
+
+    await act(async () => { jest.advanceTimersByTime(CHECK_POLLING_MS * 100) })
+    expect(mockLoadStatus).toHaveBeenCalledTimes(2 + CHECK_STATUS_RETRIES)
 
     act(() => { result.current.retry() })
     await settle()
     expect(result.current.phase).toEqual({ kind: 'done' })
     expect(mockStartCheck).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not ask again for a status the server refused', async () => {
+    mockLoadStatus
+      .mockResolvedValueOnce({ data: status({}) })
+      .mockResolvedValueOnce({ error: { status: 403, data: { message: 'Not allowed' } } })
+    const { result } = renderHook(() => useFileCheck())
+
+    act(() => { result.current.check('file-1', parameters) })
+    await settle()
+    await nextPoll()
+
+    expect(result.current.phase).toEqual({ kind: 'unreachable', call: 'status', status: 403, message: 'Not allowed' })
+    await act(async () => { jest.advanceTimersByTime(CHECK_POLLING_MS * 100) })
+    expect(mockLoadStatus).toHaveBeenCalledTimes(2)
+  })
+
+  it('starts a check the server no longer knows once more, and not over and over', async () => {
+    mockLoadStatus.mockResolvedValue({ error: { status: 404, data: { message: 'No check of file file-1 found' } } })
+    const { result } = renderHook(() => useFileCheck())
+
+    act(() => { result.current.check('file-1', parameters) })
+    await settle()
+    await settle()
+
+    expect(mockStartCheck).toHaveBeenCalledTimes(2)
+    expect(mockLoadStatus).toHaveBeenCalledTimes(2)
+    expect(result.current.phase).toEqual({ kind: 'unreachable', call: 'status', status: 404, message: 'No check of file file-1 found' })
   })
 
   it('keeps a finished check of the same settings and checks other settings anew', async () => {
@@ -234,6 +296,45 @@ describe('the background check of a file', () => {
     expect(mockStartCheck).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps the answer to a start pending while paused and asks after that check on return', async () => {
+    let answer: (value: unknown) => void = () => {}
+    mockStartCheck.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+    mockLoadStatus.mockResolvedValue({ data: status({ jobRunId: 42, processedRows: 10, totalRows: 2000 }) })
+    const { result } = renderHook(() => useFileCheck())
+
+    act(() => { result.current.check('file-1', parameters) })
+    act(() => { result.current.pause() })
+    await act(async () => { answer({ data: { jobRunId: 42 } }) })
+    await settle()
+    expect(result.current.phase).toEqual({ kind: 'running', jobRunId: 42, processedRows: 0, totalRows: null })
+    expect(mockLoadStatus).not.toHaveBeenCalled()
+
+    act(() => { result.current.check('file-1', parameters) })
+    await settle()
+    expect(mockStartCheck).toHaveBeenCalledTimes(1)
+    expect(mockLoadStatus).toHaveBeenCalledTimes(1)
+    expect(result.current.phase).toEqual({ kind: 'running', jobRunId: 42, processedRows: 10, totalRows: 2000 })
+  })
+
+  it('does not ask before a start pending on return is answered', async () => {
+    let answer: (value: unknown) => void = () => {}
+    mockStartCheck.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+    mockLoadStatus.mockResolvedValue({ data: status({ jobRunId: 42, state: 'done' }) })
+    const { result } = renderHook(() => useFileCheck())
+
+    act(() => { result.current.check('file-1', parameters) })
+    act(() => { result.current.pause() })
+    act(() => { result.current.check('file-1', parameters) })
+    await settle()
+    expect(mockLoadStatus).not.toHaveBeenCalled()
+    expect(result.current.phase).toEqual({ kind: 'starting' })
+
+    await act(async () => { answer({ data: { jobRunId: 42 } }) })
+    await settle()
+    expect(mockLoadStatus).toHaveBeenCalledTimes(1)
+    expect(result.current.phase).toEqual({ kind: 'done' })
+  })
+
   it('ignores the answer to a check a newer one replaced', async () => {
     let answerFirst: (value: unknown) => void = () => {}
     mockStartCheck
@@ -265,14 +366,99 @@ describe('the background check of a file', () => {
 
   it('cancels a check still going when the dialog closes', async () => {
     mockLoadStatus.mockResolvedValue({ data: status({}) })
-    const { result } = renderHook(() => useFileCheck())
+    const { result, unmount } = renderHook(() => useFileCheck())
 
     act(() => { result.current.check('file-1', parameters) })
     await settle()
     act(() => { result.current.abandon() })
     await nextPoll()
+    unmount()
 
+    expect(mockAbortCheck).toHaveBeenCalledTimes(1)
     expect(mockAbortCheck).toHaveBeenCalledWith({ jobRunId: 41 })
     expect(mockLoadStatus).toHaveBeenCalledTimes(1)
+  })
+
+  it('cancels a check whose start the server answers only after the dialog closed', async () => {
+    let answer: (value: unknown) => void = () => {}
+    mockStartCheck.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+    const { result } = renderHook(() => useFileCheck())
+
+    act(() => { result.current.check('file-1', parameters) })
+    act(() => { result.current.abandon() })
+    expect(mockAbortCheck).not.toHaveBeenCalled()
+
+    await act(async () => { answer({ data: { jobRunId: 43 } }) })
+    await settle()
+
+    expect(mockAbortCheck).toHaveBeenCalledWith({ jobRunId: 43 })
+    expect(mockLoadStatus).not.toHaveBeenCalled()
+  })
+
+  it('cancels a check still going when the dialog is gone without closing', async () => {
+    mockLoadStatus.mockResolvedValue({ data: status({}) })
+    const { result, unmount } = renderHook(() => useFileCheck())
+
+    act(() => { result.current.check('file-1', parameters) })
+    await settle()
+    unmount()
+
+    expect(mockAbortCheck).toHaveBeenCalledWith({ jobRunId: 41 })
+  })
+
+  it('cancels nothing once the check is done', async () => {
+    mockLoadStatus.mockResolvedValue({ data: status({ state: 'done' }) })
+    const { result, unmount } = renderHook(() => useFileCheck())
+
+    act(() => { result.current.check('file-1', parameters) })
+    await settle()
+    act(() => { result.current.abandon() })
+    unmount()
+
+    expect(mockAbortCheck).not.toHaveBeenCalled()
+  })
+
+  it('takes no late answer to a cancel for a check that ended meanwhile', async () => {
+    let answerCancel: (value: unknown) => void = () => {}
+    mockLoadStatus
+      .mockResolvedValueOnce({ data: status({ processedRows: 10, totalRows: 2000 }) })
+      .mockResolvedValue({ data: status({ state: 'done' }) })
+    mockAbortCheck.mockReturnValueOnce(new Promise((resolve) => { answerCancel = resolve }))
+    const { result } = renderHook(() => useFileCheck())
+
+    act(() => { result.current.check('file-1', parameters) })
+    await settle()
+    act(() => { result.current.cancel() })
+    await nextPoll()
+    expect(result.current.phase).toEqual({ kind: 'done' })
+
+    await act(async () => { answerCancel({ data: undefined }) })
+    await settle()
+    expect(result.current.phase).toEqual({ kind: 'done' })
+  })
+
+  it('takes no late answer to a cancel for a check a newer one replaced', async () => {
+    let answerCancel: (value: unknown) => void = () => {}
+    mockLoadStatus
+      .mockResolvedValueOnce({ data: status({ processedRows: 10, totalRows: 2000 }) })
+      .mockResolvedValue({ data: status({ jobRunId: 42, processedRows: 5, totalRows: 2000 }) })
+    mockStartCheck
+      .mockResolvedValueOnce({ data: { jobRunId: 41 } })
+      .mockResolvedValueOnce({ data: { jobRunId: 42 } })
+    mockAbortCheck.mockReturnValueOnce(new Promise((resolve) => { answerCancel = resolve }))
+    const { result } = renderHook(() => useFileCheck())
+
+    act(() => { result.current.check('file-1', parameters) })
+    await settle()
+    act(() => { result.current.cancel() })
+    act(() => { result.current.check('file-1', { ...parameters, matchField: 'ean' }) })
+    await settle()
+
+    await act(async () => { answerCancel({ data: undefined }) })
+    await settle()
+    expect(result.current.phase).toEqual({ kind: 'running', jobRunId: 42, processedRows: 5, totalRows: 2000 })
+
+    await nextPoll()
+    expect(mockLoadStatus).toHaveBeenCalledTimes(3)
   })
 })

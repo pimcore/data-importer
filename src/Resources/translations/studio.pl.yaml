@@ -549,6 +549,10 @@ data-importer.ad-hoc-import.preview.check.retry: Spróbuj ponownie
 data-importer.ad-hoc-import.preview.check.unreachable: Serwer nie odpowiedział. Spróbuj ponownie za chwilę.
 data-importer.ad-hoc-import.preview.check.unreachable-status: 'Serwer odpowiedział błędem {{status}}. Spróbuj ponownie za chwilę.'
 data-importer.ad-hoc-import.preview.check.refused: Nie udało się rozpocząć importu na podstawie tego sprawdzenia. Sprawdź plik ponownie.
+data-importer.ad-hoc-import.preview.check.not-accepted: Nie udało się rozpocząć sprawdzenia z tymi ustawieniami.
+data-importer.ad-hoc-import.preview.check.back-to-mapping: Wróć do mapowania
+data-importer.ad-hoc-import.preview.check.file-gone: Pliku nie ma już na serwerze. Prześlij go ponownie.
+data-importer.ad-hoc-import.preview.check.start-over: Zacznij od nowa
 data-importer.ad-hoc-import.run.importing: 'Importowanie obiektów ({{count}})'
 data-importer.ad-hoc-import.run.count-of: '{{done}} z {{total}}'
 data-importer.ad-hoc-import.run.saving: Zapisywanie

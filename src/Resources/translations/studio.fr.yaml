@@ -549,6 +549,10 @@ data-importer.ad-hoc-import.preview.check.retry: Réessayer
 data-importer.ad-hoc-import.preview.check.unreachable: Le serveur n'a pas répondu. Réessayez dans un instant.
 data-importer.ad-hoc-import.preview.check.unreachable-status: 'Le serveur a répondu avec l''erreur {{status}}. Réessayez dans un instant.'
 data-importer.ad-hoc-import.preview.check.refused: L'import n'a pas pu démarrer avec cette vérification. Vérifiez à nouveau le fichier.
+data-importer.ad-hoc-import.preview.check.not-accepted: 'La vérification n''a pas pu démarrer avec ces paramètres.'
+data-importer.ad-hoc-import.preview.check.back-to-mapping: Retour au Mapping
+data-importer.ad-hoc-import.preview.check.file-gone: 'Le fichier n''est plus sur le serveur. Téléversez-le à nouveau.'
+data-importer.ad-hoc-import.preview.check.start-over: Recommencer
 data-importer.ad-hoc-import.run.importing: 'Import de {{count}} objets en cours'
 data-importer.ad-hoc-import.run.count-of: '{{done}} sur {{total}}'
 data-importer.ad-hoc-import.run.saving: Sauvegarde en cours

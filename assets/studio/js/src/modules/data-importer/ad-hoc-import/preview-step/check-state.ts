@@ -18,6 +18,8 @@ export type CheckStatus = BundleDataImporterAdHocImportCheckStatusResponse
 export type CheckSummary = BundleDataImporterAdHocImportCheckSummaryResponse
 
 export const CHECK_POLLING_MS = 1000
+// a status that did not come is asked again this often, each time after twice the wait before, until the dialog says so
+export const CHECK_STATUS_RETRIES = 3
 
 // which call did not answer: a failed start starts again, a failed status is asked again
 export type CheckCall = 'start' | 'status'
@@ -71,6 +73,9 @@ export const messageOf = (error: RequestError): string | null => {
 }
 
 export const statusCodeOf = (error: RequestError): number | null => typeof error.status === 'number' ? error.status : null
+
+// the server said no to the request itself: asking the same again cannot help
+export const isRefusal = (status: number | null): boolean => status !== null && status >= 400 && status < 500 && status !== 408 && status !== 429
 
 export const phaseOfError = (error: RequestError, call: CheckCall): CheckPhase => ({
   kind: 'unreachable',

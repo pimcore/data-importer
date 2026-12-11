@@ -549,6 +549,10 @@ data-importer.ad-hoc-import.preview.check.retry: Riprova
 data-importer.ad-hoc-import.preview.check.unreachable: Il server non ha risposto. Riprovare tra un momento.
 data-importer.ad-hoc-import.preview.check.unreachable-status: 'Il server ha risposto con l''errore {{status}}. Riprovare tra un momento.'
 data-importer.ad-hoc-import.preview.check.refused: Impossibile avviare l'importazione con questo controllo. Controllare di nuovo il file.
+data-importer.ad-hoc-import.preview.check.not-accepted: Impossibile avviare il controllo con queste impostazioni.
+data-importer.ad-hoc-import.preview.check.back-to-mapping: Torna al mapping
+data-importer.ad-hoc-import.preview.check.file-gone: Il file non è più sul server. Caricarlo di nuovo.
+data-importer.ad-hoc-import.preview.check.start-over: Ricomincia
 data-importer.ad-hoc-import.run.importing: 'Importazione di {{count}} oggetti'
 data-importer.ad-hoc-import.run.count-of: '{{done}} di {{total}}'
 data-importer.ad-hoc-import.run.saving: Salvataggio in corso

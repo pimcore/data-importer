@@ -149,8 +149,8 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
   )
   const configurationMapping = useConfigurationMapping(phase.kind === 'inspected' ? phase.inspected : undefined)
   const checkedFileId = phase.kind === 'inspected' ? phase.inspected.fileId ?? null : null
-  // asked anew for every finished check: the counts of one before must not show
-  const { data: checkSummary, error: checkSummaryError, refetch: refetchCheckSummary } = useBundleDataImporterAdHocImportLoadCheckSummaryQuery(
+  // asked anew for every finished check: the counts of one before must not show, hence currentData
+  const { currentData: checkSummary, error: checkSummaryError, refetch: refetchCheckSummary } = useBundleDataImporterAdHocImportLoadCheckSummaryQuery(
     { fileId: checkedFileId ?? '' },
     { skip: checkedFileId === null || fileCheck.phase.kind !== 'done', refetchOnMountOrArgChange: true }
   )
@@ -376,6 +376,13 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
     setStep(step - 1)
   }
 
+  // the server no longer has the file: only a new upload helps
+  const startOver = (): void => {
+    fileCheck.forget()
+    reset()
+    setStep(0)
+  }
+
   const close = (): void => {
     if (step === IMPORT_STEP) {
       // a running import goes on, with its file; once it has ended, nothing of it is needed any more
@@ -470,7 +477,9 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
     if (check.kind === 'failed' || check.kind === 'cancelled' || check.kind === 'unreachable') {
       return (
         <CheckProblem
+          onBack={ back }
           onRetry={ fileCheck.retry }
+          onStartOver={ startOver }
           problem={ check }
         />
       )

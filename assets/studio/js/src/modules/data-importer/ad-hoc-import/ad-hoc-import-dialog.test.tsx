@@ -250,6 +250,17 @@ const checkedRows = {
 
 const checkStatus = (given: object = {}): object => ({ state: 'done', jobRunId: 41, processedRows: 4, totalRows: 4, error: null, ...given })
 
+// as RTK Query: data keeps the last answer while skipped or loading, currentData only answers the arguments asked for
+const cachedQuery = (answer: () => object | undefined) => {
+  let last: object | undefined
+  return (_: unknown, { skip }: { skip: boolean }): object => {
+    const current = skip ? undefined : answer()
+    last = current ?? last
+
+    return { data: last, currentData: current, isFetching: !skip && current === undefined, refetch: mockRefetchCheck }
+  }
+}
+
 const select = (label: string, value: string): void => {
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
 }
@@ -280,8 +291,8 @@ beforeEach(() => {
   mockLoadMapping.mockResolvedValue({ data: mappingAnswer })
   mockStartCheck.mockResolvedValue({ data: { jobRunId: 41 } })
   mockLoadCheckStatus.mockResolvedValue({ data: checkStatus() })
-  mockLoadCheckSummary.mockImplementation((_: unknown, { skip }: { skip: boolean }) => ({ data: skip ? undefined : checkSummary, refetch: mockRefetchCheck }))
-  mockListCheckRows.mockImplementation((_: unknown, { skip }: { skip: boolean }) => ({ data: skip ? undefined : checkedRows, isFetching: false, refetch: mockRefetchCheck }))
+  mockLoadCheckSummary.mockImplementation(cachedQuery(() => checkSummary))
+  mockListCheckRows.mockImplementation(cachedQuery(() => checkedRows))
   mockAbortCheck.mockResolvedValue({ data: undefined })
   mockStartRun.mockResolvedValue({ data: {} })
   mockDiscardRun.mockResolvedValue({ data: undefined })
@@ -1434,6 +1445,54 @@ describe('the preview step', () => {
     await toPreview()
 
     expect(screen.getByRole('alert').textContent).toContain('The server answered with error 504. Try again in a moment.')
+    expect(importButton().disabled).toBe(true)
+  })
+
+  it('sends settings the server refused to start with back to the mapping with its reason, instead of a retry', async () => {
+    mockStartCheck.mockResolvedValue({ error: { status: 422, data: { message: 'Column Artikelnr is not in the file' } } })
+
+    await toPreview()
+
+    const alert = screen.getByRole('alert')
+    expect(alert.textContent).toContain('The check could not start with these settings.')
+    expect(alert.textContent).toContain('Column Artikelnr is not in the file')
+    expect(alert.textContent).not.toContain('Try again in a moment')
+
+    fireEvent.click(within(alert).getByRole('button', { name: 'Back to mapping' }))
+
+    expect(screen.getByText('Mapping', { selector: 'li' }).getAttribute('aria-current')).toBe('step')
+    expect(mockStartCheck).toHaveBeenCalledTimes(1)
+  })
+
+  it('starts over when the file is gone before the check starts', async () => {
+    mockStartCheck.mockResolvedValue({ error: { status: 404, data: { message: 'File file-1 not found' } } })
+
+    await toPreview()
+
+    const alert = screen.getByRole('alert')
+    expect(alert.textContent).toContain('The file is no longer on the server. Upload it again.')
+
+    fireEvent.click(within(alert).getByRole('button', { name: 'Start over' }))
+
+    expect(screen.getByText('File', { selector: 'li' }).getAttribute('aria-current')).toBe('step')
+    expect(screen.getByLabelText('drop zone')).toBeTruthy()
+  })
+
+  it('shows nothing of the check before while the summary of a new one loads', async () => {
+    let summary: object | undefined = checkSummary
+    mockLoadCheckSummary.mockImplementation(cachedQuery(() => summary))
+    await toPreview()
+    expect(importButton().textContent).toBe('Import 2 objects')
+
+    summary = undefined
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    pickField('Bezeichnung', 'Image')
+    await act(async () => { fireEvent.click(nextButton()) })
+    await settle()
+
+    expect(mockStartCheck).toHaveBeenCalledTimes(2)
+    expect(screen.queryByText('All 4 rows checked')).toBeNull()
+    expect(importButton().textContent).toBe('Import 0 objects')
     expect(importButton().disabled).toBe(true)
   })
 

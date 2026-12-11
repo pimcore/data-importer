@@ -549,6 +549,10 @@ data-importer.ad-hoc-import.preview.check.retry: Försök igen
 data-importer.ad-hoc-import.preview.check.unreachable: Servern svarade inte. Försök igen om en stund.
 data-importer.ad-hoc-import.preview.check.unreachable-status: 'Servern svarade med fel {{status}}. Försök igen om en stund.'
 data-importer.ad-hoc-import.preview.check.refused: Importen kunde inte starta med den här kontrollen. Kontrollera filen igen.
+data-importer.ad-hoc-import.preview.check.not-accepted: Kontrollen kunde inte starta med de här inställningarna.
+data-importer.ad-hoc-import.preview.check.back-to-mapping: Tillbaka till mapping
+data-importer.ad-hoc-import.preview.check.file-gone: Filen finns inte längre på servern. Ladda upp den igen.
+data-importer.ad-hoc-import.preview.check.start-over: Börja om
 data-importer.ad-hoc-import.run.importing: 'Importerar {{count}} objekt'
 data-importer.ad-hoc-import.run.count-of: '{{done}} av {{total}}'
 data-importer.ad-hoc-import.run.saving: Sparar

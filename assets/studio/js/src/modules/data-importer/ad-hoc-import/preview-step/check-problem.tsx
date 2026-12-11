@@ -11,7 +11,7 @@
 import React from 'react'
 import { useTranslation } from '@pimcore/studio-ui-bundle/app'
 import { Alert, Button } from '@pimcore/studio-ui-bundle/components'
-import { type CheckCall } from './check-state'
+import { isRefusal, type CheckCall } from './check-state'
 
 export type CheckProblemKind =
   | { kind: 'failed', error: string | null }
@@ -23,18 +23,23 @@ export type CheckProblemKind =
 export interface CheckProblemProps {
   problem: CheckProblemKind
   onRetry: () => void
+  // the settings were refused: they need changing, not a retry
+  onBack?: () => void
+  // the file is gone: only a new upload helps
+  onStartOver?: () => void
 }
 
 /**
  * What went wrong with the check, in words, with the one action that helps.
  */
-export const CheckProblem = ({ problem, onRetry }: CheckProblemProps): React.JSX.Element => {
+export const CheckProblem = ({ problem, onRetry, onBack, onStartOver }: CheckProblemProps): React.JSX.Element => {
   const { t } = useTranslation()
 
   let message: string
   let description: string | undefined
   let type: 'error' | 'warning' | 'info' = 'error'
   let action = t('data-importer.ad-hoc-import.preview.check.again')
+  let onAction = onRetry
 
   switch (problem.kind) {
     case 'failed':
@@ -50,7 +55,20 @@ export const CheckProblem = ({ problem, onRetry }: CheckProblemProps): React.JSX
       description = problem.message ?? undefined
       type = 'warning'
       break
-    default:
+    case 'unreachable':
+      if (problem.call === 'start' && problem.status === 404 && onStartOver !== undefined) {
+        message = t('data-importer.ad-hoc-import.preview.check.file-gone')
+        action = t('data-importer.ad-hoc-import.preview.check.start-over')
+        onAction = onStartOver
+        break
+      }
+      if (problem.call === 'start' && isRefusal(problem.status) && onBack !== undefined) {
+        message = t('data-importer.ad-hoc-import.preview.check.not-accepted')
+        description = problem.message ?? undefined
+        action = t('data-importer.ad-hoc-import.preview.check.back-to-mapping')
+        onAction = onBack
+        break
+      }
       message = problem.status === null
         ? t('data-importer.ad-hoc-import.preview.check.unreachable')
         : t('data-importer.ad-hoc-import.preview.check.unreachable-status', { status: problem.status })
@@ -64,7 +82,7 @@ export const CheckProblem = ({ problem, onRetry }: CheckProblemProps): React.JSX
     <Alert
       action={ (
         <Button
-          onClick={ onRetry }
+          onClick={ onAction }
           size="small"
         >
           { action }

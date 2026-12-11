@@ -72,20 +72,19 @@ const summary = (given: Partial<CheckSummary> = {}): CheckSummary => ({
 
 const refetch = jest.fn()
 
-// the server's page of the checked rows, as the rows endpoint filters and pages them
-const serve = (checked: CheckRow[]): void => {
-  mockRowsQuery.mockImplementation(({ errorsOnly, page, pageSize }: RowsArg, { skip }: { skip: boolean }) => {
-    if (skip) {
-      return { data: undefined, error: undefined, isFetching: false, refetch }
+// the server's page of the checked rows, as the rows endpoint filters and pages them; as RTK Query, data keeps the
+// last answer while skipped or loading, currentData only answers the arguments asked for
+const serve = (checked: CheckRow[], loading: (arg: RowsArg) => boolean = () => false): void => {
+  let last: unknown
+  mockRowsQuery.mockImplementation((arg: RowsArg, { skip }: { skip: boolean }) => {
+    if (skip || loading(arg)) {
+      return { data: last, currentData: undefined, error: undefined, isFetching: !skip, refetch }
     }
+    const { errorsOnly, page, pageSize } = arg
     const kept = errorsOnly ? checked.filter(hasErrors) : checked
+    last = { totalItems: kept.length, items: kept.slice((page - 1) * pageSize, page * pageSize) }
 
-    return {
-      data: { totalItems: kept.length, items: kept.slice((page - 1) * pageSize, page * pageSize) },
-      error: undefined,
-      isFetching: false,
-      refetch
-    }
+    return { data: last, currentData: last, error: undefined, isFetching: false, refetch }
   })
 }
 
@@ -298,6 +297,24 @@ describe('the preview step', () => {
     expect(lastArg()).toEqual({ fileId: 'file-1', errorsOnly: true, page: 1, pageSize: 100 })
     expect(cells().map((cellsOfRow) => cellsOfRow[0])).toEqual(['142'])
     expect(screen.getByText('1 / 1')).toBeTruthy()
+  })
+
+  it('shows no rows of the page before while the next one loads, and keeps the total and the pager', () => {
+    const many = Array.from({ length: 150 }, (_, index) => row({ row: index + 2, matchValue: `NH-${index}` }))
+    serve(many, ({ page }) => page === 2)
+    render(<PreviewStep
+      errorMode="skip"
+      fileId="file-1"
+      summary={ summary({ rowCount: 150 }) }
+           />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'next page' }))
+
+    expect(lastArg()).toEqual({ fileId: 'file-1', errorsOnly: false, page: 2, pageSize: 100 })
+    expect(cells()).toHaveLength(0)
+    expect(screen.getByRole('table').getAttribute('aria-busy')).toBe('true')
+    expect(screen.getByText('Total 150 items')).toBeTruthy()
+    expect(screen.getByText('2 / 2')).toBeTruthy()
   })
 
   it('says so in words when the rows cannot be loaded, and asks again', () => {

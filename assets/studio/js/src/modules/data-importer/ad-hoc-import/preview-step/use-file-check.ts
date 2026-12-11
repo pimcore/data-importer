@@ -15,7 +15,18 @@ import {
   useBundleDataImporterAdHocImportStartCheckMutation,
   useLazyBundleDataImporterAdHocImportLoadCheckStatusQuery
 } from '../../data-importer-api-slice-enhanced'
-import { CHECK_POLLING_MS, phaseOfError, phaseOfStatus, sameSettings, type CheckPhase, type RequestError } from './check-state'
+import {
+  CHECK_POLLING_MS,
+  CHECK_STATUS_RETRIES,
+  isRefusal,
+  isRunning,
+  phaseOfError,
+  phaseOfStatus,
+  sameSettings,
+  statusCodeOf,
+  type CheckPhase,
+  type RequestError
+} from './check-state'
 import { type DryRunParameters } from './preview-state'
 
 interface Checked {
@@ -38,8 +49,14 @@ export interface FileCheck {
   abandon: () => void
 }
 
+// a start waiting for the server's answer
+interface PendingStart {
+  // the dialog closed meanwhile: the check it starts is of no use
+  dropped: boolean
+}
+
 export const useFileCheck = (): FileCheck => {
-  const [phase, setPhaseState] = useState<CheckPhase>({ kind: 'idle' })
+  const [phase, setPhase] = useState<CheckPhase>({ kind: 'idle' })
   const [startCheck] = useBundleDataImporterAdHocImportStartCheckMutation()
   const [loadStatus] = useLazyBundleDataImporterAdHocImportLoadCheckStatusQuery()
   const [abortCheck] = useAdHocImportAbortCheckMutation()
@@ -47,13 +64,21 @@ export const useFileCheck = (): FileCheck => {
   const phaseRef = useRef(phase)
   const checked = useRef<Checked | null>(null)
   const jobRunId = useRef<number | null>(null)
-  // only the answers to the latest start or poll count
+  // only the answers to the latest check count; a pause does not change it
   const generation = useRef(0)
+  // only the status answers of the latest round of asking count
+  const round = useRef(0)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pendingStart = useRef<PendingStart | null>(null)
+  const paused = useRef(false)
+  // status answers missed in a row
+  const failures = useRef(0)
+  // a check the server no longer knows is started once more, not over and over
+  const restarted = useRef(false)
 
-  const setPhase = (next: CheckPhase): void => {
+  const changePhase = (next: CheckPhase): void => {
     phaseRef.current = next
-    setPhaseState(next)
+    setPhase(next)
   }
 
   const stopPolling = (): number => {
@@ -62,61 +87,100 @@ export const useFileCheck = (): FileCheck => {
       timer.current = null
     }
 
-    return ++generation.current
+    return ++round.current
+  }
+
+  const later = (fileId: string, current: number, wait: number): void => {
+    timer.current = setTimeout(() => { poll(fileId, current) }, wait)
+  }
+
+  const statusFailed = (fileId: string, current: number, error: RequestError): void => {
+    const status = statusCodeOf(error)
+    const known = checked.current
+    if (status === 404 && known !== null && !restarted.current) {
+      restarted.current = true
+      start(known.fileId, known.parameters)
+      return
+    }
+    if (!isRefusal(status) && failures.current < CHECK_STATUS_RETRIES) {
+      failures.current += 1
+      later(fileId, current, CHECK_POLLING_MS * 2 ** failures.current)
+      return
+    }
+
+    failures.current = 0
+    changePhase(phaseOfError(error, 'status'))
   }
 
   const poll = (fileId: string, current: number): void => {
     void loadStatus({ fileId }).then((result) => {
-      if (current !== generation.current) {
+      if (current !== round.current) {
         return
       }
       if (result.error !== undefined || result.data === undefined) {
-        setPhase(phaseOfError((result.error ?? { status: 'FETCH_ERROR' }) as RequestError, 'status'))
+        statusFailed(fileId, current, (result.error ?? { status: 'FETCH_ERROR' }) as RequestError)
         return
       }
 
+      failures.current = 0
       jobRunId.current = result.data.jobRunId ?? jobRunId.current
       const next = phaseOfStatus(result.data)
-      setPhase(next)
+      changePhase(next)
       if (next.kind === 'running') {
-        timer.current = setTimeout(() => { poll(fileId, current) }, CHECK_POLLING_MS)
+        later(fileId, current, CHECK_POLLING_MS)
       }
     })
   }
 
   const start = (fileId: string, parameters: DryRunParameters): void => {
-    const current = stopPolling()
+    stopPolling()
+    const current = ++generation.current
     checked.current = { fileId, parameters }
     jobRunId.current = null
-    setPhase({ kind: 'starting' })
+    failures.current = 0
+    const pending: PendingStart = { dropped: false }
+    pendingStart.current = pending
+    changePhase({ kind: 'starting' })
 
     void startCheck({ fileId, bundleDataImporterAdHocImportDryRunParameters: parameters }).then((result) => {
+      const failed = 'error' in result && result.error !== undefined
+      if (pending.dropped && !failed) {
+        void abortCheck({ jobRunId: result.data.jobRunId })
+        return
+      }
       if (current !== generation.current) {
         return
       }
-      if ('error' in result && result.error !== undefined) {
-        setPhase(phaseOfError(result.error as RequestError, 'start'))
+      pendingStart.current = null
+      if (failed) {
+        changePhase(phaseOfError(result.error as RequestError, 'start'))
         return
       }
 
       jobRunId.current = result.data.jobRunId
-      setPhase({ kind: 'running', jobRunId: result.data.jobRunId, processedRows: 0, totalRows: null })
-      poll(fileId, current)
+      changePhase({ kind: 'running', jobRunId: result.data.jobRunId, processedRows: 0, totalRows: null })
+      if (!paused.current) {
+        poll(fileId, stopPolling())
+      }
     })
   }
 
   const check = (fileId: string, parameters: DryRunParameters): void => {
+    paused.current = false
     const known = checked.current
     const same = known !== null && known.fileId === fileId && sameSettings(known.parameters, parameters)
     const { kind } = phaseRef.current
-    if (same && kind === 'done') {
+    // a start still waiting goes on asking once it is answered
+    if (same && (kind === 'done' || kind === 'starting')) {
       return
     }
-    if (same && (kind === 'running' || kind === 'starting')) {
+    if (same && kind === 'running') {
+      failures.current = 0
       poll(fileId, stopPolling())
       return
     }
 
+    restarted.current = false
     start(fileId, parameters)
   }
 
@@ -125,6 +189,8 @@ export const useFileCheck = (): FileCheck => {
     if (known === null) {
       return
     }
+    paused.current = false
+    restarted.current = false
     const current = phaseRef.current
     if (current.kind === 'unreachable' && current.call === 'status') {
       poll(known.fileId, stopPolling())
@@ -139,34 +205,59 @@ export const useFileCheck = (): FileCheck => {
     if (id === null) {
       return
     }
+    const current = generation.current
 
     void abortCheck({ jobRunId: id }).then((result) => {
       if ('error' in result && result.error !== undefined) {
         trackError(new ApiError(result.error))
         return
       }
+      // a newer check, or the check's end, came first
+      if (current !== generation.current || !isRunning(phaseRef.current)) {
+        return
+      }
 
       stopPolling()
-      setPhase({ kind: 'cancelled' })
+      changePhase({ kind: 'cancelled' })
     })
+  }
+
+  const pause = (): void => {
+    paused.current = true
+    stopPolling()
   }
 
   const forget = (): void => {
     stopPolling()
+    generation.current += 1
+    pendingStart.current = null
     checked.current = null
-    setPhase({ kind: 'idle' })
+    jobRunId.current = null
+    changePhase({ kind: 'idle' })
+  }
+
+  // a check still going is aborted, even one whose start the server has not answered yet
+  const drop = (): void => {
+    const going = isRunning(phaseRef.current)
+    stopPolling()
+    generation.current += 1
+    if (pendingStart.current !== null) {
+      pendingStart.current.dropped = true
+      pendingStart.current = null
+    } else if (going && jobRunId.current !== null) {
+      void abortCheck({ jobRunId: jobRunId.current })
+    }
+    checked.current = null
+    jobRunId.current = null
   }
 
   const abandon = (): void => {
-    const running = phaseRef.current.kind === 'running' || phaseRef.current.kind === 'starting'
-    stopPolling()
-    if (running && jobRunId.current !== null) {
-      void abortCheck({ jobRunId: jobRunId.current })
-    }
+    drop()
+    changePhase({ kind: 'idle' })
   }
 
-  // no polling outlives the dialog
-  useEffect(() => () => { stopPolling() }, [])
+  // nothing of the check outlives the dialog
+  useEffect(() => () => { drop() }, [])
 
-  return { phase, check, retry, cancel, pause: stopPolling, forget, abandon }
+  return { phase, check, retry, cancel, pause, forget, abandon }
 }

@@ -58,8 +58,8 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(PAGE_SIZE)
 
-  // asked anew for every check: the rows of one before must not show
-  const { data: rows, error: rowsError, isFetching, refetch } = useBundleDataImporterAdHocImportListCheckRowsQuery(
+  // asked anew for every check; only currentData answers the page asked for, data keeps the last one while the next loads
+  const { currentData: rows, data: lastRows, error: rowsError, isFetching, refetch } = useBundleDataImporterAdHocImportListCheckRowsQuery(
     { fileId, errorsOnly, page, pageSize },
     { skip: summary === undefined, refetchOnMountOrArgChange: true }
   )
@@ -182,12 +182,13 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
     ]
   }, [summary, errorMode, styles, t])
 
-  if (summary === undefined || (rows === undefined && rowsError === undefined)) {
+  if (summary === undefined || (lastRows === undefined && rowsError === undefined)) {
     return <Skeleton active />
   }
 
   const counts = summary.counts[errorMode]
-  const totalItems = rows?.totalItems ?? 0
+  // the pages stay while the next one loads
+  const totalItems = (rows ?? lastRows)?.totalItems ?? 0
 
   return (
     <div>
