@@ -12,6 +12,7 @@
 
 namespace Pimcore\Bundle\DataImporterBundle\DependencyInjection;
 
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileInspector;
 use Pimcore\Bundle\DataImporterBundle\EventListener\DataImporterListener;
 use Pimcore\Bundle\DataImporterBundle\Maintenance\RestartQueueWorkersTask;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Suggestion\AiSuggestionStage;
@@ -68,6 +69,9 @@ final class PimcoreDataImporterExtension extends Extension implements PrependExt
 
         $definition = $container->getDefinition(RestartQueueWorkersTask::class);
         $definition->setArgument('$messengerQueueActivated', $config['messenger_queue_processing']['activated']);
+
+        $container->getDefinition(FileInspector::class)
+            ->setArgument('$maxCells', $config['ad_hoc_import']['xlsx']['max_cells']);
 
         $definition = $container->getDefinition(AiSuggestionStage::class);
         $definition->setArgument('$enabled', $config['mapping_suggestions']['ai']['enabled']);

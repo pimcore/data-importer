@@ -1044,7 +1044,7 @@ export type BundleDataImporterCronValidationResponse = {
     message: string;
 };
 export type BundleDataImporterAdHocImportFileResponse = {
-    /** Rows a file may have */
+    /** Deprecated, always 0: a file has no row limit */
     maxRows: number;
     /** The stored file; null if it was refused for good and not kept */
     fileId?: string | null;

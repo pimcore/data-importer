@@ -79,6 +79,9 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
 
     private const string NOTHING_WRITTEN = 'nothing is written';
 
+    // the rows the import took before it checked in the background
+    private const int SYNC_ROWS = 5000;
+
     private const string FILE_WITHOUT_WEIGHT = "sku;weight\nSKU-1;\n";
 
     private const string OBJECT_NAMESPACE = '\\Pimcore\\Model\\DataObject\\';
@@ -253,13 +256,13 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $this->assertSame($before, $this->snapshot(), self::NOTHING_WRITTEN);
     }
 
-    // the largest file the import takes is answered in one dry run, every row of it, within a bounded memory
+    // a file of the rows the old limit took is still answered in one dry run, every row of it, within a bounded memory
     public function testAFileOfTheMostRowsTakenIsCheckedInFull(): void
     {
         $this->createObjects();
         $before = $this->snapshot();
         $csv = "sku;name;price\nSKU-1;Armchair;2.50\n";
-        for ($row = 3; $row <= FileInspector::MAX_ROWS + 1; $row++) {
+        for ($row = 3; $row <= self::SYNC_ROWS + 1; $row++) {
             $csv .= sprintf("BULK-%d;Item %d;%s\n", $row, $row, $row % 1000 === 0 ? 'many' : '1.25');
         }
         $fileId = $this->upload($csv, 'products.csv');
@@ -272,10 +275,10 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         ));
         $peak = memory_get_peak_usage() - $baseline;
 
-        $this->assertCount(FileInspector::MAX_ROWS, $rows);
+        $this->assertCount(self::SYNC_ROWS, $rows);
         $this->assertSame('update', $rows[2]['action']);
         $this->assertSame(
-            [FileInspector::MAX_ROWS - 1, 0],
+            [self::SYNC_ROWS - 1, 0],
             [
                 count(array_filter($rows, static fn (array $row): bool => $row['action'] === 'create')),
                 count(array_filter($rows, static fn (array $row): bool => $row['error'] !== null)),
