@@ -71,7 +71,7 @@ services:
         class: Pimcore\Bundle\DataImporterBundle\Service\Studio\PreviewRowsService
 
     # public for tests/_support/Walkthrough/run-ad-hoc-import-walkthrough.php, as a booted kernel hands out no other;
-    # so are the run service below and the token storage's alias
+    # so are the dry run and run services below and the token storage's alias
     pimcore.data_importer.ad_hoc_walkthrough.token_storage:
         alias: security.token_storage
         public: true
@@ -91,6 +91,10 @@ services:
 
     Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface:
         class: Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunService
+        public: true
+
+    Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportCheckServiceInterface:
+        class: Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportCheckService
 
     Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportRunServiceInterface:
         class: Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportRunService
@@ -121,3 +125,6 @@ services:
     Pimcore\Bundle\DataImporterBundle\AdHocImport\TransformationChain: ~
     Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunMessages: ~
     Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunner: ~
+    Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\ActingUser: ~
+    Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckRunner: ~
+    Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckHandler: ~

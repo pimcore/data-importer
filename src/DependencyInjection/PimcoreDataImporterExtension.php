@@ -12,6 +12,7 @@
 
 namespace Pimcore\Bundle\DataImporterBundle\DependencyInjection;
 
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckHandler;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileInspector;
 use Pimcore\Bundle\DataImporterBundle\EventListener\DataImporterListener;
 use Pimcore\Bundle\DataImporterBundle\Maintenance\RestartQueueWorkersTask;
@@ -91,6 +92,13 @@ final class PimcoreDataImporterExtension extends Extension implements PrependExt
 
         $loader->load('studio_ui.yaml');
         $loader->load('pimcore/studio_backend.yaml');
+
+        // its own context: a failed check fails its job run without stopping the workers, whatever the default
+        if ($container->hasExtension('pimcore_generic_execution_engine')) {
+            $container->prependExtensionConfig('pimcore_generic_execution_engine', [
+                'execution_context' => [CheckHandler::CONTEXT => ['error_handling' => 'continue_on_error']],
+            ]);
+        }
 
         // the agent bundle is optional: with it, the mapping suggestions' agent is available
         if ($container->hasExtension('pimcore_agent')) {

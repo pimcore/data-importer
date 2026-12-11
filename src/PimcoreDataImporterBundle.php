@@ -21,6 +21,7 @@ use Pimcore\Bundle\DataImporterBundle\DependencyInjection\CompilerPass\LoaderCon
 use Pimcore\Bundle\DataImporterBundle\DependencyInjection\CompilerPass\MappingConfigurationFactoryPass;
 use Pimcore\Bundle\DataImporterBundle\DependencyInjection\CompilerPass\ResolverConfigurationFactoryPass;
 use Pimcore\Bundle\DataImporterBundle\DependencyInjection\PimcoreDataImporterExtension;
+use Pimcore\Bundle\GenericExecutionEngineBundle\PimcoreGenericExecutionEngineBundle;
 use Pimcore\Extension\Bundle\AbstractPimcoreBundle;
 use Pimcore\Extension\Bundle\Installer\InstallerInterface;
 use Pimcore\Extension\Bundle\Traits\PackageVersionTrait;
@@ -60,6 +61,8 @@ final class PimcoreDataImporterBundle extends AbstractPimcoreBundle implements D
     {
         $collection->addBundle(PimcoreDataHubBundle::class, 20);
         $collection->addBundle(new FlysystemBundle());
+        // the ad hoc import checks a file as a job run of the engine
+        $collection->addBundle(PimcoreGenericExecutionEngineBundle::class);
         $collection->addBundle(
             PimcoreApplicationLoggerBundle::class,
             10

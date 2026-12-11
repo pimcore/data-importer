@@ -20,6 +20,7 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Pimcore\Bundle\DataHubBundle\Configuration;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunMessages;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunner;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunRow;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileInspector;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileStore;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileType;
@@ -253,6 +254,41 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $this->assertSame(['old' => 'Chair', 'new' => 'Stool'], $xlsxRows[2]['values'][0]);
         $this->assertSame('No object has the ID 999999999', $xlsxRows[3]['error']);
 
+        $this->assertSame($before, $this->snapshot(), self::NOTHING_WRITTEN);
+    }
+
+    // the background check plans the file a block at a time; a duplicate a block apart is found as in one piece
+    public function testAFileCheckedInBlocksFindsWhatItsWholeCheckFinds(): void
+    {
+        $this->createObjects();
+        $before = $this->snapshot();
+        $fileId = $this->upload(self::CSV, 'products.csv');
+        $service = $this->service();
+        $whole = array_map(
+            static fn (DryRunRow $row): array => $row->toArray(),
+            $service->check($fileId, $this->mappedHere(), $this->user)->results
+        );
+
+        $blocks = $service->checkInBlocks($fileId, $this->mappedHere(), $this->user, 2);
+        $runner = new DryRunner($this->tester->grabService(MappingApplicationScope::class), $this->messages());
+        $inBlocks = [];
+        $offsets = [];
+        foreach ($blocks->blocks as $offset => $block) {
+            $offsets[] = $offset;
+            foreach ($runner->run($block->dryRun) as $row) {
+                $inBlocks[] = $row->toArray();
+            }
+        }
+
+        $this->assertSame([0, 2, 4, 6, 8], $offsets);
+        $this->assertSame(9, $blocks->total);
+        $this->assertSame($service->fingerprint($fileId, $this->mappedHere(), $this->user), $blocks->fingerprint);
+        $this->assertSame($whole, $inBlocks);
+        $this->assertSame(
+            'sku SKU-1 is in the file twice (row 2)',
+            $inBlocks[2]['error'],
+            'row 4, a block after row 2'
+        );
         $this->assertSame($before, $this->snapshot(), self::NOTHING_WRITTEN);
     }
 

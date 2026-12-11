@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\Service\Studio;
 
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckBlocks;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\CheckedFile;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileType;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\ImportPlan;
@@ -44,13 +45,40 @@ interface AdHocImportDryRunServiceInterface
 
     /**
      * What dryRun() does, for a caller that goes on with the file: the plan the rows were checked by and each row's
-     * result. The current user's rights are checked, as for a dry run.
+     * result. The user's rights are checked, as for a dry run. The result is kept as the file's last check, which a
+     * run starts from.
      *
      * @throws NotFoundHttpException if the user has no such file, or the folder or configuration is not found
      * @throws ForbiddenException if the user may not import into the folders or create objects of the class
      * @throws InvalidArgumentException if the file, its settings, the match or the mapping cannot be imported
      */
     public function check(string $fileId, AdHocImportDryRunParameters $parameters, User $user): CheckedFile;
+
+    /**
+     * What check() checks the user's rights and the settings by, without reading the file: the fingerprint of a check
+     * with these parameters, as it is kept with the check's result.
+     *
+     * @throws NotFoundHttpException if the user has no such file, or the folder or configuration is not found
+     * @throws ForbiddenException if the user may not import into the folders or create objects of the class
+     * @throws InvalidArgumentException if the match or the configuration cannot be used
+     */
+    public function fingerprint(string $fileId, AdHocImportDryRunParameters $parameters, User $user): string;
+
+    /**
+     * What check() does, cut into blocks of rows for a check in the background: the rights and the mapping are checked
+     * now, each block is read and planned only when it is iterated.
+     *
+     * @throws NotFoundHttpException if the user has no such file, or the folder or configuration is not found
+     * @throws ForbiddenException if the user may not import into the folders or create objects of the class
+     * @throws InvalidArgumentException if the file, its settings, the match or the mapping cannot be imported; also
+     *     while the blocks are iterated, for a row the file cannot give
+     */
+    public function checkInBlocks(
+        string $fileId,
+        AdHocImportDryRunParameters $parameters,
+        User $user,
+        int $blockSize
+    ): CheckBlocks;
 
     /**
      * The plan of a run already started, built again where no current user exists; a run checks every object itself.
