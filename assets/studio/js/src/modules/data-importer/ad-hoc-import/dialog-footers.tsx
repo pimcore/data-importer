@@ -31,6 +31,13 @@ const useStyles = createStyles(({ token, css }) => ({
   `,
   decided: css`
     color: ${token.colorSuccess};
+  `,
+  // a link-coloured text button with a button's own inline padding (15px), where ModalFooter strips its links to
+  // none; tripled to win over ModalFooter's '.footer .ant-btn-link'
+  textButton: css`
+    &&& {
+      padding: 0 calc(${token.paddingContentHorizontal}px - ${token.lineWidth}px);
+    }
   `
 }))
 
@@ -114,16 +121,18 @@ interface DecisionFooterProps {
 
 const DecisionFooter = ({ isDeciding, onBackToMapping, onDiscard, onMerge, run, runFileId }: DecisionFooterProps): React.JSX.Element => {
   const { t } = useTranslation()
+  const { styles } = useStyles()
 
   return (
     <DialogFooter
       justify="space-between"
     >
-      <Flex gap="small">
+      <Flex gap="extra-small">
         <Button href={ failedRowsUrl(runFileId) }>
           { t('data-importer.ad-hoc-import.result.download-failed', { count: run.failed }) }
         </Button>
         <Button
+          className={ styles.textButton }
           disabled={ isDeciding }
           onClick={ onDiscard }
           type="link"
@@ -131,7 +140,7 @@ const DecisionFooter = ({ isDeciding, onBackToMapping, onDiscard, onMerge, run, 
           { t('data-importer.ad-hoc-import.decision.discard') }
         </Button>
       </Flex>
-      <Flex gap="small">
+      <Flex gap="extra-small">
         { onBackToMapping !== undefined && (
           <Button
             disabled={ isDeciding }

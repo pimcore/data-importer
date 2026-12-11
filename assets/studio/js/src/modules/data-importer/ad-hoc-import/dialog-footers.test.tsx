@@ -10,8 +10,10 @@
 
 import React from 'react'
 import { cleanup, render, screen } from '@testing-library/react'
-import { PreviewFooter, StepFooter } from './dialog-footers'
+import { ImportFooter, PreviewFooter, StepFooter } from './dialog-footers'
+import { type ImportRun } from './import-step/import-state'
 
+jest.mock('@pimcore/studio-ui-bundle/api', () => ({ getPrefix: () => '/pimcore-studio/api' }))
 jest.mock('@pimcore/studio-ui-bundle/app', () => {
   // every token reads as its own name, nested ones as their path
   const token = (path: string): object => new Proxy({}, {
@@ -26,7 +28,18 @@ jest.mock('@pimcore/studio-ui-bundle/app', () => {
     })
   }
 })
-jest.mock('@pimcore/studio-ui-bundle/components', () => jest.requireActual<{ components: object }>('../../../../test/support/ad-hoc-import').components)
+jest.mock('@pimcore/studio-ui-bundle/components', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { createElement } = require('react') as typeof React
+  const { components } = jest.requireActual<{ components: Record<string, React.FC<object>> }>('../../../../test/support/ad-hoc-import')
+
+  return {
+    ...components,
+    // the gap and class name the footer passes, which the shared stand-ins drop
+    Flex: ({ gap, ...props }: { gap?: string }) => createElement('div', { 'data-gap': gap }, createElement(components.Flex, props)),
+    Button: ({ className, ...props }: { className?: string }) => createElement('span', { className }, createElement(components.Button, props))
+  }
+})
 
 const footer = (undecided?: number): void => {
   render(
@@ -72,5 +85,32 @@ describe('the footer of the preview', () => {
     )
 
     expect(screen.getByText('Rows with errors').className).toMatch(/color: colorTextSecondary;/)
+  })
+})
+
+describe('the footer of a run waiting for the decision', () => {
+  const renderDecision = (): void => {
+    render(
+      <ImportFooter
+        decision={ { isDeciding: false, onBackToMapping: () => {}, onDiscard: () => {}, onMerge: () => {} } }
+        onClose={ () => {} }
+        run={ { state: 'decision', updated: 300, created: 5, failed: 4 } as unknown as ImportRun }
+        runFileId="file-1"
+      />
+    )
+  }
+
+  it('sets its buttons 8px apart on either side, as the board does', () => {
+    renderDecision()
+
+    const gaps = Array.from(document.querySelectorAll('[data-gap]')).map((flex) => flex.getAttribute('data-gap'))
+    expect(gaps).toEqual(['extra-small', 'extra-small'])
+  })
+
+  it('gives "Discard import" a text button\'s 15px at either side, not the bare link\'s none', () => {
+    renderDecision()
+
+    const discard = screen.getByText('Discard import').closest('span')!
+    expect(discard.className).toMatch(/&&& \{\s*padding: 0 calc\(paddingContentHorizontalpx - lineWidthpx\);/)
   })
 })
