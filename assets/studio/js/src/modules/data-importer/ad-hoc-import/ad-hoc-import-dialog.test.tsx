@@ -53,7 +53,11 @@ jest.mock('../data-importer-api-slice-enhanced', () => ({
   useBundleDataImporterAdHocImportLoadMatchFieldsQuery: (...args: unknown[]) => mockLoadMatchFields(...args),
   useBundleDataImporterAdHocImportLoadMappingMutation: () => [mockLoadMapping],
   useBundleDataImporterAdHocImportListConfigurationsQuery: (...args: unknown[]) => mockListConfigurations(...args),
-  useBundleDataImporterAdHocImportDryRunMutation: () => [mockDryRun],
+  useBundleDataImporterAdHocImportStartCheckMutation: () => [mockStartCheck],
+  useLazyBundleDataImporterAdHocImportLoadCheckStatusQuery: () => [mockLoadCheckStatus],
+  useBundleDataImporterAdHocImportLoadCheckSummaryQuery: (...args: unknown[]) => mockLoadCheckSummary(...args),
+  useBundleDataImporterAdHocImportListCheckRowsQuery: (...args: unknown[]) => mockListCheckRows(...args),
+  useAdHocImportAbortCheckMutation: () => [mockAbortCheck],
   useBundleDataImporterAdHocImportStartRunMutation: () => [mockStartRun],
   useBundleDataImporterAdHocImportDiscardRunMutation: () => [mockDiscardRun],
   useBundleDataImporterAdHocImportLoadRunQuery: (...args: unknown[]) => mockLoadRun(...args),
@@ -75,7 +79,12 @@ const mockDeleteFile = jest.fn()
 const mockLoadMatchFields = jest.fn()
 const mockLoadMapping = jest.fn()
 const mockListConfigurations = jest.fn()
-const mockDryRun = jest.fn()
+const mockStartCheck = jest.fn()
+const mockLoadCheckStatus = jest.fn()
+const mockLoadCheckSummary = jest.fn()
+const mockListCheckRows = jest.fn()
+const mockAbortCheck = jest.fn()
+const mockRefetchCheck = jest.fn()
 const mockStartRun = jest.fn()
 const mockDiscardRun = jest.fn()
 const mockLoadRun = jest.fn()
@@ -85,7 +94,7 @@ const mockListWaitingRuns = jest.fn()
 const mockRefetchRun = jest.fn()
 
 const csv: InspectedFile = {
-  maxRows: 5000,
+  maxRows: 0,
   fileId: 'file-1',
   type: 'csv',
   delimiter: ';',
@@ -209,11 +218,21 @@ const productsConfiguration = {
 
 const closedConfiguration = { ...productsConfiguration, name: 'closed', unusable: 'folder-not-allowed' }
 
-const dryRunAnswer = {
+const checkSummary = {
   matchColumn: 'Artikelnr',
   newObjectsFolder: '/Products/Outdoor',
   fields: [{ key: 'title', language: null, label: 'Title' }],
-  rows: [
+  rowCount: 4,
+  withErrors: 2,
+  counts: {
+    skip: { updated: 1, created: 1, imported: 2, skipped: 2 },
+    values: { updated: 2, created: 1, imported: 3, skipped: 1 }
+  }
+}
+
+const checkedRows = {
+  totalItems: 4,
+  items: [
     { row: 2, matchValue: 'NH-1001', action: 'update', error: null, values: [{ old: 'Jacket', new: 'Trail jacket' }], invalid: [], blocked: false },
     { row: 3, matchValue: 'NH-1002', action: 'create', error: null, values: [{ old: null, new: 'Fleece' }], invalid: [], blocked: false },
     {
@@ -228,6 +247,8 @@ const dryRunAnswer = {
     { row: 5, matchValue: 'NH-1001', action: null, error: 'SKU NH-1001 is in the file twice (row 2)', values: [{ old: null, new: 'Again' }], invalid: [], blocked: false }
   ]
 }
+
+const checkStatus = (given: object = {}): object => ({ state: 'done', jobRunId: 41, processedRows: 4, totalRows: 4, error: null, ...given })
 
 const select = (label: string, value: string): void => {
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
@@ -257,7 +278,11 @@ beforeEach(() => {
   })
   mockDeleteFile.mockResolvedValue({ data: undefined })
   mockLoadMapping.mockResolvedValue({ data: mappingAnswer })
-  mockDryRun.mockResolvedValue({ data: dryRunAnswer })
+  mockStartCheck.mockResolvedValue({ data: { jobRunId: 41 } })
+  mockLoadCheckStatus.mockResolvedValue({ data: checkStatus() })
+  mockLoadCheckSummary.mockImplementation((_: unknown, { skip }: { skip: boolean }) => ({ data: skip ? undefined : checkSummary, refetch: mockRefetchCheck }))
+  mockListCheckRows.mockImplementation((_: unknown, { skip }: { skip: boolean }) => ({ data: skip ? undefined : checkedRows, isFetching: false, refetch: mockRefetchCheck }))
+  mockAbortCheck.mockResolvedValue({ data: undefined })
   mockStartRun.mockResolvedValue({ data: {} })
   mockDiscardRun.mockResolvedValue({ data: undefined })
   mockLoadRun.mockImplementation(() => ({ data: undefined, refetch: mockRefetchRun }))
@@ -859,26 +884,24 @@ describe('an XLSX the server read', () => {
     })
   })
 
-  it('keeps the sheets of a workbook whose first sheet is over the limit', async () => {
+  it('keeps the sheets of a workbook whose first sheet reaches too far', async () => {
     renderDialog()
 
-    await dropAndRead({ ...xlsx, refusal: 'too-many-rows', rowCount: 8412, columns: [] }, 'catalogue.xlsx')
+    await dropAndRead({ ...xlsx, refusal: 'too-many-cells', rowCount: 0, columns: [] }, 'catalogue.xlsx')
 
-    expect(within(screen.getByRole('alert')).getByText('This file has 8,412 rows; an ad hoc import takes up to 5,000.')).toBeTruthy()
+    expect(within(screen.getByRole('alert')).getByText('This sheet reaches too far for an ad hoc import.')).toBeTruthy()
     expect(screen.getByLabelText('Sheet')).toBeTruthy()
   })
 })
 
 describe('a refused file', () => {
-  it('over the limit says so with its numbers and offers nothing else', async () => {
+  it('that reaches too far shows its size and offers nothing else', async () => {
     renderDialog()
 
-    await dropAndRead(refused({ type: 'xlsx', refusal: 'too-many-rows', rowCount: 8412 }), 'northhike-full-catalogue.xlsx', 2100000)
+    await dropAndRead(refused({ type: 'xlsx', refusal: 'too-many-cells' }), 'northhike-full-catalogue.xlsx', 2100000)
 
-    expect(screen.getByText('8,412 rows · 2.1 MB')).toBeTruthy()
-    const alert = within(screen.getByRole('alert'))
-    expect(alert.getByText('This file has 8,412 rows; an ad hoc import takes up to 5,000.')).toBeTruthy()
-    expect(alert.getByText('Split the file, or import it with a Data Importer configuration in the Data Hub.')).toBeTruthy()
+    expect(screen.getByText('2.1 MB')).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toContain('This sheet reaches too far for an ad hoc import.')
     expect(screen.queryByLabelText('Sheet')).toBeNull()
     expect(screen.queryByRole('table')).toBeNull()
     expect(screen.queryByRole('region', { name: 'Objects' })).toBeNull()
@@ -922,7 +945,7 @@ describe('a refused file', () => {
 
   it('can be removed without a delete, as nothing was kept, to try another', async () => {
     renderDialog()
-    await dropAndRead(refused({ type: 'xlsx', refusal: 'too-many-rows', rowCount: 8412 }), 'big.xlsx')
+    await dropAndRead(refused({ type: 'xlsx', refusal: 'too-many-cells' }), 'big.xlsx')
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove file' }))
 
@@ -1272,20 +1295,26 @@ describe('the mapping step with a configuration', () => {
 })
 
 describe('the preview step', () => {
+  // the check starts, its state is asked for: each answer a tick later
+  const settle = async (): Promise<void> => {
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)) })
+  }
+
   const toPreview = async (): Promise<void> => {
     renderDialog()
     await dropAndRead(csv)
     chooseWhatToMatchBy()
     await act(async () => { fireEvent.click(nextButton()) })
     await act(async () => { fireEvent.click(nextButton()) })
+    await settle()
   }
 
   const importButton = (): HTMLButtonElement => screen.getByRole<HTMLButtonElement>('button', { name: /^Import \d+ objects$/ })
 
-  it('checks every row of the file with the mapping as it stands and shows what the import would do', async () => {
+  it('checks every row of the file in the background with the mapping as it stands and shows what the import would do', async () => {
     await toPreview()
 
-    expect(mockDryRun).toHaveBeenCalledWith({
+    expect(mockStartCheck).toHaveBeenCalledWith({
       fileId: 'file-1',
       bundleDataImporterAdHocImportDryRunParameters: {
         delimiter: ';',
@@ -1306,6 +1335,12 @@ describe('the preview step', () => {
         ]
       }
     })
+    expect(mockLoadCheckStatus).toHaveBeenCalledWith({ fileId: 'file-1' })
+    expect(mockLoadCheckSummary).toHaveBeenLastCalledWith({ fileId: 'file-1' }, { skip: false, refetchOnMountOrArgChange: true })
+    expect(mockListCheckRows).toHaveBeenLastCalledWith(
+      { fileId: 'file-1', errorsOnly: false, page: 1, pageSize: 100 },
+      { skip: false, refetchOnMountOrArgChange: true }
+    )
     expect(screen.getByText('Preview', { selector: 'li' }).getAttribute('aria-current')).toBe('step')
     expect(screen.getByText('All 4 rows checked')).toBeTruthy()
     expect(screen.getByText('SKU NH-1001 is in the file twice (row 2)')).toBeTruthy()
@@ -1314,7 +1349,7 @@ describe('the preview step', () => {
     expect(importButton().disabled).toBe(false)
   })
 
-  it('imports the rows with invalid values without them when so chosen', async () => {
+  it('imports the rows with invalid values without them when so chosen, as the check counted', async () => {
     await toPreview()
     expect(screen.getByLabelText<HTMLSelectElement>('Rows with errors').value).toBe('skip')
 
@@ -1333,44 +1368,142 @@ describe('the preview step', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'products' }))
     await act(async () => { fireEvent.click(nextButton()) })
 
-    expect(mockDryRun.mock.calls[0][0].bundleDataImporterAdHocImportDryRunParameters).toMatchObject({
+    expect(mockStartCheck.mock.calls[0][0].bundleDataImporterAdHocImportDryRunParameters).toMatchObject({
       configuration: 'products',
       configurationColumns: { Artikelnr: 'Artikelnr', Bezeichnung: 'Bezeichnung' },
       newObjectsFolder: '/Products/Imported'
     })
   })
 
-  it('reports a check that failed and imports nothing', async () => {
-    const failure = { status: 422, data: { message: 'Field color cannot be imported into.' } }
-    mockDryRun.mockResolvedValue({ error: failure })
+  it('shows the check going on with its progress and cannot import until it is done', async () => {
+    mockLoadCheckStatus.mockResolvedValue({ data: checkStatus({ state: 'running', processedRows: 1500, totalRows: 6000 }) })
 
     await toPreview()
 
-    expect(screen.getByText('The file could not be checked.')).toBeTruthy()
-    expect(mockTrackError).toHaveBeenCalledWith(expect.objectContaining({ details: failure }))
-    expect(importButton().textContent).toBe('Import 0 objects')
+    expect(screen.getByText('Checking file…')).toBeTruthy()
+    expect(screen.getAllByText('1,500 of 6,000 rows')).toHaveLength(2)
+    expect(screen.getByRole<HTMLProgressElement>('progressbar').value).toBe(25)
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(importButton().disabled).toBe(true)
+    expect(mockLoadCheckSummary).toHaveBeenLastCalledWith({ fileId: 'file-1' }, { skip: true, refetchOnMountOrArgChange: true })
   })
 
-  it('forgets a check whose step was left, and checks again on the way back', async () => {
+  it('reads the file before it counts its rows', async () => {
+    mockLoadCheckStatus.mockResolvedValue({ data: checkStatus({ state: 'running', processedRows: 0, totalRows: null }) })
+
+    await toPreview()
+
+    expect(screen.getAllByText('Reading the file…')).toHaveLength(2)
+    expect(screen.getByRole('progressbar').getAttribute('data-status')).toBe('active')
+  })
+
+  it('cancels the check through its job run and offers to check again', async () => {
+    mockLoadCheckStatus.mockResolvedValue({ data: checkStatus({ state: 'running', processedRows: 10, totalRows: 6000 }) })
+    await toPreview()
+
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Cancel check' })) })
+
+    expect(mockAbortCheck).toHaveBeenCalledWith({ jobRunId: 41 })
+    expect(screen.getByRole('alert').textContent).toContain('The check was cancelled.')
+    expect(importButton().disabled).toBe(true)
+
+    mockLoadCheckStatus.mockResolvedValue({ data: checkStatus() })
+    fireEvent.click(screen.getByRole('button', { name: 'Check again' }))
+    await settle()
+
+    expect(mockStartCheck).toHaveBeenCalledTimes(2)
+    expect(screen.getByText('All 4 rows checked')).toBeTruthy()
+  })
+
+  it('reports a check that failed with the server\'s reason and imports nothing', async () => {
+    mockLoadCheckStatus.mockResolvedValue({ data: checkStatus({ state: 'failed', processedRows: 0, totalRows: null, error: 'Field color cannot be imported into.' }) })
+
+    await toPreview()
+
+    const alert = screen.getByRole('alert')
+    expect(alert.textContent).toContain('The file could not be checked.')
+    expect(alert.textContent).toContain('Field color cannot be imported into.')
+    expect(importButton().textContent).toBe('Import 0 objects')
+    expect(importButton().disabled).toBe(true)
+    expect(within(alert).getByRole('button', { name: 'Check again' })).toBeTruthy()
+  })
+
+  it('says in words when the server does not answer the start, instead of an empty step', async () => {
+    mockStartCheck.mockResolvedValue({ error: { status: 504, data: '<html>Gateway Timeout</html>' } })
+
+    await toPreview()
+
+    expect(screen.getByRole('alert').textContent).toContain('The server answered with error 504. Try again in a moment.')
+    expect(importButton().disabled).toBe(true)
+  })
+
+  it('says in words when the summary cannot be loaded, and asks for it again', async () => {
+    mockLoadCheckSummary.mockImplementation((_: unknown, { skip }: { skip: boolean }) => ({
+      data: undefined,
+      error: skip ? undefined : { status: 'FETCH_ERROR', error: 'TypeError: Failed to fetch' },
+      refetch: mockRefetchCheck
+    }))
+
+    await toPreview()
+
+    expect(screen.getByRole('alert').textContent).toContain('The server did not answer. Try again in a moment.')
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(mockRefetchCheck).toHaveBeenCalled()
+    expect(importButton().disabled).toBe(true)
+  })
+
+  it('keeps the check of an unchanged mapping on the way back and on, and checks a changed one anew', async () => {
+    await toPreview()
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    await act(async () => { fireEvent.click(nextButton()) })
+    await settle()
+
+    expect(mockStartCheck).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('All 4 rows checked')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Don’t import Bezeichnung' }))
+    fireEvent.click(screen.getByRole('button', { name: /Not imported \(1\)/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Restore Bezeichnung' }))
+    pickField('Bezeichnung', 'Image')
+    await act(async () => { fireEvent.click(nextButton()) })
+    await settle()
+
+    expect(mockStartCheck).toHaveBeenCalledTimes(2)
+  })
+
+  it('goes on asking after a check left running on the way back and on, without starting it again', async () => {
     let answer: (value: unknown) => void = () => {}
-    mockDryRun.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+    mockStartCheck.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
     renderDialog()
     await dropAndRead(csv)
     chooseWhatToMatchBy()
     await act(async () => { fireEvent.click(nextButton()) })
     fireEvent.click(nextButton())
 
-    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
+    expect(screen.getByText('Checking file…')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
-    await act(async () => { answer({ error: { status: 500, data: {} } }) })
+    await act(async () => { answer({ data: { jobRunId: 41 } }) })
 
-    expect(mockTrackError).not.toHaveBeenCalled()
+    expect(mockLoadCheckStatus).not.toHaveBeenCalled()
     expect(screen.getByText('Mapping', { selector: 'li' }).getAttribute('aria-current')).toBe('step')
 
     await act(async () => { fireEvent.click(nextButton()) })
+    await settle()
 
-    expect(mockDryRun).toHaveBeenCalledTimes(2)
+    expect(mockStartCheck).toHaveBeenCalledTimes(1)
     expect(screen.getByText('All 4 rows checked')).toBeTruthy()
+  })
+
+  it('cancels a check still going when the dialog is closed', async () => {
+    mockLoadCheckStatus.mockResolvedValue({ data: checkStatus({ state: 'running', processedRows: 10, totalRows: 6000 }) })
+    await toPreview()
+
+    fireEvent.click(screen.getByLabelText('close dialog'))
+
+    expect(mockAbortCheck).toHaveBeenCalledWith({ jobRunId: 41 })
+    expect(mockDeleteFile).toHaveBeenCalledWith({ fileId: 'file-1' })
+    expect(onClose).toHaveBeenCalled()
   })
 
   describe('importing', () => {
@@ -1637,12 +1770,29 @@ describe('the preview step', () => {
     })
 
     it('stays on the preview when the import cannot start', async () => {
-      mockStartRun.mockResolvedValue({ error: { status: 422 } })
+      mockStartRun.mockResolvedValue({ error: { status: 500 } })
       await startImport()
 
       expect(mockTrackError).toHaveBeenCalled()
       expect(screen.queryByText('Importing 2 objects')).toBeNull()
       expect(importButton()).toBeTruthy()
+    })
+
+    it('says why the import did not start on the check, and checks again', async () => {
+      mockStartRun.mockResolvedValue({ error: { status: 422, data: { message: 'File file-1 has no finished check with these settings; check it again.' } } })
+      await startImport()
+
+      const alert = screen.getByRole('alert')
+      expect(alert.textContent).toContain('The import could not start on this check. Check the file again.')
+      expect(alert.textContent).toContain('File file-1 has no finished check with these settings; check it again.')
+      expect(mockTrackError).not.toHaveBeenCalled()
+      expect(screen.getByText('All 4 rows checked')).toBeTruthy()
+
+      fireEvent.click(within(alert).getByRole('button', { name: 'Check again' }))
+      await settle()
+
+      expect(mockStartCheck).toHaveBeenCalledTimes(2)
+      expect(screen.queryByRole('alert')).toBeNull()
     })
   })
 })

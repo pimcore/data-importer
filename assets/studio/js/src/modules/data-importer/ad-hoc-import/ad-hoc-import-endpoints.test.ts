@@ -43,6 +43,11 @@ beforeEach(() => {
   sent.length = 0
 })
 
+// the cache's removal timers of the queries asked for would outlive the suite
+afterAll(() => {
+  store.dispatch(api.util.resetApiState())
+})
+
 describe('the ad hoc import endpoints', () => {
   it('post the file', async () => {
     const body = { file: new Blob(['sku\n']), folderId: 5 }
@@ -160,6 +165,48 @@ describe('the ad hoc import endpoints', () => {
     expect(sent).toEqual([{ url: `${FILE_URL}/id-1/dry-run`, method: 'POST', body: parameters }])
   })
 
+  it('start a check of a file in the background, ask after it, page its rows and load its summary', async () => {
+    const parameters = { folderId: 7, classId: 'CAR', matchBy: 'field' as const, matchColumn: '0', matchField: 'sku' }
+
+    await store.dispatch(api.endpoints.bundleDataImporterAdHocImportStartCheck.initiate({
+      fileId: 'id-1',
+      bundleDataImporterAdHocImportDryRunParameters: parameters
+    }))
+    await store.dispatch(api.endpoints.bundleDataImporterAdHocImportLoadCheckStatus.initiate({ fileId: 'id-1' }))
+    await store.dispatch(api.endpoints.bundleDataImporterAdHocImportListCheckRows.initiate({ fileId: 'id-1', errorsOnly: true, page: 2, pageSize: 100 }))
+    await store.dispatch(api.endpoints.bundleDataImporterAdHocImportLoadCheckSummary.initiate({ fileId: 'id-1' }))
+
+    expect(sent).toEqual([
+      { url: `${FILE_URL}/id-1/check`, method: 'POST', body: parameters },
+      { url: `${FILE_URL}/id-1/check` },
+      { url: `${FILE_URL}/id-1/check/rows`, params: { errorsOnly: true, page: 2, pageSize: 100 } },
+      { url: `${FILE_URL}/id-1/check/summary` }
+    ])
+  })
+
+  it('cancel a check through the execution engine\'s abort of its job run', async () => {
+    await store.dispatch(api.endpoints.adHocImportAbortCheck.initiate({ jobRunId: 41 }))
+
+    expect(sent).toEqual([{ url: '/pimcore-studio/api/execution-engine/abort/41', method: 'POST' }])
+  })
+
+  it('load the summary of a file again once a new check of it starts', async () => {
+    const summary = store.dispatch(api.endpoints.bundleDataImporterAdHocImportLoadCheckSummary.initiate({ fileId: 'id-2' }))
+    await summary
+    sent.length = 0
+
+    await store.dispatch(api.endpoints.bundleDataImporterAdHocImportStartCheck.initiate({
+      fileId: 'id-2',
+      bundleDataImporterAdHocImportDryRunParameters: { folderId: 7, classId: 'CAR', matchBy: 'id', matchColumn: '0' }
+    }))
+    for (let tick = 0; tick < 10 && sent.length < 2; tick++) {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    }
+    summary.unsubscribe()
+
+    expect(sent).toContainEqual({ url: `${FILE_URL}/id-2/check/summary` })
+  })
+
   it('start, ask after and forget the run of a file', async () => {
     const settings = {
       folderId: 7,
@@ -197,6 +244,9 @@ describe('the ad hoc import endpoints', () => {
     const startRun = api.endpoints.bundleDataImporterAdHocImportStartRun.useMutation
     const loadRun = api.endpoints.bundleDataImporterAdHocImportLoadRun.useQuery
     const discardRun = api.endpoints.bundleDataImporterAdHocImportDiscardRun.useMutation
+    const startCheck = api.endpoints.bundleDataImporterAdHocImportStartCheck.useMutation
+    const checkRows = api.endpoints.bundleDataImporterAdHocImportListCheckRows.useQuery
+    const checkSummary = api.endpoints.bundleDataImporterAdHocImportLoadCheckSummary.useQuery
 
     expect(generated.useBundleDataImporterAdHocImportUploadFileMutation).toBe(api.endpoints.bundleDataImporterAdHocImportUploadFile.useMutation)
     expect(enhanced.useBundleDataImporterConnectionListQuery).toBe(api.endpoints.bundleDataImporterConnectionList.useQuery)
@@ -212,7 +262,12 @@ describe('the ad hoc import endpoints', () => {
       expect(hooks.useBundleDataImporterAdHocImportStartRunMutation).toBe(startRun)
       expect(hooks.useBundleDataImporterAdHocImportLoadRunQuery).toBe(loadRun)
       expect(hooks.useBundleDataImporterAdHocImportDiscardRunMutation).toBe(discardRun)
+      expect(hooks.useBundleDataImporterAdHocImportStartCheckMutation).toBe(startCheck)
+      expect(hooks.useBundleDataImporterAdHocImportListCheckRowsQuery).toBe(checkRows)
+      expect(hooks.useBundleDataImporterAdHocImportLoadCheckSummaryQuery).toBe(checkSummary)
     }
+    expect(enhanced.useLazyBundleDataImporterAdHocImportLoadCheckStatusQuery).toBe(api.endpoints.bundleDataImporterAdHocImportLoadCheckStatus.useLazyQuery)
+    expect(enhanced.useAdHocImportAbortCheckMutation).toBe(api.endpoints.adHocImportAbortCheck.useMutation)
   })
 
   it('ask for a page of the objects a run saved, of one kind', async () => {

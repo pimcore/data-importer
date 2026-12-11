@@ -346,10 +346,8 @@ data-importer.ad-hoc-import.file.drop: Trascinare qui un file XLSX o CSV, oppure
 data-importer.ad-hoc-import.file.remove: Rimuovi file
 data-importer.ad-hoc-import.file.cancel-upload: Annulla upload
 data-importer.ad-hoc-import.file.summary: '{{rows}} righe · {{columns}} colonne · {{size}}'
-data-importer.ad-hoc-import.file.summary-refused: '{{rows}} righe · {{size}}'
 data-importer.ad-hoc-import.file.progress: '{{percent}} % · {{loaded}} di {{total}}'
-data-importer.ad-hoc-import.refused.too-many-rows: 'Questo file ha {{rows}} righe; un''importazione ad hoc ne accetta al massimo {{limit}}.'
-data-importer.ad-hoc-import.refused.too-many-rows-hint: Dividere il file oppure importarlo con una configurazione Data Importer nel Data Hub.
+data-importer.ad-hoc-import.refused.too-many-cells-hint: Dividere il file oppure importarlo con una configurazione Data Importer nel Data Hub.
 data-importer.ad-hoc-import.refused.too-many-cells: Questo foglio è troppo esteso per un'importazione ad hoc.
 data-importer.ad-hoc-import.refused.unreadable: 'Questo file non può essere letto come {{type}}.'
 data-importer.ad-hoc-import.refused.wrong-format: Possono essere importati solo file XLSX e CSV.
@@ -539,6 +537,18 @@ data-importer.ad-hoc-import.preview.error-mode.skip: Saltale
 data-importer.ad-hoc-import.preview.error-mode.values: Importale senza i valori non validi
 data-importer.ad-hoc-import.preview.import: 'Importa {{count}} oggetti'
 data-importer.ad-hoc-import.preview.failed: Impossibile controllare il file.
+data-importer.ad-hoc-import.preview.check.running: 'Controllo del file…'
+data-importer.ad-hoc-import.preview.check.reading: 'Lettura del file…'
+data-importer.ad-hoc-import.preview.check.rows: Controllo delle righe
+data-importer.ad-hoc-import.preview.check.progress: '{{done}} di {{total}} righe'
+data-importer.ad-hoc-import.preview.check.nothing-written: Nulla viene scritto fino all'importazione.
+data-importer.ad-hoc-import.preview.check.cancel: Annulla controllo
+data-importer.ad-hoc-import.preview.check.cancelled: Il controllo è stato annullato.
+data-importer.ad-hoc-import.preview.check.again: Controlla di nuovo
+data-importer.ad-hoc-import.preview.check.retry: Riprova
+data-importer.ad-hoc-import.preview.check.unreachable: Il server non ha risposto. Riprovare tra un momento.
+data-importer.ad-hoc-import.preview.check.unreachable-status: 'Il server ha risposto con l''errore {{status}}. Riprovare tra un momento.'
+data-importer.ad-hoc-import.preview.check.refused: Impossibile avviare l'importazione con questo controllo. Controllare di nuovo il file.
 data-importer.ad-hoc-import.run.importing: 'Importazione di {{count}} oggetti'
 data-importer.ad-hoc-import.run.count-of: '{{done}} di {{total}}'
 data-importer.ad-hoc-import.run.saving: Salvataggio in corso

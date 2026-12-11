@@ -346,10 +346,8 @@ data-importer.ad-hoc-import.file.drop: Sleep een XLSX- of CSV-bestand hierheen, 
 data-importer.ad-hoc-import.file.remove: Bestand verwijderen
 data-importer.ad-hoc-import.file.cancel-upload: Upload annuleren
 data-importer.ad-hoc-import.file.summary: '{{rows}} rijen · {{columns}} kolommen · {{size}}'
-data-importer.ad-hoc-import.file.summary-refused: '{{rows}} rijen · {{size}}'
 data-importer.ad-hoc-import.file.progress: '{{percent}} % · {{loaded}} van {{total}}'
-data-importer.ad-hoc-import.refused.too-many-rows: 'Dit bestand heeft {{rows}} rijen; een ad-hoc-import verwerkt er maximaal {{limit}}.'
-data-importer.ad-hoc-import.refused.too-many-rows-hint: Splits het bestand, of importeer het met een Data Importer-configuratie in de Data Hub.
+data-importer.ad-hoc-import.refused.too-many-cells-hint: Splits het bestand, of importeer het met een Data Importer-configuratie in de Data Hub.
 data-importer.ad-hoc-import.refused.too-many-cells: Dit blad is te groot voor een ad-hoc-import.
 data-importer.ad-hoc-import.refused.unreadable: 'Dit bestand kan niet als {{type}} worden gelezen.'
 data-importer.ad-hoc-import.refused.wrong-format: Alleen XLSX- en CSV-bestanden kunnen worden geïmporteerd.
@@ -539,6 +537,18 @@ data-importer.ad-hoc-import.preview.error-mode.skip: Overslaan
 data-importer.ad-hoc-import.preview.error-mode.values: Importeren zonder de ongeldige waarden
 data-importer.ad-hoc-import.preview.import: '{{count}} objecten importeren'
 data-importer.ad-hoc-import.preview.failed: Het bestand kon niet worden gecontroleerd.
+data-importer.ad-hoc-import.preview.check.running: 'Bestand wordt gecontroleerd…'
+data-importer.ad-hoc-import.preview.check.reading: 'Bestand wordt gelezen…'
+data-importer.ad-hoc-import.preview.check.rows: Rijen worden gecontroleerd
+data-importer.ad-hoc-import.preview.check.progress: '{{done}} van {{total}} rijen'
+data-importer.ad-hoc-import.preview.check.nothing-written: Er wordt niets geschreven tot je importeert.
+data-importer.ad-hoc-import.preview.check.cancel: Controle annuleren
+data-importer.ad-hoc-import.preview.check.cancelled: De controle is geannuleerd.
+data-importer.ad-hoc-import.preview.check.again: Opnieuw controleren
+data-importer.ad-hoc-import.preview.check.retry: Opnieuw proberen
+data-importer.ad-hoc-import.preview.check.unreachable: De server gaf geen antwoord. Probeer het zo meteen opnieuw.
+data-importer.ad-hoc-import.preview.check.unreachable-status: 'De server antwoordde met fout {{status}}. Probeer het zo meteen opnieuw.'
+data-importer.ad-hoc-import.preview.check.refused: De import kon niet starten met deze controle. Controleer het bestand opnieuw.
 data-importer.ad-hoc-import.run.importing: '{{count}} objecten importeren'
 data-importer.ad-hoc-import.run.count-of: '{{done}} van {{total}}'
 data-importer.ad-hoc-import.run.saving: Opslaan

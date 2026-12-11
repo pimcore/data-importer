@@ -8,10 +8,12 @@
  *  @license    Pimcore Open Core License (POCL)
  */
 
+/* eslint-disable max-lines */
 import React from 'react'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { PreviewStep } from './preview-step'
-import { type DryRun, type DryRunRow } from './preview-state'
+import { type CheckSummary } from './check-state'
+import { hasErrors, type CheckRow } from './preview-state'
 
 jest.mock('@pimcore/studio-ui-bundle/app', () => ({
   ...jest.requireActual<object>('../../../../../test/support/ad-hoc-import'),
@@ -19,7 +21,14 @@ jest.mock('@pimcore/studio-ui-bundle/app', () => ({
 }))
 jest.mock('@pimcore/studio-ui-bundle/components', () => jest.requireActual<{ components: object }>('../../../../../test/support/ad-hoc-import').components)
 
-const row = (given: Partial<DryRunRow>): DryRunRow => ({
+interface RowsArg { fileId: string, errorsOnly: boolean, page: number, pageSize: number }
+
+const mockRowsQuery = jest.fn()
+jest.mock('../../data-importer-api-slice-enhanced', () => ({
+  useBundleDataImporterAdHocImportListCheckRowsQuery: (arg: unknown, options: unknown) => mockRowsQuery(arg, options)
+}))
+
+const row = (given: Partial<CheckRow>): CheckRow => ({
   row: 2,
   matchValue: 'NH-1001',
   action: 'update',
@@ -30,7 +39,7 @@ const row = (given: Partial<DryRunRow>): DryRunRow => ({
   ...given
 })
 
-const rows: DryRunRow[] = [
+const rows: CheckRow[] = [
   row({}),
   row({ row: 3, matchValue: 'NH-1077', action: 'create', values: [{ old: null, new: '129.00' }, { old: null, new: 'green' }] }),
   row({
@@ -48,33 +57,69 @@ const rows: DryRunRow[] = [
   })
 ]
 
-const dryRun = (given: DryRunRow[] = rows): DryRun => ({
+const summary = (given: Partial<CheckSummary> = {}): CheckSummary => ({
   matchColumn: 'SKU',
   newObjectsFolder: '/Products/Outdoor',
   fields: [{ key: 'price', language: null, label: 'Price' }, { key: 'title', language: 'de', label: 'Title' }],
-  rows: given
+  rowCount: 4,
+  withErrors: 2,
+  counts: {
+    skip: { updated: 1, created: 1, imported: 2, skipped: 2 },
+    values: { updated: 2, created: 1, imported: 3, skipped: 1 }
+  },
+  ...given
 })
+
+const refetch = jest.fn()
+
+// the server's page of the checked rows, as the rows endpoint filters and pages them
+const serve = (checked: CheckRow[]): void => {
+  mockRowsQuery.mockImplementation(({ errorsOnly, page, pageSize }: RowsArg, { skip }: { skip: boolean }) => {
+    if (skip) {
+      return { data: undefined, error: undefined, isFetching: false, refetch }
+    }
+    const kept = errorsOnly ? checked.filter(hasErrors) : checked
+
+    return {
+      data: { totalItems: kept.length, items: kept.slice((page - 1) * pageSize, page * pageSize) },
+      error: undefined,
+      isFetching: false,
+      refetch
+    }
+  })
+}
 
 const cells = (): string[][] => within(screen.getByRole('table')).getAllByRole('row').slice(1)
   .map((tableRow) => within(tableRow).getAllByRole('cell').map((cell) => cell.textContent ?? ''))
 
+const lastArg = (): RowsArg => mockRowsQuery.mock.calls[mockRowsQuery.mock.calls.length - 1][0] as RowsArg
+
+beforeEach(() => {
+  mockRowsQuery.mockReset()
+  refetch.mockReset()
+  serve(rows)
+})
+
 afterEach(cleanup)
 
 describe('the preview step', () => {
-  it('shows that it checks until the dry run answered', () => {
+  it('waits for the summary of the check before it asks for rows', () => {
     render(<PreviewStep
-      dryRun={ null }
       errorMode="skip"
+      fileId="file-1"
+      summary={ undefined }
            />)
 
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
     expect(screen.queryByRole('table')).toBeNull()
+    expect(mockRowsQuery.mock.calls[0][1]).toMatchObject({ skip: true, refetchOnMountOrArgChange: true })
   })
 
-  it('counts what skipping the rows with errors does and lists every row with its action and values', () => {
+  it('counts what the check says skipping the rows with errors does and lists every row with its action and values', () => {
     render(<PreviewStep
-      dryRun={ dryRun() }
       errorMode="skip"
+      fileId="file-1"
+      summary={ summary() }
            />)
 
     expect(screen.getByText('will be updated').previousSibling?.textContent).toBe('1')
@@ -93,8 +138,9 @@ describe('the preview step', () => {
 
   it('imports a row without the values its fields cannot take when so chosen, and still skips one without an object', () => {
     render(<PreviewStep
-      dryRun={ dryRun() }
       errorMode="values"
+      fileId="file-1"
+      summary={ summary() }
            />)
 
     expect(screen.getByText('will be updated').previousSibling?.textContent).toBe('2')
@@ -110,9 +156,11 @@ describe('the preview step', () => {
       blocked: true
     })
 
+    serve([blocked])
     render(<PreviewStep
-      dryRun={ { ...dryRun(), rows: [blocked] } }
       errorMode="values"
+      fileId="file-1"
+      summary={ summary() }
            />)
 
     expect(cells()[0][2]).toBe('skipped')
@@ -121,8 +169,9 @@ describe('the preview step', () => {
 
   it('sets the row number apart from the values', () => {
     render(<PreviewStep
-      dryRun={ dryRun() }
       errorMode="skip"
+      fileId="file-1"
+      summary={ summary() }
            />)
 
     const numbers = within(screen.getByRole('table')).getAllByRole('row').slice(1)
@@ -136,15 +185,17 @@ describe('the preview step', () => {
       .map((tableRow) => within(tableRow).getAllByRole('cell')[5].querySelector('span span')?.classList[0] ?? null)
 
     render(<PreviewStep
-      dryRun={ dryRun() }
       errorMode="skip"
+      fileId="file-1"
+      summary={ summary() }
            />)
     expect(tones()).toEqual([null, null, 'error', 'error'])
     cleanup()
 
     render(<PreviewStep
-      dryRun={ dryRun() }
       errorMode="values"
+      fileId="file-1"
+      summary={ summary() }
            />)
     expect(tones()).toEqual([null, null, 'warning', 'error'])
   })
@@ -158,8 +209,9 @@ describe('the preview step', () => {
       })
 
     render(<PreviewStep
-      dryRun={ dryRun() }
       errorMode="values"
+      fileId="file-1"
+      summary={ summary() }
            />)
 
     expect(marks()).toEqual([[false, false], [false, false], [false, true], [true, false]])
@@ -173,19 +225,16 @@ describe('the preview step', () => {
       { key: 'title', language: 'en', label: 'Title' }
     ]
     const values = [{ old: '99.00', new: '99.00' }, { old: 'blue', new: 'navy' }, { old: 'Northhike', new: 'Northhike' }, { old: null, new: 'Shell' }]
-    const folding = {
-      ...dryRun(),
-      fields,
-      rows: [
-        row({ values }),
-        row({ row: 3, values, invalid: [{ field: 1, label: 'Color', value: 'Türkis', message: 'Color “Türkis” is no option of Color' }] }),
-        row({ row: 4, action: null, error: '2 objects have SKU NH-1001', values })
-      ]
-    }
+    serve([
+      row({ values }),
+      row({ row: 3, values, invalid: [{ field: 1, label: 'Color', value: 'Türkis', message: 'Color “Türkis” is no option of Color' }] }),
+      row({ row: 4, action: null, error: '2 objects have SKU NH-1001', values })
+    ])
 
     render(<PreviewStep
-      dryRun={ folding }
       errorMode="values"
+      fileId="file-1"
+      summary={ summary({ fields }) }
            />)
 
     expect(within(screen.getByRole('table')).getAllByRole('columnheader').map((cell) => cell.textContent))
@@ -199,8 +248,9 @@ describe('the preview step', () => {
 
   it('shows the total apart from the pager', () => {
     render(<PreviewStep
-      dryRun={ dryRun() }
       errorMode="skip"
+      fileId="file-1"
+      summary={ summary() }
            />)
 
     const total = screen.getByText('Total 4 items')
@@ -208,37 +258,61 @@ describe('the preview step', () => {
     expect(total.classList.contains('total')).toBe(true)
   })
 
-  it('shows only the rows with errors when asked to', () => {
+  it('asks the server for only the rows with errors when asked to', () => {
     render(<PreviewStep
-      dryRun={ dryRun() }
       errorMode="skip"
+      fileId="file-1"
+      summary={ summary() }
            />)
 
     fireEvent.click(screen.getByLabelText('Errors only'))
 
+    expect(lastArg()).toEqual({ fileId: 'file-1', errorsOnly: true, page: 1, pageSize: 100 })
     expect(cells().map((cellsOfRow) => cellsOfRow[0])).toEqual(['4', '5'])
     expect(screen.getByText('Total 2 items')).toBeTruthy()
   })
 
-  it('pages the rows, a hundred at a time, and goes back to a page that still has rows', () => {
+  it('asks the server for a page of a hundred rows at a time, and for the first again with errors only', () => {
     const many = Array.from({ length: 150 }, (_, index) => row({ row: index + 2, matchValue: `NH-${index}` }))
     many[140] = row({ row: 142, action: null, error: 'sku is empty', values: [] })
+    serve(many)
     render(<PreviewStep
-      dryRun={ dryRun(many) }
       errorMode="skip"
+      fileId="file-1"
+      summary={ summary({ rowCount: 150 }) }
            />)
 
+    expect(lastArg()).toEqual({ fileId: 'file-1', errorsOnly: false, page: 1, pageSize: 100 })
     expect(cells()).toHaveLength(100)
     expect(screen.getByText('Total 150 items')).toBeTruthy()
+    expect(screen.getByText('All 150 rows checked')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'next page' }))
 
+    expect(lastArg()).toEqual({ fileId: 'file-1', errorsOnly: false, page: 2, pageSize: 100 })
     expect(cells()).toHaveLength(50)
     expect(cells()[0][0]).toBe('102')
 
     fireEvent.click(screen.getByLabelText('Errors only'))
 
+    expect(lastArg()).toEqual({ fileId: 'file-1', errorsOnly: true, page: 1, pageSize: 100 })
     expect(cells().map((cellsOfRow) => cellsOfRow[0])).toEqual(['142'])
     expect(screen.getByText('1 / 1')).toBeTruthy()
+  })
+
+  it('says so in words when the rows cannot be loaded, and asks again', () => {
+    mockRowsQuery.mockReturnValue({ data: undefined, error: { status: 504, data: 'Gateway Timeout' }, isFetching: false, refetch })
+    render(<PreviewStep
+      errorMode="skip"
+      fileId="file-1"
+      summary={ summary() }
+           />)
+
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.getByRole('alert').textContent).toContain('The server answered with error 504. Try again in a moment.')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(refetch).toHaveBeenCalledTimes(1)
   })
 })

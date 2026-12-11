@@ -346,10 +346,8 @@ data-importer.ad-hoc-import.file.drop: Dra og slipp en XLSX- eller CSV-fil her, 
 data-importer.ad-hoc-import.file.remove: Fjern fil
 data-importer.ad-hoc-import.file.cancel-upload: Avbryt opplasting
 data-importer.ad-hoc-import.file.summary: '{{rows}} rader · {{columns}} kolonner · {{size}}'
-data-importer.ad-hoc-import.file.summary-refused: '{{rows}} rader · {{size}}'
 data-importer.ad-hoc-import.file.progress: '{{percent}} % · {{loaded}} av {{total}}'
-data-importer.ad-hoc-import.refused.too-many-rows: 'Denne filen har {{rows}} rader; en ad hoc-import tar opptil {{limit}}.'
-data-importer.ad-hoc-import.refused.too-many-rows-hint: Del opp filen, eller importer den med en Data Importer-konfigurasjon i Data Hub.
+data-importer.ad-hoc-import.refused.too-many-cells-hint: Del opp filen, eller importer den med en Data Importer-konfigurasjon i Data Hub.
 data-importer.ad-hoc-import.refused.too-many-cells: Dette arket strekker seg for langt for en ad hoc-import.
 data-importer.ad-hoc-import.refused.unreadable: 'Denne filen kan ikke leses som {{type}}.'
 data-importer.ad-hoc-import.refused.wrong-format: Bare XLSX- og CSV-filer kan importeres.
@@ -539,6 +537,18 @@ data-importer.ad-hoc-import.preview.error-mode.skip: Hopp over dem
 data-importer.ad-hoc-import.preview.error-mode.values: Importer dem uten de ugyldige verdiene
 data-importer.ad-hoc-import.preview.import: 'Importer {{count}} objekter'
 data-importer.ad-hoc-import.preview.failed: Filen kunne ikke kontrolleres.
+data-importer.ad-hoc-import.preview.check.running: 'Kontrollerer filen…'
+data-importer.ad-hoc-import.preview.check.reading: 'Leser filen…'
+data-importer.ad-hoc-import.preview.check.rows: Kontrollerer radene
+data-importer.ad-hoc-import.preview.check.progress: '{{done}} av {{total}} rader'
+data-importer.ad-hoc-import.preview.check.nothing-written: Ingenting skrives før du importerer.
+data-importer.ad-hoc-import.preview.check.cancel: Avbryt kontrollen
+data-importer.ad-hoc-import.preview.check.cancelled: Kontrollen ble avbrutt.
+data-importer.ad-hoc-import.preview.check.again: Kontroller på nytt
+data-importer.ad-hoc-import.preview.check.retry: Prøv igjen
+data-importer.ad-hoc-import.preview.check.unreachable: Serveren svarte ikke. Prøv igjen om et øyeblikk.
+data-importer.ad-hoc-import.preview.check.unreachable-status: 'Serveren svarte med feil {{status}}. Prøv igjen om et øyeblikk.'
+data-importer.ad-hoc-import.preview.check.refused: Importen kunne ikke starte med denne kontrollen. Kontroller filen på nytt.
 data-importer.ad-hoc-import.run.importing: 'Importerer {{count}} objekter'
 data-importer.ad-hoc-import.run.count-of: '{{done}} av {{total}}'
 data-importer.ad-hoc-import.run.saving: Lagrer

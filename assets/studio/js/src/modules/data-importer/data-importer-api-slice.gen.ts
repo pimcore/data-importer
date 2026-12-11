@@ -1500,6 +1500,20 @@ export type BundleDataImporterAdHocImportCheckRowsResponse = {
             old: string | null;
             new: string | null;
         }[];
+        /** The values that cannot go into their field; skipping the row or leaving the field unchanged */
+        invalid: {
+            /** Position of the field among fields; null for the field matched by */
+            field: number | null;
+            /** How the field is called */
+            label: string;
+            /** The value in the file */
+            value: string;
+            /** What is wrong */
+            message: string;
+        }[];
+        /** A save would refuse the row even without its invalid values, so it is skipped in either error mode */
+        blocked: boolean;
+    }[];
 };
 export type BundleDataImporterAdHocImportCheckSummaryResponse = {
     /** How the column holding the match value is called */
