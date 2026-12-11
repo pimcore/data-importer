@@ -346,10 +346,8 @@ data-importer.ad-hoc-import.file.drop: Ziehen Sie eine XLSX- oder CSV-Datei hier
 data-importer.ad-hoc-import.file.remove: Datei entfernen
 data-importer.ad-hoc-import.file.cancel-upload: Upload abbrechen
 data-importer.ad-hoc-import.file.summary: '{{rows}} Zeilen · {{columns}} Spalten · {{size}}'
-data-importer.ad-hoc-import.file.summary-refused: '{{rows}} Zeilen · {{size}}'
 data-importer.ad-hoc-import.file.progress: '{{percent}} % · {{loaded}} von {{total}}'
-data-importer.ad-hoc-import.refused.too-many-rows: 'Diese Datei hat {{rows}} Zeilen; ein Ad-hoc-Import verarbeitet bis zu {{limit}}.'
-data-importer.ad-hoc-import.refused.too-many-rows-hint: Teilen Sie die Datei auf oder importieren Sie sie mit einer Data-Importer-Konfiguration im Data Hub.
+data-importer.ad-hoc-import.refused.too-many-cells-hint: Teilen Sie die Datei auf oder importieren Sie sie mit einer Data-Importer-Konfiguration im Data Hub.
 data-importer.ad-hoc-import.refused.too-many-cells: Dieses Tabellenblatt ist zu groß für einen Ad-hoc-Import.
 data-importer.ad-hoc-import.refused.unreadable: 'Diese Datei kann nicht als {{type}} gelesen werden.'
 data-importer.ad-hoc-import.refused.wrong-format: Nur XLSX- und CSV-Dateien können importiert werden.
@@ -539,6 +537,18 @@ data-importer.ad-hoc-import.preview.error-mode.skip: Überspringen
 data-importer.ad-hoc-import.preview.error-mode.values: Ohne die ungültigen Werte importieren
 data-importer.ad-hoc-import.preview.import: '{{count}} Objekte importieren'
 data-importer.ad-hoc-import.preview.failed: Die Datei konnte nicht geprüft werden.
+data-importer.ad-hoc-import.preview.check.running: 'Datei wird geprüft …'
+data-importer.ad-hoc-import.preview.check.reading: 'Datei wird gelesen …'
+data-importer.ad-hoc-import.preview.check.rows: Zeilen werden geprüft
+data-importer.ad-hoc-import.preview.check.progress: '{{done}} von {{total}} Zeilen'
+data-importer.ad-hoc-import.preview.check.nothing-written: Bis zum Import wird nichts geschrieben.
+data-importer.ad-hoc-import.preview.check.cancel: Prüfung abbrechen
+data-importer.ad-hoc-import.preview.check.cancelled: Die Prüfung wurde abgebrochen.
+data-importer.ad-hoc-import.preview.check.again: Erneut prüfen
+data-importer.ad-hoc-import.preview.check.retry: Erneut versuchen
+data-importer.ad-hoc-import.preview.check.unreachable: Der Server hat nicht geantwortet. Versuchen Sie es gleich noch einmal.
+data-importer.ad-hoc-import.preview.check.unreachable-status: 'Der Server hat mit Fehler {{status}} geantwortet. Versuchen Sie es gleich noch einmal.'
+data-importer.ad-hoc-import.preview.check.refused: Der Import konnte mit dieser Prüfung nicht starten. Prüfen Sie die Datei erneut.
 data-importer.ad-hoc-import.run.importing: '{{count}} Objekte werden importiert'
 data-importer.ad-hoc-import.run.count-of: '{{done}} von {{total}}'
 data-importer.ad-hoc-import.run.saving: Speichert

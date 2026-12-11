@@ -9,8 +9,8 @@
  */
 
 import {
-  type BundleDataImporterAdHocImportDryRunParameters,
-  type BundleDataImporterAdHocImportDryRunResponse
+  type BundleDataImporterAdHocImportCheckRowsResponse,
+  type BundleDataImporterAdHocImportDryRunParameters
 } from '../../data-importer-api-slice.gen'
 import { type AdHocImportTarget } from '../dialog-store'
 import { type InspectedFile, type ObjectsSettings } from '../file-step/file-step-state'
@@ -18,13 +18,13 @@ import { settingsOf } from '../file-step/file-settings'
 import { fileColumn, importObjects, type ImportConfiguration, type MapWith } from '../mapping-step/configuration-state'
 import { importedRows, type Mapping } from '../mapping-step/mapping-state'
 
-export type DryRun = BundleDataImporterAdHocImportDryRunResponse
-export type DryRunRow = DryRun['rows'][number]
+export type CheckRow = BundleDataImporterAdHocImportCheckRowsResponse['items'][number]
 export type DryRunParameters = BundleDataImporterAdHocImportDryRunParameters
 
 // what happens to a row with an error: skipped, or imported without the values that cannot go into their field
 export type ErrorMode = 'skip' | 'values'
 
+// the rows of a page the server is asked for; it gives at most 500
 export const PAGE_SIZE = 100
 
 export interface DryRunSource {
@@ -37,7 +37,7 @@ export interface DryRunSource {
 }
 
 /**
- * What the dry run checks: the file as it is read now, how its rows find their objects, and the columns mapped here or
+ * What the check checks: the file as it is read now, how its rows find their objects, and the columns mapped here or
  * the configuration with the file's key of each column it reads.
  */
 export const dryRunParameters = ({
@@ -86,61 +86,20 @@ export const dryRunParameters = ({
   }
 }
 
-export const hasErrors = (row: DryRunRow): boolean => row.action === null || row.invalid.length > 0
+export const hasErrors = (row: CheckRow): boolean => row.action === null || row.invalid.length > 0
 
 /**
  * Whether the import skips the row: one that means no object or that a save would refuse anyway always, one with
  * values its fields cannot take only when such rows are skipped.
  */
-export const isSkipped = (row: DryRunRow, mode: ErrorMode): boolean =>
+export const isSkipped = (row: CheckRow, mode: ErrorMode): boolean =>
   row.action === null || row.blocked || (mode === 'skip' && row.invalid.length > 0)
-
-export interface PreviewCounts {
-  updated: number
-  created: number
-  withErrors: number
-  // the objects the import writes
-  imported: number
-}
-
-export const previewCounts = (dryRun: DryRun, mode: ErrorMode): PreviewCounts => {
-  let updated = 0
-  let created = 0
-  let withErrors = 0
-  for (const row of dryRun.rows) {
-    if (hasErrors(row)) {
-      withErrors += 1
-    }
-    if (isSkipped(row, mode)) {
-      continue
-    }
-    if (row.action === 'create') {
-      created += 1
-    } else {
-      updated += 1
-    }
-  }
-
-  return { updated, created, withErrors, imported: updated + created }
-}
-
-export const visibleRows = (dryRun: DryRun, errorsOnly: boolean): DryRunRow[] =>
-  errorsOnly ? dryRun.rows.filter(hasErrors) : dryRun.rows
-
-export const pageOf = <T>(rows: T[], page: number, pageSize: number): T[] =>
-  rows.slice((page - 1) * pageSize, page * pageSize)
-
-/**
- * The page that still shows rows when fewer are left than before, as after "Errors only".
- */
-export const lastPageWithin = (page: number, rowCount: number, pageSize: number): number =>
-  Math.max(1, Math.min(page, Math.ceil(rowCount / pageSize)))
 
 /**
  * A field's cell: its value after the import, with the one before where the import changes it. A row the import
  * cannot match, and a value its field cannot take, show what the file has.
  */
-export const cellText = (row: DryRunRow, field: number): string => {
+export const cellText = (row: CheckRow, field: number): string => {
   const value = row.values[field]
   if (value === undefined) {
     return ''
@@ -161,7 +120,7 @@ export type RowTone = 'error' | 'warning' | 'none'
 /**
  * How a row stands out: an error where the import skips it, a warning where it leaves values out.
  */
-export const rowTone = (row: DryRunRow, mode: ErrorMode): RowTone => {
+export const rowTone = (row: CheckRow, mode: ErrorMode): RowTone => {
   if (!hasErrors(row)) {
     return 'none'
   }

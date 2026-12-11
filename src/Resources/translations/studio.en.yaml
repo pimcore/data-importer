@@ -346,10 +346,8 @@ data-importer.ad-hoc-import.file.drop: Drag and drop an XLSX or CSV file here, o
 data-importer.ad-hoc-import.file.remove: Remove file
 data-importer.ad-hoc-import.file.cancel-upload: Cancel upload
 data-importer.ad-hoc-import.file.summary: '{{rows}} rows · {{columns}} columns · {{size}}'
-data-importer.ad-hoc-import.file.summary-refused: '{{rows}} rows · {{size}}'
 data-importer.ad-hoc-import.file.progress: '{{percent}} % · {{loaded}} of {{total}}'
-data-importer.ad-hoc-import.refused.too-many-rows: 'This file has {{rows}} rows; an ad hoc import takes up to {{limit}}.'
-data-importer.ad-hoc-import.refused.too-many-rows-hint: Split the file, or import it with a Data Importer configuration in the Data Hub.
+data-importer.ad-hoc-import.refused.too-many-cells-hint: Split the file, or import it with a Data Importer configuration in the Data Hub.
 data-importer.ad-hoc-import.refused.too-many-cells: This sheet reaches too far for an ad hoc import.
 data-importer.ad-hoc-import.refused.unreadable: 'This file cannot be read as {{type}}.'
 data-importer.ad-hoc-import.refused.wrong-format: Only XLSX and CSV files can be imported.
@@ -577,6 +575,18 @@ data-importer.ad-hoc-import.preview.error-mode.skip: Skip them
 data-importer.ad-hoc-import.preview.error-mode.values: Import them without the invalid values
 data-importer.ad-hoc-import.preview.import: 'Import {{count}} objects'
 data-importer.ad-hoc-import.preview.failed: The file could not be checked.
+data-importer.ad-hoc-import.preview.check.running: 'Checking file…'
+data-importer.ad-hoc-import.preview.check.reading: 'Reading the file…'
+data-importer.ad-hoc-import.preview.check.rows: Checking the rows
+data-importer.ad-hoc-import.preview.check.progress: '{{done}} of {{total}} rows'
+data-importer.ad-hoc-import.preview.check.nothing-written: Nothing is written until you import.
+data-importer.ad-hoc-import.preview.check.cancel: Cancel check
+data-importer.ad-hoc-import.preview.check.cancelled: The check was cancelled.
+data-importer.ad-hoc-import.preview.check.again: Check again
+data-importer.ad-hoc-import.preview.check.retry: Try again
+data-importer.ad-hoc-import.preview.check.unreachable: The server did not answer. Try again in a moment.
+data-importer.ad-hoc-import.preview.check.unreachable-status: 'The server answered with error {{status}}. Try again in a moment.'
+data-importer.ad-hoc-import.preview.check.refused: The import could not start on this check. Check the file again.
 data-importer.ad-hoc-import.run.importing: 'Importing {{count}} objects'
 data-importer.ad-hoc-import.run.count-of: '{{done}} of {{total}}'
 data-importer.ad-hoc-import.run.saving: Saving

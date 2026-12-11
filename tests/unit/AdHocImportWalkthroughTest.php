@@ -21,6 +21,7 @@ use Pimcore\Bundle\DataImporterBundle\Messenger\DataImporterHandler;
 use Pimcore\Bundle\DataImporterBundle\Messenger\DataImporterMessage;
 use Pimcore\Bundle\DataImporterBundle\Processing\ImportProcessingService;
 use Pimcore\Bundle\DataImporterBundle\Queue\QueueService;
+use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportRunServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Tests\UnitTester;
@@ -119,6 +120,7 @@ class AdHocImportWalkthroughTest extends Unit
     ): AdHocImportWalkthrough {
         $walkthrough = new AdHocImportWalkthrough(
             $this->tester->grabService(AdHocImportServiceInterface::class),
+            $this->tester->grabService(AdHocImportDryRunServiceInterface::class),
             $service,
             $this->tokenStorage(),
             $work,

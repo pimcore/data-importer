@@ -55,6 +55,7 @@ final class AdHocImportWalkthrough
      */
     public function __construct(
         private readonly AdHocImportServiceInterface $uploads,
+        private readonly AdHocImportDryRunServiceInterface $checks,
         private readonly AdHocImportRunServiceInterface $service,
         private readonly TokenStorageInterface $tokens,
         private readonly \Closure $work,
@@ -167,7 +168,7 @@ final class AdHocImportWalkthrough
      */
     public function import(array $rows, string $errorMode = AdHocImportDryRunServiceInterface::SKIP_ROWS): array
     {
-        [$fileId, $started] = (new AdHocImportWalkthroughFile($this->uploads, $this->service))
+        [$fileId, $started] = (new AdHocImportWalkthroughFile($this->uploads, $this->checks, $this->service))
             ->start($rows, $errorMode, $this->fixture());
         $this->throughBranch = $started->isThroughBranch();
         ($this->work)($fileId);

@@ -16,12 +16,13 @@ namespace Pimcore\Bundle\DataImporterBundle\Tests\Walkthrough;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportDryRunParameters;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportRunParameters;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportRunResponse;
+use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportRunServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportServiceInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
- * The rows of a step as a file, uploaded and started the way Studio does it.
+ * The rows of a step as a file, uploaded, checked and started the way Studio does it.
  */
 final readonly class AdHocImportWalkthroughFile
 {
@@ -31,6 +32,7 @@ final readonly class AdHocImportWalkthroughFile
 
     public function __construct(
         private AdHocImportServiceInterface $uploads,
+        private AdHocImportDryRunServiceInterface $checks,
         private AdHocImportRunServiceInterface $service,
     ) {
     }
@@ -44,7 +46,11 @@ final readonly class AdHocImportWalkthroughFile
     {
         $fileId = $this->upload(self::HEADER . implode("\n", $rows) . "\n", $fixture->folderId);
 
-        return [$fileId, $this->service->start($fileId, $this->parameters($errorMode, $fixture))];
+        $parameters = $this->parameters($errorMode, $fixture);
+        // a run starts from the file's finished check, as Studio checks before it imports
+        $this->checks->dryRun($fileId, $parameters->getSettings());
+
+        return [$fileId, $this->service->start($fileId, $parameters)];
     }
 
     private function upload(string $csv, int $folderId): string

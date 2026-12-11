@@ -14,7 +14,8 @@ declare(strict_types=1);
 namespace Pimcore\Bundle\DataImporterBundle\Tests\unit;
 
 use Codeception\Test\Unit;
-use Pimcore\Bundle\DataImporterBundle\AdHocImport\CheckedFile;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckSummary;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\StoredCheck;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunRow;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileStore;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileType;
@@ -29,6 +30,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunRecord;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunStoreInterface;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportDryRunParameters;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportRunParameters;
+use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportCheckServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportRunService;
 use Pimcore\Bundle\StudioBackendBundle\Exception\Api\InvalidArgumentException;
@@ -97,14 +99,31 @@ class AdHocImportRunServiceTest extends Unit
         ?BranchMergeInterface $branchMerge = null
     ): AdHocImportRunService
     {
-        $dryRun = $this->createMock(AdHocImportDryRunServiceInterface::class);
-        $dryRun->expects($this->exactly($checks))->method('check')->willReturnCallback(
-            static function () use ($results, $duringCheck): CheckedFile {
+        $checksService = $this->createMock(AdHocImportCheckServiceInterface::class);
+        $checksService->expects($this->exactly($checks))->method('forRun')->willReturnCallback(
+            static function (User $user, string $fileId, AdHocImportDryRunParameters $settings, string $errorMode) use (
+                $results,
+                $duringCheck
+            ): StoredCheck {
                 if ($duringCheck !== null) {
                     $duringCheck();
                 }
 
-                return new CheckedFile(AdHocRunFixtures::plan([], []), $results);
+                return new StoredCheck(
+                    new CheckSummary(
+                        'SKU',
+                        '/Products/New',
+                        4,
+                        '/Products',
+                        [],
+                        [],
+                        null,
+                        count($results),
+                        0,
+                        []
+                    ),
+                    StoredCheck::importedRows($results, $errorMode)
+                );
             }
         );
 
@@ -124,7 +143,7 @@ class AdHocImportRunServiceTest extends Unit
 
         return new AdHocImportRunService(
             $security,
-            $dryRun,
+            $checksService,
             $this->runs,
             $this->files,
             $failingQueue ?? $queue,

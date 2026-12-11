@@ -10,8 +10,11 @@
 
 import { api as baseApi } from './data-importer-api-slice.gen'
 
-export const api = baseApi.enhanceEndpoints({
-  addTagTypes: ['DataHubConfigs'],
+// a new check of a file replaces the rows and summary of the one before
+const CHECK_TAG = 'AdHocImportCheck'
+
+const enhancedApi = baseApi.enhanceEndpoints({
+  addTagTypes: ['DataHubConfigs', CHECK_TAG],
   endpoints: {
     // Classification store helpers are read-only and should never trigger unrelated refetches
     bundleDataImporterClassificationstoreLoadAttributes: {
@@ -126,6 +129,19 @@ export const api = baseApi.enhanceEndpoints({
     bundleDataImporterAdHocImportDryRun: {
       invalidatesTags: []
     },
+    bundleDataImporterAdHocImportStartCheck: {
+      invalidatesTags: [CHECK_TAG]
+    },
+    // polled while a check goes on
+    bundleDataImporterAdHocImportLoadCheckStatus: {
+      providesTags: []
+    },
+    bundleDataImporterAdHocImportListCheckRows: {
+      providesTags: [CHECK_TAG]
+    },
+    bundleDataImporterAdHocImportLoadCheckSummary: {
+      providesTags: [CHECK_TAG]
+    },
     bundleDataImporterAdHocImportStartRun: {
       invalidatesTags: []
     },
@@ -153,6 +169,18 @@ export const api = baseApi.enhanceEndpoints({
   }
 })
 
+// Studio's SDK does not export its execution engine API; a check is cancelled through its abort endpoint
+export const api = enhancedApi.injectEndpoints({
+  endpoints: (build) => ({
+    adHocImportAbortCheck: build.mutation<unknown, { jobRunId: number }>({
+      query: ({ jobRunId }) => ({
+        url: `/pimcore-studio/api/execution-engine/abort/${jobRunId}`,
+        method: 'POST'
+      })
+    })
+  })
+})
+
 export const {
   useBundleDataImporterConfigGetQuery,
   useBundleDataImporterConfigSaveMutation,
@@ -171,6 +199,11 @@ export const {
   useBundleDataImporterAdHocImportListConfigurationsQuery,
   useBundleDataImporterAdHocImportPreviewTransformationsMutation,
   useBundleDataImporterAdHocImportDryRunMutation,
+  useBundleDataImporterAdHocImportStartCheckMutation,
+  useLazyBundleDataImporterAdHocImportLoadCheckStatusQuery,
+  useBundleDataImporterAdHocImportListCheckRowsQuery,
+  useBundleDataImporterAdHocImportLoadCheckSummaryQuery,
+  useAdHocImportAbortCheckMutation,
   useBundleDataImporterAdHocImportStartRunMutation,
   useBundleDataImporterAdHocImportLoadRunQuery,
   useBundleDataImporterAdHocImportDiscardRunMutation,

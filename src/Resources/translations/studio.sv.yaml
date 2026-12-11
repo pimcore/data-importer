@@ -346,10 +346,8 @@ data-importer.ad-hoc-import.file.drop: Dra och släpp en XLSX- eller CSV-fil hä
 data-importer.ad-hoc-import.file.remove: Ta bort fil
 data-importer.ad-hoc-import.file.cancel-upload: Avbryt uppladdning
 data-importer.ad-hoc-import.file.summary: '{{rows}} rader · {{columns}} kolumner · {{size}}'
-data-importer.ad-hoc-import.file.summary-refused: '{{rows}} rader · {{size}}'
 data-importer.ad-hoc-import.file.progress: '{{percent}} % · {{loaded}} av {{total}}'
-data-importer.ad-hoc-import.refused.too-many-rows: 'Den här filen har {{rows}} rader; en ad hoc-import tar upp till {{limit}}.'
-data-importer.ad-hoc-import.refused.too-many-rows-hint: Dela upp filen, eller importera den med en Data Importer-konfiguration i Data Hub.
+data-importer.ad-hoc-import.refused.too-many-cells-hint: Dela upp filen, eller importera den med en Data Importer-konfiguration i Data Hub.
 data-importer.ad-hoc-import.refused.too-many-cells: Det här bladet sträcker sig för långt för en ad hoc-import.
 data-importer.ad-hoc-import.refused.unreadable: 'Den här filen kan inte läsas som {{type}}.'
 data-importer.ad-hoc-import.refused.wrong-format: Endast XLSX- och CSV-filer kan importeras.
@@ -539,6 +537,18 @@ data-importer.ad-hoc-import.preview.error-mode.skip: Hoppa över dem
 data-importer.ad-hoc-import.preview.error-mode.values: Importera dem utan de ogiltiga värdena
 data-importer.ad-hoc-import.preview.import: 'Importera {{count}} objekt'
 data-importer.ad-hoc-import.preview.failed: Filen kunde inte kontrolleras.
+data-importer.ad-hoc-import.preview.check.running: 'Kontrollerar filen…'
+data-importer.ad-hoc-import.preview.check.reading: 'Läser filen…'
+data-importer.ad-hoc-import.preview.check.rows: Kontrollerar raderna
+data-importer.ad-hoc-import.preview.check.progress: '{{done}} av {{total}} rader'
+data-importer.ad-hoc-import.preview.check.nothing-written: Inget skrivs förrän du importerar.
+data-importer.ad-hoc-import.preview.check.cancel: Avbryt kontrollen
+data-importer.ad-hoc-import.preview.check.cancelled: Kontrollen avbröts.
+data-importer.ad-hoc-import.preview.check.again: Kontrollera igen
+data-importer.ad-hoc-import.preview.check.retry: Försök igen
+data-importer.ad-hoc-import.preview.check.unreachable: Servern svarade inte. Försök igen om en stund.
+data-importer.ad-hoc-import.preview.check.unreachable-status: 'Servern svarade med fel {{status}}. Försök igen om en stund.'
+data-importer.ad-hoc-import.preview.check.refused: Importen kunde inte starta med den här kontrollen. Kontrollera filen igen.
 data-importer.ad-hoc-import.run.importing: 'Importerar {{count}} objekt'
 data-importer.ad-hoc-import.run.count-of: '{{done}} av {{total}}'
 data-importer.ad-hoc-import.run.saving: Sparar

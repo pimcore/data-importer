@@ -11,15 +11,15 @@
 /* eslint-disable max-lines */
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createStyles, useTranslation } from '@pimcore/studio-ui-bundle/app'
-import { Alert, Modal } from '@pimcore/studio-ui-bundle/components'
+import { Modal } from '@pimcore/studio-ui-bundle/components'
 import { ApiError, GeneralError, trackError } from '@pimcore/studio-ui-bundle/modules/app'
 import { useWidgetManager } from '@pimcore/studio-ui-bundle/modules/widget-manager'
 import {
   useBundleDataImporterAdHocImportDeleteFileMutation,
   useBundleDataImporterAdHocImportDiscardRunMutation,
-  useBundleDataImporterAdHocImportDryRunMutation,
   useBundleDataImporterAdHocImportInspectFileMutation,
   useBundleDataImporterAdHocImportListWaitingRunsQuery,
+  useBundleDataImporterAdHocImportLoadCheckSummaryQuery,
   useBundleDataImporterAdHocImportLoadMappingMutation,
   useBundleDataImporterAdHocImportLoadRunQuery,
   useBundleDataImporterAdHocImportMergeLeavingOutMutation,
@@ -47,8 +47,12 @@ import { MappingStep } from './mapping-step/mapping-step'
 import { findConfiguration } from './mapping-step/configuration-state'
 import { transformationSourceOf } from './mapping-step/transformations-editor'
 import { useConfigurationMapping } from './mapping-step/use-import-configurations'
-import { dryRunParameters, previewCounts, type DryRun, type DryRunParameters, type ErrorMode } from './preview-step/preview-state'
+import { dryRunParameters, type DryRunParameters, type ErrorMode } from './preview-step/preview-state'
 import { PreviewStep } from './preview-step/preview-step'
+import { importCountOf, messageOf, statusCodeOf, type RequestError } from './preview-step/check-state'
+import { CheckProblem } from './preview-step/check-problem'
+import { CheckRunning } from './preview-step/check-running'
+import { useFileCheck } from './preview-step/use-file-check'
 import { isDone, isSettled, type ObjectsKind } from './import-step/import-state'
 import { ImportStep } from './import-step/import-step'
 import { importObjectsTab } from './import-objects/open-import-objects'
@@ -63,7 +67,7 @@ const DIALOG_TOP = 20
 // what the dialog takes beside a step: its margins, header, steps and footer
 const STEP_OFFSET = 240
 
-const useStyles = createStyles(({ css }) => ({
+const useStyles = createStyles(({ token, css }) => ({
   // Studio's Modal sets its title in 900
   dialog: css`
     .ant-modal-content .ant-modal-header .ant-modal-title {
@@ -74,6 +78,12 @@ const useStyles = createStyles(({ css }) => ({
   fileStep: css`
     max-height: calc(100vh - ${STEP_OFFSET}px);
     overflow-y: auto;
+  `,
+  // a refusal of the run stands above the preview it concerns
+  preview: css`
+    display: flex;
+    flex-direction: column;
+    gap: ${token.marginSM}px;
   `,
   // the mapping step's table takes the height left and scrolls itself, so the footer stays in view
   mappingStep: css`
@@ -108,8 +118,8 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
   const [mapping, setMapping] = useState<Mapping | null>(null)
   const [fields, setFields] = useState<MappingField[]>([])
   const [isLoadingMapping, setIsLoadingMapping] = useState(false)
-  const [dryRun, setDryRun] = useState<DryRun | null>(null)
-  const [isDryRunFailed, setIsDryRunFailed] = useState(false)
+  // why the run did not start on the check, as when the settings changed since
+  const [runRefusal, setRunRefusal] = useState<{ message: string | null } | null>(null)
   const [errorMode, setErrorMode] = useState<ErrorMode>('skip')
   // the file of the run started, once the server has answered
   const [runFileId, setRunFileId] = useState<string | null>(null)
@@ -122,7 +132,7 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
   const [inspectFile] = useBundleDataImporterAdHocImportInspectFileMutation()
   const [deleteFile] = useBundleDataImporterAdHocImportDeleteFileMutation()
   const [loadMapping] = useBundleDataImporterAdHocImportLoadMappingMutation()
-  const [runDry] = useBundleDataImporterAdHocImportDryRunMutation()
+  const fileCheck = useFileCheck()
   const [startRun] = useBundleDataImporterAdHocImportStartRunMutation()
   const [discardRun] = useBundleDataImporterAdHocImportDiscardRunMutation()
   const [mergeLeavingOut] = useBundleDataImporterAdHocImportMergeLeavingOutMutation()
@@ -138,6 +148,12 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
     { refetchOnMountOrArgChange: true }
   )
   const configurationMapping = useConfigurationMapping(phase.kind === 'inspected' ? phase.inspected : undefined)
+  const checkedFileId = phase.kind === 'inspected' ? phase.inspected.fileId ?? null : null
+  // asked anew for every finished check: the counts of one before must not show
+  const { data: checkSummary, error: checkSummaryError, refetch: refetchCheckSummary } = useBundleDataImporterAdHocImportLoadCheckSummaryQuery(
+    { fileId: checkedFileId ?? '' },
+    { skip: checkedFileId === null || fileCheck.phase.kind !== 'done', refetchOnMountOrArgChange: true }
+  )
 
   const upload = useRef<RunningUpload | null>(null)
   // only the answer to the latest settings counts
@@ -146,8 +162,6 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
   const requestedSettings = useRef<BundleDataImporterAdHocImportFileSettings | null>(null)
   // only the mapping asked for last counts
   const latestMapping = useRef(0)
-  // only the dry run asked for last counts
-  const latestDryRun = useRef(0)
 
   const deleteStoredFile = (): void => {
     if (phase.kind === 'inspected' && phase.inspected.fileId !== undefined && phase.inspected.fileId !== null) {
@@ -292,7 +306,7 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
     mapping
   })
 
-  // the server checks the file once more and queues its rows; the dialog can be closed from now on
+  // the server queues the rows of the file's finished check; the dialog can be closed from now on
   const toImport = (): void => {
     const fileId = inspectedFileId()
     if (phase.kind !== 'inspected' || fileId === null) {
@@ -309,8 +323,13 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
       }
     }).then((result) => {
       if ('error' in result && result.error !== undefined) {
-        trackError(new ApiError(result.error))
         setStep(2)
+        // the server holds no finished check of these settings: said beside the preview, with a new check at hand
+        if ('status' in result.error && result.error.status === 422) {
+          setRunRefusal({ message: messageOf(result.error as RequestError) })
+          return
+        }
+        trackError(new ApiError(result.error))
         return
       }
 
@@ -318,36 +337,23 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
     })
   }
 
-  // every row of the file is checked as the mapping stands now; nothing is written
+  // every row of the file is checked in the background as the mapping stands now; nothing is written
   const toPreview = (): void => {
     setStep(2)
-
-    const request = ++latestDryRun.current
-    setDryRun(null)
-    setIsDryRunFailed(false)
+    setRunRefusal(null)
     if (phase.kind !== 'inspected' || phase.inspected.fileId === undefined || phase.inspected.fileId === null) {
       return
     }
 
-    void runDry({
-      fileId: phase.inspected.fileId,
-      bundleDataImporterAdHocImportDryRunParameters: parametersOfFile(phase.inspected)
-    }).then((result) => {
-      if (request !== latestDryRun.current) {
-        return
-      }
-
-      if ('error' in result && result.error !== undefined) {
-        trackError(new ApiError(result.error))
-        setIsDryRunFailed(true)
-        return
-      }
-
-      setDryRun(result.data)
-    })
+    fileCheck.check(phase.inspected.fileId, parametersOfFile(phase.inspected))
   }
 
-  const importCount = dryRun === null ? 0 : previewCounts(dryRun, errorMode).imported
+  const checkAgain = (): void => {
+    fileCheck.forget()
+    toPreview()
+  }
+
+  const importCount = importCountOf(fileCheck.phase, checkSummary, errorMode)
 
   const transformationSource = useMemo(() => transformationSourceOf(phase, objects.classId), [phase, objects.classId])
 
@@ -365,8 +371,8 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
   }
 
   const back = (): void => {
-    // an answer still on its way belongs to the step left
-    latestDryRun.current += 1
+    // a check still going goes on; it is asked after again once the preview is back
+    fileCheck.pause()
     setStep(step - 1)
   }
 
@@ -384,6 +390,7 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
       return
     }
 
+    fileCheck.abandon()
     deleteStoredFile()
     reset()
     onClose()
@@ -456,6 +463,55 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
 
       onClose()
     })
+  }
+
+  const previewBody = (): React.JSX.Element => {
+    const check = fileCheck.phase
+    if (check.kind === 'failed' || check.kind === 'cancelled' || check.kind === 'unreachable') {
+      return (
+        <CheckProblem
+          onRetry={ fileCheck.retry }
+          problem={ check }
+        />
+      )
+    }
+    if (check.kind !== 'done' || checkedFileId === null) {
+      return (
+        <CheckRunning
+          onCancel={ fileCheck.cancel }
+          phase={ check }
+        />
+      )
+    }
+    if (checkSummaryError !== undefined) {
+      return (
+        <CheckProblem
+          onRetry={ () => { void refetchCheckSummary() } }
+          problem={ {
+            kind: 'unreachable',
+            call: 'status',
+            status: statusCodeOf(checkSummaryError as RequestError),
+            message: messageOf(checkSummaryError as RequestError)
+          } }
+        />
+      )
+    }
+
+    return (
+      <div className={ styles.preview }>
+        { runRefusal !== null && (
+          <CheckProblem
+            onRetry={ checkAgain }
+            problem={ { kind: 'refused', message: runRefusal.message } }
+          />
+        ) }
+        <PreviewStep
+          errorMode={ errorMode }
+          fileId={ checkedFileId }
+          summary={ checkSummary }
+        />
+      </div>
+    )
   }
 
   // the file step is about choosing a file: the title names it from the mapping on
@@ -581,20 +637,7 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
           waitingFile={ waitingFile }
         />
       ) }
-      { step === 2 && (isDryRunFailed
-        ? (
-          <Alert
-            message={ t('data-importer.ad-hoc-import.preview.failed') }
-            showIcon
-            type="error"
-          />
-          )
-        : (
-          <PreviewStep
-            dryRun={ dryRun }
-            errorMode={ errorMode }
-          />
-          )) }
+      { step === 2 && previewBody() }
     </Modal>
   )
 }

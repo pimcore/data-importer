@@ -29,18 +29,19 @@ use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\SourceFileReader;
  */
 final readonly class FileInspector
 {
-    public const int MAX_ROWS = 5000;
-
-    // a sheet's rows are read as a full grid, so what counts is its last row times its last column: the row limit with
-    // 200 columns
-    private const int MAX_CELLS = 1_000_000;
+    // measured: reading 250,000 cells peaks at about 170 MB, which leaves a 256 MB request room for the rest
+    public const int DEFAULT_MAX_CELLS = 250_000;
 
     private const int FIRST_ROWS = 3;
 
+    /**
+     * @param int $maxCells a sheet's rows are read as a full grid, so what counts is its last row times its last column
+     */
     public function __construct(
         private SourceFileReader $sourceFileReader,
         private InterpreterFactory $interpreterFactory,
         private CsvDelimiterDetector $csvDelimiterDetector,
+        private int $maxCells = self::DEFAULT_MAX_CELLS,
     ) {
     }
 
@@ -155,15 +156,6 @@ final readonly class FileInspector
             return $refused;
         }
 
-        if ($rowCount > self::MAX_ROWS) {
-            return new FileInspection(
-                $settings,
-                $detectedDelimiter,
-                rowCount: $rowCount,
-                refusal: RefusalReason::TooManyRows
-            );
-        }
-
         if ($columns === null) {
             ksort($positions);
             $columns = $this->columnsByPosition($positions);
@@ -225,23 +217,14 @@ final readonly class FileInspector
         }
 
         try {
-            // decided before the rows are read: these limits keep reading them affordable. Measured on the cells, as a
+            // decided before the rows are read: the limit keeps reading them affordable. Measured on the cells, as a
             // sheet's info counts a row that only carries formatting and believes the numbers its rows claim
             $extent = $this->withWarningsAsErrors(fn (): SheetExtentReadFilter => $this->measure($path, $sheetName));
             if ($extent->hasCellWithoutRow()) {
                 return new FileInspection($settings, sheets: $sheets, refusal: RefusalReason::Unreadable);
             }
 
-            $rowCount = max(0, $extent->lastRow() - ($input->hasHeaderRow ? 1 : 0));
-            if ($rowCount > self::MAX_ROWS) {
-                return new FileInspection(
-                    $settings,
-                    sheets: $sheets,
-                    rowCount: $rowCount,
-                    refusal: RefusalReason::TooManyRows
-                );
-            }
-            if ($extent->lastRow() * $extent->lastColumn() > self::MAX_CELLS) {
+            if ($extent->lastRow() * $extent->lastColumn() > $this->maxCells) {
                 return new FileInspection($settings, sheets: $sheets, refusal: RefusalReason::TooManyCells);
             }
 

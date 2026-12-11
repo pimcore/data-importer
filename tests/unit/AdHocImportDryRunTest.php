@@ -20,6 +20,7 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Pimcore\Bundle\DataHubBundle\Configuration;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunMessages;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunner;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunRow;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileInspector;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileStore;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileType;
@@ -78,6 +79,9 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
     private const string HEIGHT_VALUE = '30 cm';
 
     private const string NOTHING_WRITTEN = 'nothing is written';
+
+    // the rows the import took before it checked in the background
+    private const int SYNC_ROWS = 5000;
 
     private const string FILE_WITHOUT_WEIGHT = "sku;weight\nSKU-1;\n";
 
@@ -253,13 +257,48 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $this->assertSame($before, $this->snapshot(), self::NOTHING_WRITTEN);
     }
 
-    // the largest file the import takes is answered in one dry run, every row of it, within a bounded memory
+    // the background check plans the file a block at a time; a duplicate a block apart is found as in one piece
+    public function testAFileCheckedInBlocksFindsWhatItsWholeCheckFinds(): void
+    {
+        $this->createObjects();
+        $before = $this->snapshot();
+        $fileId = $this->upload(self::CSV, 'products.csv');
+        $service = $this->service();
+        $whole = array_map(
+            static fn (DryRunRow $row): array => $row->toArray(),
+            $service->check($fileId, $this->mappedHere(), $this->user)->results
+        );
+
+        $blocks = $service->checkInBlocks($fileId, $this->mappedHere(), $this->user, 2);
+        $runner = new DryRunner($this->tester->grabService(MappingApplicationScope::class), $this->messages());
+        $inBlocks = [];
+        $offsets = [];
+        foreach ($blocks->blocks as $offset => $block) {
+            $offsets[] = $offset;
+            foreach ($runner->run($block->dryRun) as $row) {
+                $inBlocks[] = $row->toArray();
+            }
+        }
+
+        $this->assertSame([0, 2, 4, 6, 8], $offsets);
+        $this->assertSame(9, $blocks->total);
+        $this->assertSame($service->fingerprint($fileId, $this->mappedHere(), $this->user), $blocks->fingerprint);
+        $this->assertSame($whole, $inBlocks);
+        $this->assertSame(
+            'sku SKU-1 is in the file twice (row 2)',
+            $inBlocks[2]['error'],
+            'row 4, a block after row 2'
+        );
+        $this->assertSame($before, $this->snapshot(), self::NOTHING_WRITTEN);
+    }
+
+    // a file of the rows the old limit took is still answered in one dry run, every row of it, within a bounded memory
     public function testAFileOfTheMostRowsTakenIsCheckedInFull(): void
     {
         $this->createObjects();
         $before = $this->snapshot();
         $csv = "sku;name;price\nSKU-1;Armchair;2.50\n";
-        for ($row = 3; $row <= FileInspector::MAX_ROWS + 1; $row++) {
+        for ($row = 3; $row <= self::SYNC_ROWS + 1; $row++) {
             $csv .= sprintf("BULK-%d;Item %d;%s\n", $row, $row, $row % 1000 === 0 ? 'many' : '1.25');
         }
         $fileId = $this->upload($csv, 'products.csv');
@@ -272,10 +311,10 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         ));
         $peak = memory_get_peak_usage() - $baseline;
 
-        $this->assertCount(FileInspector::MAX_ROWS, $rows);
+        $this->assertCount(self::SYNC_ROWS, $rows);
         $this->assertSame('update', $rows[2]['action']);
         $this->assertSame(
-            [FileInspector::MAX_ROWS - 1, 0],
+            [self::SYNC_ROWS - 1, 0],
             [
                 count(array_filter($rows, static fn (array $row): bool => $row['action'] === 'create')),
                 count(array_filter($rows, static fn (array $row): bool => $row['error'] !== null)),

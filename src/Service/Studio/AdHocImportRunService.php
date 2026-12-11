@@ -40,12 +40,12 @@ final readonly class AdHocImportRunService implements AdHocImportRunServiceInter
 {
     use CurrentUserResolverTrait;
 
-    // the check of a large file takes minutes; a start that died gives its file free again after this
+    // a start reads the stored check of a large file; a start that died gives its file free again after this
     private const float START_LOCK_SECONDS = 3600.0;
 
     public function __construct(
         private SecurityServiceInterface $securityService, // NOSONAR php:S1068 read by CurrentUserResolverTrait
-        private AdHocImportDryRunServiceInterface $dryRunService,
+        private AdHocImportCheckServiceInterface $checks,
         private RunStoreInterface $runs,
         private FileStore $files,
         private RunQueueInterface $queue,
@@ -86,30 +86,31 @@ final readonly class AdHocImportRunService implements AdHocImportRunServiceInter
         }
 
         $settings = $parameters->getSettings();
-        $checked = $this->dryRunService->check($fileId, $settings, $user);
-        $imported = $checked->importedRows($parameters->getErrorMode());
+        $checked = $this->checks->forRun($user, $fileId, $settings, $parameters->getErrorMode());
+        $imported = $checked->imported;
         if ($imported === []) {
             throw new InvalidArgumentException(sprintf('File %s has no row to import.', $fileId));
         }
 
         $type = $this->files->findType($user->getId(), $fileId)
             ?? throw new NotFoundHttpException(sprintf('File %s not found', $fileId));
+        $summary = $checked->summary;
         $run = new RunRecord(
             $user->getId(),
             $fileId,
             $type,
             $parameters->getFileName(),
             $settings->toArray(),
-            $checked->plan->configuration,
+            $summary->configuration,
             $parameters->getErrorMode(),
             count($imported),
-            count($checked->results) - count($imported),
-            $checked->plan->matchColumn,
-            $checked->plan->dryRun->newObjectFolder,
-            $checked->plan->newObjectFolderId,
+            $summary->rowCount - count($imported),
+            $summary->matchColumn,
+            $summary->newObjectsFolder,
+            $summary->newObjectsFolderId,
             trim($user->getFirstname() . ' ' . $user->getLastname()) ?: $user->getName(),
-            targetFolder: $checked->plan->dryRun->targetFolder,
-            fields: RunRecord::fieldsOf($checked->plan->dryRun)
+            targetFolder: $summary->targetFolder,
+            fields: $summary->runFields
         );
 
         $this->runs->save($run);

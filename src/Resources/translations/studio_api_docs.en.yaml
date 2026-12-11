@@ -155,12 +155,28 @@ bundle_data_importer_ad_hoc_import_dry_run: Check a File Without Importing It
 bundle_data_importer_ad_hoc_import_dry_run_description: Check every row of a file uploaded for an ad hoc import as its import would take it - the object it updates or creates, the values before and after, and why a row or value cannot be imported - without writing anything; the rows it would skip are kept for the uploading user to download
 bundle_data_importer_ad_hoc_import_dry_run_summary: Check a File Without Importing It
 bundle_data_importer_ad_hoc_import_dry_run_success_response: Every row of the file with what its import would do
+bundle_data_importer_ad_hoc_import_start_check: Check a File in the Background
+bundle_data_importer_ad_hoc_import_start_check_description: Start checking every row of a file uploaded for an ad hoc import in the background, as its import would take it, without writing anything; a check started before for the file is cancelled; cancel this one with the execution engine's abort endpoint
+bundle_data_importer_ad_hoc_import_start_check_summary: Check a File in the Background
+bundle_data_importer_ad_hoc_import_start_check_success_response: The job run that checks the file
+bundle_data_importer_ad_hoc_import_load_check_status: Load the Check of a File
+bundle_data_importer_ad_hoc_import_load_check_status_description: How the check of a file uploaded for an ad hoc import stands - running with its progress, done, failed with why, or cancelled
+bundle_data_importer_ad_hoc_import_load_check_status_summary: Load the Check of a File
+bundle_data_importer_ad_hoc_import_load_check_status_success_response: The state of the check
+bundle_data_importer_ad_hoc_import_list_check_rows: List the Checked Rows of a File
+bundle_data_importer_ad_hoc_import_list_check_rows_description: The rows of the finished check of a file uploaded for an ad hoc import, a page at a time, optionally only those with an error or a value that cannot be imported
+bundle_data_importer_ad_hoc_import_list_check_rows_summary: List the Checked Rows of a File
+bundle_data_importer_ad_hoc_import_list_check_rows_success_response: A page of checked rows
+bundle_data_importer_ad_hoc_import_load_check_summary: Load the Check Summary of a File
+bundle_data_importer_ad_hoc_import_load_check_summary_description: What the finished check of a file uploaded for an ad hoc import found about the file as a whole - its fields and how many rows an import updates, creates and skips per error mode
+bundle_data_importer_ad_hoc_import_load_check_summary_summary: Load the Check Summary of a File
+bundle_data_importer_ad_hoc_import_load_check_summary_success_response: The summary of the check
 bundle_data_importer_ad_hoc_import_download_skipped_rows: Download the Skipped Rows
 bundle_data_importer_ad_hoc_import_download_skipped_rows_description: Download the rows the last check of a file would skip, with why, as CSV; only for the user who uploaded the file
 bundle_data_importer_ad_hoc_import_download_skipped_rows_summary: Download the Skipped Rows
 bundle_data_importer_ad_hoc_import_download_skipped_rows_success_response: The skipped rows as CSV
 bundle_data_importer_ad_hoc_import_start_run: Import a File
-bundle_data_importer_ad_hoc_import_start_run_description: Check a file uploaded for an ad hoc import once more and import its rows in the background, each as the user who started it, with their rights on each object
+bundle_data_importer_ad_hoc_import_start_run_description: Import the rows of a file uploaded for an ad hoc import in the background, as its finished check with the same settings found them, each as the user who started it, with their rights on each object
 bundle_data_importer_ad_hoc_import_start_run_summary: Import a File
 bundle_data_importer_ad_hoc_import_start_run_success_response: The run, as it starts
 bundle_data_importer_ad_hoc_import_load_run: How an Import Goes

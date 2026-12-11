@@ -371,6 +371,49 @@ const injectedRtkApi = api
                 }),
                 invalidatesTags: ["Bundle Data Importer"],
             }),
+            bundleDataImporterAdHocImportStartCheck: build.mutation<
+                BundleDataImporterAdHocImportStartCheckApiResponse,
+                BundleDataImporterAdHocImportStartCheckApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/file/${queryArg.fileId}/check`,
+                    method: "POST",
+                    body: queryArg.bundleDataImporterAdHocImportDryRunParameters,
+                }),
+                invalidatesTags: ["Bundle Data Importer"],
+            }),
+            bundleDataImporterAdHocImportLoadCheckStatus: build.query<
+                BundleDataImporterAdHocImportLoadCheckStatusApiResponse,
+                BundleDataImporterAdHocImportLoadCheckStatusApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/file/${queryArg.fileId}/check`,
+                }),
+                providesTags: ["Bundle Data Importer"],
+            }),
+            bundleDataImporterAdHocImportListCheckRows: build.query<
+                BundleDataImporterAdHocImportListCheckRowsApiResponse,
+                BundleDataImporterAdHocImportListCheckRowsApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/file/${queryArg.fileId}/check/rows`,
+                    params: {
+                        errorsOnly: queryArg.errorsOnly,
+                        page: queryArg.page,
+                        pageSize: queryArg.pageSize,
+                    },
+                }),
+                providesTags: ["Bundle Data Importer"],
+            }),
+            bundleDataImporterAdHocImportLoadCheckSummary: build.query<
+                BundleDataImporterAdHocImportLoadCheckSummaryApiResponse,
+                BundleDataImporterAdHocImportLoadCheckSummaryApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/file/${queryArg.fileId}/check/summary`,
+                }),
+                providesTags: ["Bundle Data Importer"],
+            }),
             bundleDataImporterAdHocImportStartRun: build.mutation<
                 BundleDataImporterAdHocImportStartRunApiResponse,
                 BundleDataImporterAdHocImportStartRunApiArg
@@ -731,6 +774,37 @@ export type BundleDataImporterAdHocImportDryRunApiArg = {
     fileId: string;
     bundleDataImporterAdHocImportDryRunParameters: BundleDataImporterAdHocImportDryRunParameters;
 };
+export type BundleDataImporterAdHocImportStartCheckApiResponse =
+    /** status 200 The job run that checks the file */ BundleDataImporterAdHocImportCheckStartResponse;
+export type BundleDataImporterAdHocImportStartCheckApiArg = {
+    /** FileId of the file */
+    fileId: string;
+    bundleDataImporterAdHocImportDryRunParameters: BundleDataImporterAdHocImportDryRunParameters;
+};
+export type BundleDataImporterAdHocImportLoadCheckStatusApiResponse =
+    /** status 200 The state of the check */ BundleDataImporterAdHocImportCheckStatusResponse;
+export type BundleDataImporterAdHocImportLoadCheckStatusApiArg = {
+    /** FileId of the file */
+    fileId: string;
+};
+export type BundleDataImporterAdHocImportListCheckRowsApiResponse =
+    /** status 200 A page of checked rows */ BundleDataImporterAdHocImportCheckRowsResponse;
+export type BundleDataImporterAdHocImportListCheckRowsApiArg = {
+    /** FileId of the file */
+    fileId: string;
+    /** Only the rows with an error or a value that cannot be imported */
+    errorsOnly?: boolean;
+    /** Page, from 1 */
+    page?: number;
+    /** Rows per page, at most 500 */
+    pageSize?: number;
+};
+export type BundleDataImporterAdHocImportLoadCheckSummaryApiResponse =
+    /** status 200 The summary of the check */ BundleDataImporterAdHocImportCheckSummaryResponse;
+export type BundleDataImporterAdHocImportLoadCheckSummaryApiArg = {
+    /** FileId of the file */
+    fileId: string;
+};
 export type BundleDataImporterClassAttributesResponse = {
     /** AdditionalAttributes */
     additionalAttributes?: {
@@ -1044,7 +1118,7 @@ export type BundleDataImporterCronValidationResponse = {
     message: string;
 };
 export type BundleDataImporterAdHocImportFileResponse = {
-    /** Rows a file may have */
+    /** Deprecated, always 0: a file has no row limit */
     maxRows: number;
     /** The stored file; null if it was refused for good and not kept */
     fileId?: string | null;
@@ -1392,6 +1466,97 @@ export type BundleDataImporterAdHocImportDryRunResponse = {
         blocked: boolean;
     }[];
 };
+export type BundleDataImporterAdHocImportCheckStartResponse = {
+    /** The job run checking the file; the execution engine's abort endpoint cancels it */
+    jobRunId: number;
+};
+export type BundleDataImporterAdHocImportCheckStatusResponse = {
+    /** Whether the check is still going, has its result, failed or was cancelled */
+    state: "running" | "done" | "failed" | "cancelled";
+    /** The job run checking the file; null for a check made in the request */
+    jobRunId: number | null;
+    /** The rows checked so far */
+    processedRows: number;
+    /** The rows of the file; null until the check has read the file */
+    totalRows: number | null;
+    /** Why the check failed: what is wrong with the file or its mapping, or that it stopped unexpectedly */
+    error: string | null;
+};
+export type BundleDataImporterAdHocImportCheckRowsResponse = {
+    /** The rows the filter keeps, on all pages */
+    totalItems: number;
+    /** The rows on the page, in the order of the file */
+    items: {
+        /** Number of the row in the file, the header row counted */
+        row: number;
+        /** The value matched by */
+        matchValue: string;
+        /** update or create; null for a row that means no object and is skipped */
+        action: ("update" | "create") | null;
+        /** Why the row means no object */
+        error: string | null;
+        /** Per field, the value before and after the import */
+        values: {
+            old: string | null;
+            new: string | null;
+        }[];
+        /** The values that cannot go into their field; skipping the row or leaving the field unchanged */
+        invalid: {
+            /** Position of the field among fields; null for the field matched by */
+            field: number | null;
+            /** How the field is called */
+            label: string;
+            /** The value in the file */
+            value: string;
+            /** What is wrong */
+            message: string;
+        }[];
+        /** A save would refuse the row even without its invalid values, so it is skipped in either error mode */
+        blocked: boolean;
+    }[];
+};
+export type BundleDataImporterAdHocImportCheckSummaryResponse = {
+    /** How the column holding the match value is called */
+    matchColumn: string;
+    /** Path of the folder new objects go to */
+    newObjectsFolder: string;
+    /** The fields the import writes and the preview shows, beside the field matched by */
+    fields: {
+        /** Key of the field; null for a target the preview cannot read */
+        key: string | null;
+        /** Language of a localized field */
+        language: string | null;
+        /** How the field is called */
+        label: string;
+    }[];
+    /** The rows of the file */
+    rowCount: number;
+    /** The rows with an error or a value that cannot be imported */
+    withErrors: number;
+    /** Per error mode, what an import does */
+    counts: {
+        skip: {
+            /** Objects it updates */
+            updated: number;
+            /** Objects it creates */
+            created: number;
+            /** Rows it imports */
+            imported: number;
+            /** Rows it skips */
+            skipped: number;
+        };
+        values: {
+            /** Objects it updates */
+            updated: number;
+            /** Objects it creates */
+            created: number;
+            /** Rows it imports */
+            imported: number;
+            /** Rows it skips */
+            skipped: number;
+        };
+    };
+};
 export const {
     useBundleDataImporterClassificationstoreLoadAttributesQuery,
     useBundleDataImporterClassificationstoreLoadKeyNameQuery,
@@ -1426,6 +1591,10 @@ export const {
     useBundleDataImporterAdHocImportListConfigurationsQuery,
     useBundleDataImporterAdHocImportPreviewTransformationsMutation,
     useBundleDataImporterAdHocImportDryRunMutation,
+    useBundleDataImporterAdHocImportStartCheckMutation,
+    useBundleDataImporterAdHocImportLoadCheckStatusQuery,
+    useBundleDataImporterAdHocImportListCheckRowsQuery,
+    useBundleDataImporterAdHocImportLoadCheckSummaryQuery,
     useBundleDataImporterAdHocImportStartRunMutation,
     useBundleDataImporterAdHocImportLoadRunQuery,
     useBundleDataImporterAdHocImportDiscardRunMutation,

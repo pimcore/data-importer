@@ -346,10 +346,8 @@ data-importer.ad-hoc-import.file.drop: Arrastre y suelte aquí un archivo XLSX o
 data-importer.ad-hoc-import.file.remove: Quitar archivo
 data-importer.ad-hoc-import.file.cancel-upload: Cancelar subida
 data-importer.ad-hoc-import.file.summary: '{{rows}} filas · {{columns}} columnas · {{size}}'
-data-importer.ad-hoc-import.file.summary-refused: '{{rows}} filas · {{size}}'
 data-importer.ad-hoc-import.file.progress: '{{percent}} % · {{loaded}} de {{total}}'
-data-importer.ad-hoc-import.refused.too-many-rows: 'Este archivo tiene {{rows}} filas; una importación ad hoc admite hasta {{limit}}.'
-data-importer.ad-hoc-import.refused.too-many-rows-hint: Divida el archivo o impórtelo con una configuración del Data Importer en el Data Hub.
+data-importer.ad-hoc-import.refused.too-many-cells-hint: Divida el archivo o impórtelo con una configuración del Data Importer en el Data Hub.
 data-importer.ad-hoc-import.refused.too-many-cells: Esta hoja es demasiado extensa para una importación ad hoc.
 data-importer.ad-hoc-import.refused.unreadable: 'Este archivo no se puede leer como {{type}}.'
 data-importer.ad-hoc-import.refused.wrong-format: Solo se pueden importar archivos XLSX y CSV.
@@ -539,6 +537,18 @@ data-importer.ad-hoc-import.preview.error-mode.skip: Omitirlas
 data-importer.ad-hoc-import.preview.error-mode.values: Importarlas sin los valores no válidos
 data-importer.ad-hoc-import.preview.import: 'Importar {{count}} objetos'
 data-importer.ad-hoc-import.preview.failed: No se pudo comprobar el archivo.
+data-importer.ad-hoc-import.preview.check.running: 'Comprobando el archivo…'
+data-importer.ad-hoc-import.preview.check.reading: 'Leyendo el archivo…'
+data-importer.ad-hoc-import.preview.check.rows: Comprobando las filas
+data-importer.ad-hoc-import.preview.check.progress: '{{done}} de {{total}} filas'
+data-importer.ad-hoc-import.preview.check.nothing-written: No se escribe nada hasta la importación.
+data-importer.ad-hoc-import.preview.check.cancel: Cancelar comprobación
+data-importer.ad-hoc-import.preview.check.cancelled: Se canceló la comprobación.
+data-importer.ad-hoc-import.preview.check.again: Comprobar de nuevo
+data-importer.ad-hoc-import.preview.check.retry: Reintentar
+data-importer.ad-hoc-import.preview.check.unreachable: El servidor no respondió. Inténtelo de nuevo en un momento.
+data-importer.ad-hoc-import.preview.check.unreachable-status: 'El servidor respondió con el error {{status}}. Inténtelo de nuevo en un momento.'
+data-importer.ad-hoc-import.preview.check.refused: La importación no pudo iniciarse con esta comprobación. Compruebe el archivo de nuevo.
 data-importer.ad-hoc-import.run.importing: 'Importando {{count}} objetos'
 data-importer.ad-hoc-import.run.count-of: '{{done}} de {{total}}'
 data-importer.ad-hoc-import.run.saving: Guardando

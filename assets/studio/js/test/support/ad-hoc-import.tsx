@@ -61,10 +61,14 @@ interface SelectProps {
 }
 
 export const components = {
-  Alert: ({ message, description }: { message: string, description?: string }) => (
-    <div role="alert">
+  Alert: ({ message, description, action, type }: { message: string, description?: string, action?: React.ReactNode, type?: string }) => (
+    <div
+      data-type={ type }
+      role="alert"
+    >
       <strong>{ message }</strong>
       <span>{ description }</span>
+      { action }
     </div>
   ),
   Button: ({ children, disabled, onClick, href, icon, size, 'aria-label': label }: WithChildren & { disabled?: boolean, onClick?: () => void, href?: string, icon?: React.ReactNode, size?: string, 'aria-label'?: string }) => href !== undefined ? <a href={ href }>{ children }</a> : (

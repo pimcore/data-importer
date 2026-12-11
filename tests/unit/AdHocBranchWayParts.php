@@ -27,6 +27,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunProcessor;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunStoreInterface;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\MappingApplicationScope;
 use Pimcore\Bundle\DataImporterBundle\Queue\QueueService;
+use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportCheckServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportRunService;
 use Pimcore\Bundle\DataImporterBundle\Tests\UnitTester;
@@ -106,7 +107,7 @@ final readonly class AdHocBranchWayParts
         );
         $this->service = new AdHocImportRunService(
             $tester->grabService(SecurityServiceInterface::class),
-            $dryRun,
+            $tester->grabService(AdHocImportCheckServiceInterface::class),
             $runs,
             $files,
             new DataImporterRunQueue($tester->grabService(QueueService::class), $dispatcher),
