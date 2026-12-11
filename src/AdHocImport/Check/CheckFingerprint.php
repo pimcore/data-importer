@@ -15,7 +15,7 @@ namespace Pimcore\Bundle\DataImporterBundle\AdHocImport\Check;
 
 /**
  * What a check of a file went by: its user, the file and every setting that changes a row's result, the configuration
- * mapped with included as it stood. A run takes a check only with the same fingerprint.
+ * mapped with and the class as they stood. A run takes a check only with the same fingerprint.
  *
  * @internal
  */
@@ -28,13 +28,18 @@ final class CheckFingerprint
     /**
      * @param array<mixed> $parameters the check's parameters as AdHocImportDryRunParameters::toArray() gives them
      * @param array<mixed>|null $configuration the Data Importer configuration as it was loaded for the check
+     * @param int $classModified when the class of the objects was last changed
      */
-    public static function of(int $userId, string $fileId, array $parameters, ?array $configuration): string
-    {
-        return hash('sha256', json_encode(
-            self::sorted([$userId, $fileId, $parameters, $configuration]),
-            JSON_THROW_ON_ERROR
-        ));
+    public static function of(
+        int $userId,
+        string $fileId,
+        array $parameters,
+        ?array $configuration,
+        int $classModified
+    ): string {
+        $settings = self::sorted([$userId, $fileId, $parameters, $configuration, $classModified]);
+
+        return hash('sha256', json_encode($settings, JSON_THROW_ON_ERROR));
     }
 
     private static function sorted(mixed $value): mixed

@@ -13,11 +13,12 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\AdHocImport\Check;
 
+use Iterator;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\ImportPlan;
 
 /**
- * A file's check cut into blocks of rows: each block is planned on its own, all of them find their objects through one
- * matcher, so a value or key an earlier block claimed is still known to a later one.
+ * A file cut into blocks of rows, for its check or its run: each block is planned on its own, all of them find their
+ * objects through one matcher, so a value or key an earlier block claimed is still known to a later one.
  *
  * @internal
  */
@@ -26,13 +27,13 @@ final readonly class CheckBlocks
     /**
      * @param ImportPlan $basis the plan without rows: what every block goes by
      * @param int $total the rows of the file, as its inspection counted them
-     * @param iterable<int, ImportPlan> $blocks in the order of the file, keyed by the position of their first row
+     * @param Iterator<int, ImportPlan> $blocks in the order of the file, keyed by the position of their first row
      */
     public function __construct(
         public ImportPlan $basis,
         public int $total,
         public string $fingerprint,
-        public iterable $blocks,
+        public Iterator $blocks,
     ) {
     }
 }

@@ -25,6 +25,9 @@ final class QueueService
 {
     public const QUEUE_TABLE_NAME = 'bundle_data_hub_data_importer_queue';
 
+    // a run of many rows is queued in few statements, each well below max_allowed_packet
+    private const int ITEMS_PER_INSERT = 500;
+
     /**
      * @return Connection
      */
@@ -77,7 +80,8 @@ final class QueueService
     }
 
     /**
-     * Adds all items or none, so that a worker already running never takes a part of them.
+     * Adds all items or none, so that a worker already running never takes a part of them; many rows per statement,
+     * and the items read only as they are added.
      *
      * @param iterable<string> $items the data of each item
      *
@@ -94,12 +98,48 @@ final class QueueService
         $this->createQueueTableIfNotExisting();
 
         $addItems = function () use ($configName, $executionType, $jobType, $items, $userOwner): void {
+            $chunk = [];
             foreach ($items as $data) {
-                $this->addItemToQueue($configName, $executionType, $jobType, $data, $userOwner);
+                $chunk[] = $data;
+                if (count($chunk) === self::ITEMS_PER_INSERT) {
+                    $this->insertItems($configName, $executionType, $jobType, $chunk, $userOwner);
+                    $chunk = [];
+                }
+            }
+            if ($chunk !== []) {
+                $this->insertItems($configName, $executionType, $jobType, $chunk, $userOwner);
             }
         };
 
         $this->getDb()->transactional($addItems);
+    }
+
+    /**
+     * @param non-empty-list<string> $items
+     *
+     * @throws Exception
+     */
+    private function insertItems(
+        string $configName,
+        string $executionType,
+        string $jobType,
+        array $items,
+        int $userOwner
+    ): void {
+        $timestamp = $this->getCurrentQueueTableOperationTime();
+        $parameters = [];
+        foreach ($items as $data) {
+            array_push($parameters, $timestamp, $configName, $data, $executionType, $jobType, $userOwner);
+        }
+
+        $this->getDb()->executeStatement(
+            sprintf(
+                'INSERT INTO %s (timestamp, configName, data, executionType, jobType, userOwner) VALUES %s',
+                self::QUEUE_TABLE_NAME,
+                implode(',', array_fill(0, count($items), '(?, ?, ?, ?, ?, ?)'))
+            ),
+            $parameters
+        );
     }
 
     /**

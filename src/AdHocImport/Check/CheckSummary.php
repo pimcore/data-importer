@@ -37,6 +37,7 @@ final readonly class CheckSummary
      * @param array{configuration: array<mixed>, mapping: array<int|string, mixed>}|null $configuration the Data
      *     Importer configuration mapped with, as it was checked
      * @param array<string, Counts> $counts per error mode, the rows its import updates and creates
+     * @param int $firstRowNumber the number of the file's first row: a stored row's position is its number less this
      */
     public function __construct(
         public string $matchColumn,
@@ -49,6 +50,7 @@ final readonly class CheckSummary
         public int $rowCount,
         public int $withErrors,
         public array $counts,
+        public int $firstRowNumber = 2,
     ) {
     }
 
@@ -82,7 +84,8 @@ final readonly class CheckSummary
             is_array($data['configuration'] ?? null) ? $data['configuration'] : null,
             (int) ($data['rowCount'] ?? 0),
             (int) ($data['withErrors'] ?? 0),
-            $counts
+            $counts,
+            (int) ($data['firstRowNumber'] ?? 2)
         );
     }
 
@@ -102,6 +105,7 @@ final readonly class CheckSummary
             'rowCount' => $this->rowCount,
             'withErrors' => $this->withErrors,
             'counts' => $this->counts,
+            'firstRowNumber' => $this->firstRowNumber,
         ];
     }
 }

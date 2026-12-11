@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\AdHocImport\Check;
 
+use Generator;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunRow;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface;
 
@@ -24,35 +25,34 @@ use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInt
 final readonly class StoredCheck
 {
     /**
-     * @param array<int, list<int>> $imported per position in the file of the rows to import, the writers it goes
-     *                                        without
+     * @param int $total the rows the run imports, as the check counted them
+     * @param iterable<int, list<int>> $imported per position in the file of the rows to import, the writers it goes
+     *                                           without; read from the stored check only as it is iterated
      */
     public function __construct(
         public CheckSummary $summary,
-        public array $imported,
+        public int $total,
+        public iterable $imported,
     ) {
     }
 
     /**
      * @param iterable<int, DryRunRow> $results in the order of the file
+     * @param int $firstRowNumber the number of the file's first row, which a row's position is counted from
      *
-     * @return array<int, list<int>> per position in the file of the rows to import, the writers it goes without
+     * @return Generator<int, list<int>> per position in the file of the rows to import, the writers it goes without
      */
-    public static function importedRows(iterable $results, string $errorMode): array
+    public static function importedRows(iterable $results, string $errorMode, int $firstRowNumber): Generator
     {
-        $imported = [];
-        $index = 0;
         foreach ($results as $result) {
+            $position = $result->row - $firstRowNumber;
             if ($errorMode === AdHocImportDryRunServiceInterface::SKIP_ROWS) {
                 if (!$result->hasErrors()) {
-                    $imported[$index] = [];
+                    yield $position => [];
                 }
             } elseif ($result->importsWithoutInvalidValues()) {
-                $imported[$index] = $result->leftOut;
+                yield $position => $result->leftOut;
             }
-            ++$index;
         }
-
-        return $imported;
     }
 }

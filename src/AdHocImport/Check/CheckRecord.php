@@ -24,6 +24,7 @@ final readonly class CheckRecord
      * @param string $checkId names this check: a later one replaces it, and what this one finds after is dropped
      * @param int|null $jobRunId the engine's job run; null for a check made in the request
      * @param string|null $error why it failed, as the user may read it
+     * @param bool $started whether a worker took it: one delivered again took it before and died
      */
     public function __construct(
         public string $checkId,
@@ -32,6 +33,7 @@ final readonly class CheckRecord
         public ?int $jobRunId = null,
         public ?string $error = null,
         public ?CheckSummary $summary = null,
+        public bool $started = false,
     ) {
     }
 
@@ -42,17 +44,54 @@ final readonly class CheckRecord
 
     public function withJobRun(int $jobRunId): self
     {
-        return new self($this->checkId, $this->fingerprint, $this->state, $jobRunId, $this->error, $this->summary);
+        return new self(
+            $this->checkId,
+            $this->fingerprint,
+            $this->state,
+            $jobRunId,
+            $this->error,
+            $this->summary,
+            $this->started
+        );
+    }
+
+    public function asStarted(): self
+    {
+        return new self(
+            $this->checkId,
+            $this->fingerprint,
+            $this->state,
+            $this->jobRunId,
+            $this->error,
+            $this->summary,
+            true
+        );
     }
 
     public function done(CheckSummary $summary): self
     {
-        return new self($this->checkId, $this->fingerprint, CheckState::Done, $this->jobRunId, null, $summary);
+        return new self(
+            $this->checkId,
+            $this->fingerprint,
+            CheckState::Done,
+            $this->jobRunId,
+            null,
+            $summary,
+            $this->started
+        );
     }
 
     public function failed(string $error): self
     {
-        return new self($this->checkId, $this->fingerprint, CheckState::Failed, $this->jobRunId, $error);
+        return new self(
+            $this->checkId,
+            $this->fingerprint,
+            CheckState::Failed,
+            $this->jobRunId,
+            $error,
+            null,
+            $this->started
+        );
     }
 
     /**
@@ -71,7 +110,8 @@ final readonly class CheckRecord
             $state,
             is_int($data['jobRunId'] ?? null) ? $data['jobRunId'] : null,
             is_string($data['error'] ?? null) ? $data['error'] : null,
-            is_array($data['summary'] ?? null) ? CheckSummary::fromArray($data['summary']) : null
+            is_array($data['summary'] ?? null) ? CheckSummary::fromArray($data['summary']) : null,
+            ($data['started'] ?? false) === true
         );
     }
 
@@ -87,6 +127,7 @@ final readonly class CheckRecord
             'jobRunId' => $this->jobRunId,
             'error' => $this->error,
             'summary' => $this->summary?->toArray(),
+            'started' => $this->started,
         ];
     }
 }

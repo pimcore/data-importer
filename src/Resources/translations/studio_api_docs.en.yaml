@@ -151,10 +151,6 @@ bundle_data_importer_ad_hoc_import_preview_transformations: Preview the Transfor
 bundle_data_importer_ad_hoc_import_preview_transformations_description: Run the transformations of one column of an ad hoc import on its values in the first rows of the file, with the conversion to the type of its field and the transformations that can come next
 bundle_data_importer_ad_hoc_import_preview_transformations_summary: Preview the Transformations of a Column
 bundle_data_importer_ad_hoc_import_preview_transformations_success_response: The values after each transformation, whether the result fits the field, and the transformations that can come next
-bundle_data_importer_ad_hoc_import_dry_run: Check a File Without Importing It
-bundle_data_importer_ad_hoc_import_dry_run_description: Check every row of a file uploaded for an ad hoc import as its import would take it - the object it updates or creates, the values before and after, and why a row or value cannot be imported - without writing anything; the rows it would skip are kept for the uploading user to download
-bundle_data_importer_ad_hoc_import_dry_run_summary: Check a File Without Importing It
-bundle_data_importer_ad_hoc_import_dry_run_success_response: Every row of the file with what its import would do
 bundle_data_importer_ad_hoc_import_start_check: Check a File in the Background
 bundle_data_importer_ad_hoc_import_start_check_description: Start checking every row of a file uploaded for an ad hoc import in the background, as its import would take it, without writing anything; a check started before for the file is cancelled; cancel this one with the execution engine's abort endpoint
 bundle_data_importer_ad_hoc_import_start_check_summary: Check a File in the Background

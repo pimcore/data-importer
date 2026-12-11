@@ -40,7 +40,7 @@ final readonly class AdHocImportRunService implements AdHocImportRunServiceInter
 {
     use CurrentUserResolverTrait;
 
-    // a start reads the stored check of a large file; a start that died gives its file free again after this
+    // a start streams the stored check of a large file into the queue; a start that died frees its file after this
     private const float START_LOCK_SECONDS = 3600.0;
 
     public function __construct(
@@ -87,8 +87,7 @@ final readonly class AdHocImportRunService implements AdHocImportRunServiceInter
 
         $settings = $parameters->getSettings();
         $checked = $this->checks->forRun($user, $fileId, $settings, $parameters->getErrorMode());
-        $imported = $checked->imported;
-        if ($imported === []) {
+        if ($checked->total === 0) {
             throw new InvalidArgumentException(sprintf('File %s has no row to import.', $fileId));
         }
 
@@ -103,8 +102,8 @@ final readonly class AdHocImportRunService implements AdHocImportRunServiceInter
             $settings->toArray(),
             $summary->configuration,
             $parameters->getErrorMode(),
-            count($imported),
-            $summary->rowCount - count($imported),
+            $checked->total,
+            $summary->rowCount - $checked->total,
             $summary->matchColumn,
             $summary->newObjectsFolder,
             $summary->newObjectsFolderId,
@@ -118,7 +117,8 @@ final readonly class AdHocImportRunService implements AdHocImportRunServiceInter
         try {
             $run = $this->writer->open($run, $user);
             $this->runs->save($run);
-            $this->queue->enqueue($run, $imported);
+            // the stored rows are read as they are queued, never all at once
+            $this->queue->enqueue($run, $checked->imported);
         } catch (\Throwable $throwable) { // NOSONAR php:S2221 whatever stopped it, a run short of rows never ends
             $this->runs->delete($user->getId(), $fileId);
             $this->closeOpenedBranch($run, $user);

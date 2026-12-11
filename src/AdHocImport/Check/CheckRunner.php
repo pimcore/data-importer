@@ -13,14 +13,16 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\AdHocImport\Check;
 
-use Exception;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunner;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileStore;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportDryRunParameters;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface;
 use Pimcore\Helper\LongRunningHelper;
 use Pimcore\Model\User;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
+use Throwable;
 
 /**
  * Checks a file block by block, as a run would take its rows, and keeps the result as the file's check: the rows one
@@ -33,7 +35,7 @@ final readonly class CheckRunner
     // small enough to report progress and stop soon after a cancel; the matcher's keys are all that grows
     private const int BLOCK_SIZE = 500;
 
-    // what failed is in the job run's error log; the user is not shown internals
+    // what failed is logged; the user and the job run are not shown internals
     private const string UNEXPECTED = 'The check stopped unexpectedly.';
 
     public function __construct(
@@ -41,6 +43,7 @@ final readonly class CheckRunner
         private DryRunner $dryRunner,
         private FileStore $files,
         private LongRunningHelper $longRunningHelper,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -50,9 +53,38 @@ final readonly class CheckRunner
      *
      * @return bool whether the result was kept: not for a check stopped, replaced by a later one, or of a file gone
      *
-     * @throws Exception what stopped the check, after the check was marked failed
+     * @throws UnrecoverableMessageHandlingException after the check was marked failed, with only what the user may
+     *     read: the engine shows its message in the job run
      */
     public function run(
+        User $user,
+        string $fileId,
+        string $checkId,
+        AdHocImportDryRunParameters $parameters,
+        callable $goOn
+    ): bool {
+        try {
+            $claim = $this->files->claimCheck($user->getId(), $fileId, $checkId);
+            if ($claim === CheckClaim::ClaimedBefore) {
+                // its worker died, out of memory for one: checked again, it would die again
+                throw new UnrecoverableMessageHandlingException(self::UNEXPECTED);
+            }
+
+            return $claim === CheckClaim::Claimed && $this->check($user, $fileId, $checkId, $parameters, $goOn);
+        } catch (Throwable $throwable) { // NOSONAR php:S2221 whatever stopped it, the job run must not show internals
+            $message = $this->userMessage($throwable);
+            $this->logger->error(sprintf('Ad hoc import check of %s: %s', $fileId, $throwable->getMessage()));
+            $this->fail($user, $fileId, $checkId, $message);
+
+            // not chained: the engine shows the innermost message
+            throw new UnrecoverableMessageHandlingException($message);
+        }
+    }
+
+    /**
+     * @param callable(int, int): bool $goOn
+     */
+    private function check(
         User $user,
         string $fileId,
         string $checkId,
@@ -82,19 +114,10 @@ final readonly class CheckRunner
             return $this->files->finishCheck(
                 $user->getId(),
                 $fileId,
-                new CheckRecord(
-                    $checkId,
-                    $blocks->fingerprint,
-                    CheckState::Done,
-                    summary: $writer->summary($blocks->basis)
-                ),
+                CheckRecord::running($checkId, $blocks->fingerprint)->done($writer->summary($blocks->basis)),
                 $writer->rowsPath,
                 $skipped
             );
-        } catch (Exception $exception) {
-            $this->files->failCheck($user->getId(), $fileId, $checkId, $this->userMessage($exception));
-
-            throw $exception;
         } finally {
             $writer?->close();
             foreach ([$writer?->rowsPath, $writer?->skippedPath, $skipped] as $path) {
@@ -106,7 +129,8 @@ final readonly class CheckRunner
     }
 
     /**
-     * A later check of the file, or its deletion, stops this one as a cancel does.
+     * A later check of the file, or its deletion, stops this one as a cancel does; a record that cannot be read stops
+     * it as a failure.
      *
      * @param callable(int, int): bool $goOn
      */
@@ -121,13 +145,22 @@ final readonly class CheckRunner
         return $this->files->findCheck($user->getId(), $fileId)?->checkId === $checkId && $goOn($processed, $total);
     }
 
+    private function fail(User $user, string $fileId, string $checkId, string $message): void
+    {
+        try {
+            $this->files->failCheck($user->getId(), $fileId, $checkId, $message);
+        } catch (Throwable $throwable) { // NOSONAR php:S2221 the job run fails all the same, which the status reads
+            $this->logger->error(sprintf('Ad hoc import check of %s: %s', $fileId, $throwable->getMessage()));
+        }
+    }
+
     /**
      * What the user is told: why the file or its mapping cannot be checked, as the request would have answered.
      */
-    private function userMessage(Exception $exception): string
+    private function userMessage(Throwable $throwable): string
     {
-        return $exception instanceof HttpExceptionInterface && $exception->getStatusCode() < 500
-            ? $exception->getMessage()
+        return $throwable instanceof HttpExceptionInterface && $throwable->getStatusCode() < 500
+            ? $throwable->getMessage()
             : self::UNEXPECTED;
     }
 

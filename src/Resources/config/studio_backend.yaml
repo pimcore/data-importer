@@ -126,5 +126,8 @@ services:
     Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunMessages: ~
     Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunner: ~
     Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\ActingUser: ~
+    Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckJobs: ~
+    Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckProgress: ~
+    Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\StoredRows: ~
     Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckRunner: ~
     Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckHandler: ~

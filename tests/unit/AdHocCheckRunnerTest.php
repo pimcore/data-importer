@@ -20,18 +20,17 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckRunner;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckState;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunner;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunPlan;
-use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileStore;
-use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileType;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\ImportPlan;
+use Pimcore\Bundle\DataImporterBundle\Exception\InvalidInputException;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\MappingApplicationScope;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Matching\RowMatch;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Matching\RowMatcherInterface;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Matching\RowMatchOutcome;
-use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportDryRunParameters;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Tests\UnitTester;
 use Pimcore\Helper\LongRunningHelper;
-use RuntimeException;
+use Psr\Log\NullLogger;
+use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 
 /**
  * The background check over its blocks: a booted kernel, as the dry runner cleans up through it; no objects.
@@ -40,37 +39,20 @@ final class AdHocCheckRunnerTest extends Unit
 {
     private const array COLUMNS = ['sku' => 'SKU'];
 
+    use AdHocCheckFiles;
+
     protected UnitTester $tester;
-
-    private string $storage;
-
-    private FileStore $files;
-
-    private string $fileId;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->storage = sys_get_temp_dir() . '/' . uniqid('ad-hoc-check-runner-test-', true);
-        mkdir($this->storage);
-        $this->files = AdHocCsvFiles::store($this->storage);
-        $source = (string) tempnam(sys_get_temp_dir(), 'ad-hoc-check-runner-test-');
-        file_put_contents($source, "sku\nA\nB\nA\nC\nD\n");
-        $this->fileId = $this->files->store(AdHocRunFixtures::USER_ID, FileType::Csv, $source);
-        @unlink($source);
+        $this->storeFile();
         $this->files->startCheck(AdHocRunFixtures::USER_ID, $this->fileId, CheckRecord::running('check-1', 'a'));
     }
 
     protected function tearDown(): void
     {
-        $files = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($this->storage, \FilesystemIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::CHILD_FIRST
-        );
-        foreach ($files as $file) {
-            $file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
-        }
-        rmdir($this->storage);
+        $this->removeFiles();
         parent::tearDown();
     }
 
@@ -95,7 +77,10 @@ final class AdHocCheckRunnerTest extends Unit
 
         $this->assertTrue($kept);
         $this->assertSame([[0, 5], [2, 5], [4, 5], [5, 5]], $progress);
-        $rows = iterator_to_array($this->files->checkRows(AdHocRunFixtures::USER_ID, $this->fileId), false);
+        $rows = iterator_to_array(
+            $this->files->checkRows(AdHocRunFixtures::USER_ID, $this->fileId, 'check-1'),
+            false
+        );
         $this->assertSame([2, 3, 4, 5, 6], array_column($rows, 'row'), 'numbered on across blocks');
         $this->assertStringContainsString('"{{row}}":"2"', (string) $rows[2]['error'], 'row 4 repeats row 2');
         $check = $this->files->findCheck(AdHocRunFixtures::USER_ID, $this->fileId);
@@ -115,7 +100,7 @@ final class AdHocCheckRunnerTest extends Unit
         );
 
         $this->assertFalse($kept);
-        $this->assertSame([], iterator_to_array($this->files->checkRows(AdHocRunFixtures::USER_ID, $this->fileId)));
+        $this->assertNoRowsKept();
         $this->assertSame(
             CheckState::Running,
             $this->files->findCheck(AdHocRunFixtures::USER_ID, $this->fileId)?->state
@@ -127,7 +112,7 @@ final class AdHocCheckRunnerTest extends Unit
         $blocks = (function (): \Generator {
             yield 0 => $this->block($this->matcher(), [['sku' => 'A']], 0);
 
-            throw new RuntimeException('the file went away');
+            throw new InvalidInputException('the file went away');
         })();
 
         $runner = $this->runner(new CheckBlocks($this->block($this->matcher(), [], 0), 2, 'a', $blocks));
@@ -141,13 +126,22 @@ final class AdHocCheckRunnerTest extends Unit
                 static fn (): bool => true
             );
             $this->fail('the failure goes on to the job run');
-        } catch (RuntimeException) {
+        } catch (UnrecoverableMessageHandlingException $exception) {
+            $this->assertSame('The check stopped unexpectedly.', $exception->getMessage());
         }
 
         $check = $this->files->findCheck(AdHocRunFixtures::USER_ID, $this->fileId);
         $this->assertSame(CheckState::Failed, $check?->state);
         $this->assertSame('The check stopped unexpectedly.', $check->error);
-        $this->assertSame([], iterator_to_array($this->files->checkRows(AdHocRunFixtures::USER_ID, $this->fileId)));
+        $this->assertNoRowsKept();
+    }
+
+    private function assertNoRowsKept(): void
+    {
+        $this->assertSame(
+            [$this->fileId . '.check.json', $this->fileId . '.csv'],
+            $this->stored()
+        );
     }
 
     /**
@@ -188,7 +182,7 @@ final class AdHocCheckRunnerTest extends Unit
             $offset += count($rows);
         }
 
-        return new CheckBlocks($this->block($matcher, [], 0), $offset, 'a', $planned);
+        return new CheckBlocks($this->block($matcher, [], 0), $offset, 'a', new \ArrayIterator($planned));
     }
 
     /**
@@ -229,12 +223,8 @@ final class AdHocCheckRunnerTest extends Unit
                 AdHocRunFixtures::dryRunMessages()
             ),
             $this->files,
-            $this->tester->grabService(LongRunningHelper::class)
+            $this->tester->grabService(LongRunningHelper::class),
+            new NullLogger()
         );
-    }
-
-    private function settings(): AdHocImportDryRunParameters
-    {
-        return new AdHocImportDryRunParameters(3, 'PROD', AdHocImportDryRunParameters::MATCH_BY_FIELD, 'sku', 'sku');
     }
 }

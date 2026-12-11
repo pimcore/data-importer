@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\AdHocImport\Run;
 
+use Iterator;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileStore;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\ImportPlan;
 use Pimcore\Bundle\DataImporterBundle\Processing\AdHocRowProcessorInterface;
@@ -24,16 +25,25 @@ use Pimcore\Model\User;
 use Psr\Log\LoggerInterface;
 
 /**
- * Works off a run's queue items, one per row. The plan is built once per file and process; the outcome of each row is
- * kept in the run, so another worker can go on. A row that fails counts like any other, so a run always ends.
+ * Works off a run's queue items, one per row. The plan is built once per file and process, and the file read block by
+ * block as the rows come, in its order: only the block of the row is in memory, its values converted. The outcome of
+ * each row is kept in the run, so another worker can go on. A row that fails counts like any other, so a run always
+ * ends.
  *
  * @internal
  */
 final class RunProcessor implements AdHocRowProcessorInterface
 {
+    // as the check took the rows, so a value converts as it did there
+    private const int BLOCK_SIZE = 500;
+
     private ?string $planFileId = null;
 
+    // the plan without rows, null if it cannot be built
     private ?ImportPlan $plan = null;
+
+    /** @var Iterator<int, ImportPlan>|null the file's blocks from the current one on */
+    private ?Iterator $blocks = null;
 
     public function __construct(
         private readonly RunStoreInterface $runs,
@@ -63,7 +73,7 @@ final class RunProcessor implements AdHocRowProcessorInterface
             : [];
 
         $user = $this->currentUser($userId);
-        $outcome = $this->rowOutcome($run, $user, $index, $leftOut);
+        [$outcome, $block] = $this->rowOutcome($run, $user, $index, $leftOut);
         $plan = $this->planFileId === $run->fileId ? $this->plan : null;
 
         $run = $run->counted($outcome);
@@ -74,7 +84,7 @@ final class RunProcessor implements AdHocRowProcessorInterface
                 $outcome->matchValue,
                 $outcome->action,
                 (string) $outcome->message,
-                $plan?->cells($index) ?? []
+                $block === null ? [] : $block[0]->cells($block[1])
             );
             $this->attempt($run, function () use ($run, $failure): void {
                 $this->runs->addFailure($run, $failure);
@@ -111,55 +121,90 @@ final class RunProcessor implements AdHocRowProcessorInterface
 
     /**
      * @param list<int> $leftOut
+     *
+     * @return array{RowOutcome, array{ImportPlan, int}|null} the outcome, and the row's block and index in it
      */
-    private function rowOutcome(RunRecord $run, ?User $user, int $index, array $leftOut): RowOutcome
+    private function rowOutcome(RunRecord $run, ?User $user, int $index, array $leftOut): array
     {
         // a user deleted meanwhile: nobody is left to write as
         if (!$user instanceof User) {
-            return RowOutcome::failed('', null, '');
+            return [RowOutcome::failed('', null, ''), null];
         }
 
         // rights on objects stay with a deactivated account, so they do not stop it
         if (!$user->isActive()) {
-            return RowOutcome::failed('', null, $this->messages->cannotGoOn($user));
+            return [RowOutcome::failed('', null, $this->messages->cannotGoOn($user)), null];
         }
 
-        $plan = $this->planOf($run, $user);
-        if ($plan === null) {
-            return RowOutcome::failed('', null, $this->messages->cannotGoOn($user));
+        $block = $this->blockOf($run, $user, $index);
+        if ($block === null) {
+            return [RowOutcome::failed('', null, $this->messages->cannotGoOn($user)), null];
         }
 
         try {
-            return $this->rowImporter->import($plan, $user, $index, $leftOut, $run);
+            return [$this->rowImporter->import($block[0], $user, $block[1], $leftOut, $run), $block];
         } catch (\Throwable $throwable) { // NOSONAR php:S2221 one row must not end the run, whatever stops it
             // what the row importer does not expect, such as the database going away while it looks for the object
             $this->logFailure($run, $throwable);
 
-            return RowOutcome::failed('', null, $this->messages->cannotGoOn($user));
+            return [RowOutcome::failed('', null, $this->messages->cannotGoOn($user)), $block];
         }
     }
 
-    private function planOf(RunRecord $run, User $user): ?ImportPlan
+    /**
+     * The block holding the row, read on from the current one: a row before it, as after a restart of the run's
+     * rows, reads the file again from its start.
+     *
+     * @return array{ImportPlan, int}|null the block and the row's index in it; null if the file cannot give the row
+     */
+    private function blockOf(RunRecord $run, User $user, int $index): ?array
     {
-        if ($this->planFileId !== $run->fileId) {
-            $this->planFileId = $run->fileId;
-            $this->plan = null;
-
-            try {
-                $this->plan = $this->dryRunService->planForRun(
-                    $run->fileId,
-                    $run->type,
-                    AdHocImportDryRunParameters::fromArray($run->parameters),
-                    $run->configuration,
-                    $user
-                );
-            } catch (\Throwable $throwable) { // NOSONAR php:S2221 a plan that cannot be built must not end the run
-                // the file or its folder is gone: every row of the run reports that, and the run ends
-                $this->logFailure($run, $throwable);
+        try {
+            $behind = $this->blocks !== null && $this->blocks->valid() && $index < $this->blocks->key();
+            if ($this->planFileId !== $run->fileId || $behind) {
+                $this->planFile($run, $user);
             }
+            while ($this->blocks !== null && $this->blocks->valid()) {
+                $offset = $this->blocks->key();
+                $block = $this->blocks->current();
+                if ($index < $offset) {
+                    return null;
+                }
+                if ($index < $offset + count($block->rows)) {
+                    return [$block, $index - $offset];
+                }
+                $this->blocks->next();
+            }
+        } catch (\Throwable $throwable) { // NOSONAR php:S2221 a block that cannot be read must not end the run
+            // the file is gone or cannot give its rows: the rows after report that, and the run ends
+            $this->logFailure($run, $throwable);
+            $this->blocks = null;
         }
 
-        return $this->plan;
+        return null;
+    }
+
+    private function planFile(RunRecord $run, User $user): void
+    {
+        $this->planFileId = $run->fileId;
+        $this->plan = null;
+        $this->blocks = null;
+
+        try {
+            $planned = $this->dryRunService->planForRun(
+                $run->fileId,
+                $run->type,
+                AdHocImportDryRunParameters::fromArray($run->parameters),
+                $run->configuration,
+                $user,
+                self::BLOCK_SIZE
+            );
+            $this->plan = $planned->basis;
+            $this->blocks = $planned->blocks;
+        } catch (\Throwable $throwable) { // NOSONAR php:S2221 a plan that cannot be built must not end the run
+            // the file or its folder is gone: every row of the run reports that, and the run ends
+            $this->logFailure($run, $throwable);
+        }
     }
 
     private function finish(RunRecord $run, ?ImportPlan $plan, ?User $user): void
@@ -177,8 +222,7 @@ final class RunProcessor implements AdHocRowProcessorInterface
         }
         $failures = [...$failures, ...$foundAtClose];
         if ($run->throughBranch() && $this->branchMerge !== null) {
-            $this->planFileId = null;
-            $this->plan = null;
+            $this->forgetPlan();
             $this->endInBranch($run, $plan, $user, $failures);
 
             return;
@@ -192,8 +236,7 @@ final class RunProcessor implements AdHocRowProcessorInterface
 
         $run = $run->finished(time());
         $this->runs->save($run);
-        $this->planFileId = null;
-        $this->plan = null;
+        $this->forgetPlan();
 
         $this->attempt($run, function () use ($run): void {
             $this->files->deleteUpload($run->userId, $run->fileId, $run->type);
@@ -203,6 +246,13 @@ final class RunProcessor implements AdHocRowProcessorInterface
                 $this->notifier->notify($run, $failures, $user);
             });
         }
+    }
+
+    private function forgetPlan(): void
+    {
+        $this->planFileId = null;
+        $this->plan = null;
+        $this->blocks = null;
     }
 
     /**

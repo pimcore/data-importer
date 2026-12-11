@@ -16,7 +16,6 @@ namespace Pimcore\Bundle\DataImporterBundle\Service\Studio;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckBlocks;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\CheckedFile;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileType;
-use Pimcore\Bundle\DataImporterBundle\AdHocImport\ImportPlan;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportDryRunParameters;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportDryRunResponse;
 use Pimcore\Bundle\StudioBackendBundle\Exception\Api\ForbiddenException;
@@ -35,7 +34,7 @@ interface AdHocImportDryRunServiceInterface
 
     /**
      * Checks every row of the file as its import would take it and writes nothing; keeps the rows it would skip for
-     * download.
+     * download. The whole file at once, with no endpoint: a user's file is checked in the background.
      *
      * @throws NotFoundHttpException if the user has no such file, or the folder or configuration is not found
      * @throws ForbiddenException if the user may not import into the folders or create objects of the class
@@ -81,28 +80,34 @@ interface AdHocImportDryRunServiceInterface
     ): CheckBlocks;
 
     /**
-     * The plan of a run already started, built again where no current user exists; a run checks every object itself.
+     * The plan of a run already started, built again where no current user exists, in blocks of rows as the check
+     * took them: each block is read and its values converted only when it is iterated. A run checks every object
+     * itself.
      *
      * @param array{configuration: array<mixed>, mapping: array<int|string, mixed>}|null $configuration the
      *     configuration as it was when the run started
      *
      * @throws NotFoundHttpException if the folder is gone
-     * @throws InvalidArgumentException if the file or the mapping cannot be imported
+     * @throws InvalidArgumentException if the file or the mapping cannot be imported; also while the blocks are
+     *     iterated, for a row the file cannot give
      */
     public function planForRun(
         string $fileId,
         FileType $type,
         AdHocImportDryRunParameters $parameters,
         ?array $configuration,
-        User $user
-    ): ImportPlan;
+        User $user,
+        int $blockSize
+    ): CheckBlocks;
 
     /**
-     * The rows the last dry run of the file would skip, as CSV: with SKIP_ROWS every row with an error, with
-     * WITHOUT_INVALID_VALUES only those that mean no object.
+     * The rows the last finished check of the file would skip, as the lines of a CSV file, read only as they are
+     * iterated: with SKIP_ROWS every row with an error, with WITHOUT_INVALID_VALUES only those that mean no object.
      *
-     * @throws NotFoundHttpException if the user has no dry run of such a file
+     * @return iterable<list<int|string|null>>
+     *
+     * @throws NotFoundHttpException if the user has no finished check of such a file
      * @throws InvalidArgumentException for another error mode
      */
-    public function skippedRows(string $fileId, string $errorMode): string;
+    public function skippedRows(string $fileId, string $errorMode): iterable;
 }

@@ -15,6 +15,8 @@ namespace Pimcore\Bundle\DataImporterBundle\Tests\unit;
 
 use Codeception\Test\Unit;
 use League\Flysystem\FilesystemOperator;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckBlocks;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunPlan;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileStore;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileType;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\ImportPlan;
@@ -102,11 +104,16 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
         int $planBuilds = 1,
         ?UserResolverInterface $users = null,
         ?RowWriterInterface $writer = null,
-        ?BranchMergeInterface $branchMerge = null
+        ?BranchMergeInterface $branchMerge = null,
+        ?AdHocImportDryRunServiceInterface $dryRun = null
     ): RunProcessor {
-        $dryRun = $this->createMock(AdHocImportDryRunServiceInterface::class);
-        $expect = $dryRun->expects($this->exactly($planBuilds))->method('planForRun');
-        $plan instanceof \Throwable ? $expect->willThrowException($plan) : $expect->willReturn($plan);
+        if ($dryRun === null) {
+            $dryRun = $this->createMock(AdHocImportDryRunServiceInterface::class);
+            $expect = $dryRun->expects($this->exactly($planBuilds))->method('planForRun');
+            $plan instanceof \Throwable
+                ? $expect->willThrowException($plan)
+                : $expect->willReturn($this->inOneBlock($plan));
+        }
 
         if ($users === null) {
             $users = $this->createStub(UserResolverInterface::class);
@@ -143,6 +150,11 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
             new NullLogger(),
             $branchMerge
         );
+    }
+
+    private function inOneBlock(ImportPlan $plan): CheckBlocks
+    {
+        return new CheckBlocks($plan, count($plan->rows), '', new \ArrayIterator([0 => $plan]));
     }
 
     /**
@@ -395,6 +407,82 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
         }
 
         $this->assertFalse($this->runs->find(AdHocRunFixtures::USER_ID, $fileId)->isRunning());
+    }
+
+    public function testARowIsTakenFromItsBlockAndOnlyARowBehindReadsTheFileAgain(): void
+    {
+        $fileId = $this->storedFile();
+        $this->storeRun($fileId, 4);
+        $user = AdHocRunFixtures::user();
+        $plan = AdHocRunFixtures::plan(
+            [
+                new RowMatch(RowMatchOutcome::Existing, 'SKU-1', $this->saved(11)),
+                new RowMatch(RowMatchOutcome::Existing, 'SKU-3', $this->refused()),
+                new RowMatch(RowMatchOutcome::Existing, 'SKU-1', $this->saved(11)),
+                new RowMatch(RowMatchOutcome::Existing, 'SKU-2', $this->saved(12)),
+            ],
+            [],
+            $user
+        );
+        $first = $this->block($plan, [['sku' => 'SKU-1', 'name' => 'Chair'], ['sku' => 'SKU-2', 'name' => 'Lamp']], 0);
+        $second = $this->block($plan, [['sku' => 'SKU-3', 'name' => 'Desk']], 2);
+        $dryRun = $this->createMock(AdHocImportDryRunServiceInterface::class);
+        $dryRun->expects($this->exactly(2))->method('planForRun')->willReturnCallback(
+            static fn (): CheckBlocks => new CheckBlocks($plan, 3, '', new \ArrayIterator([0 => $first, 2 => $second]))
+        );
+        $processor = $this->processor($plan, $user, 0, dryRun: $dryRun);
+
+        foreach ([0, 2, 0, 1] as $row) {
+            $processor->processRow($this->queue($fileId), AdHocRunFixtures::USER_ID, $this->item($row));
+        }
+
+        $run = $this->runs->find(AdHocRunFixtures::USER_ID, $fileId);
+        $this->assertSame([3, 1], [$run->updated, $run->failed]);
+        $stored = json_decode((string) $this->files->readFailedRows(AdHocRunFixtures::USER_ID, $fileId), true);
+        $this->assertSame(4, $stored['rows'][0]['row'], 'numbered by its block');
+        $this->assertSame(['SKU-3', 'Desk'], $stored['rows'][0]['values'], 'the cells of its block');
+    }
+
+    public function testARowTheFileDoesNotHaveFails(): void
+    {
+        $fileId = $this->storedFile();
+        $this->storeRun($fileId, 1);
+        $user = AdHocRunFixtures::user();
+        $plan = AdHocRunFixtures::plan([], [], $user, [['sku' => 'SKU-1']]);
+
+        $this->processor($plan, $user)->processRow($this->queue($fileId), AdHocRunFixtures::USER_ID, $this->item(5));
+
+        $run = $this->runs->find(AdHocRunFixtures::USER_ID, $fileId);
+        $this->assertSame(1, $run->failed);
+        $this->assertFalse($run->isRunning());
+    }
+
+    /**
+     * @param list<array<string, string>> $rows
+     */
+    private function block(ImportPlan $plan, array $rows, int $offset): ImportPlan
+    {
+        $dryRun = $plan->dryRun;
+
+        return new ImportPlan(
+            new DryRunPlan(
+                $rows,
+                2 + $offset,
+                $dryRun->matcher,
+                $dryRun->writers,
+                $dryRun->shown,
+                $dryRun->matchField,
+                $dryRun->targetFolder,
+                $dryRun->newObjectFolder,
+                $dryRun->user
+            ),
+            $rows,
+            2 + $offset,
+            $plan->columns,
+            $plan->matchColumn,
+            $plan->newObjectFolderId,
+            $plan->configuration
+        );
     }
 
     public function testARunWhoseFileIsGoneFailsEveryRowAndEnds(): void

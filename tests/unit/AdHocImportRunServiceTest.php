@@ -109,6 +109,8 @@ class AdHocImportRunServiceTest extends Unit
                     $duringCheck();
                 }
 
+                $imported = iterator_to_array(StoredCheck::importedRows($results, $errorMode, 2));
+
                 return new StoredCheck(
                     new CheckSummary(
                         'SKU',
@@ -122,7 +124,8 @@ class AdHocImportRunServiceTest extends Unit
                         0,
                         []
                     ),
-                    StoredCheck::importedRows($results, $errorMode)
+                    count($imported),
+                    $imported
                 );
             }
         );
@@ -135,9 +138,9 @@ class AdHocImportRunServiceTest extends Unit
             {
             }
 
-            public function enqueue(RunRecord $run, array $rows): void
+            public function enqueue(RunRecord $run, iterable $rows): void
             {
-                $this->test->queuedRows($rows);
+                $this->test->queuedRows(iterator_to_array($rows));
             }
         };
 

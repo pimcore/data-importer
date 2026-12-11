@@ -22,7 +22,6 @@ use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\DeleteFileCo
 use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\DiscardRunController;
 use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\DownloadFailedRowsController;
 use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\DownloadSkippedRowsController;
-use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\DryRunController;
 use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\ExportRunObjectsController;
 use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\InspectFileController;
 use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\ListConfigurationsController;
@@ -95,7 +94,6 @@ class AdHocImportEndpointsTest extends Unit
             'POST',
             '/ad-hoc-import/file/{fileId}/transformations',
         ],
-        DryRunController::class => ['dryRun', 'dry_run', 'POST', '/ad-hoc-import/file/{fileId}/dry-run'],
         DownloadSkippedRowsController::class => [
             'downloadSkippedRows',
             'download_skipped_rows',

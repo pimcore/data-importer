@@ -295,10 +295,11 @@ class AdHocImportRunEndToEndTest extends Unit
         $fileId = $this->uploadedFile();
         $service = $this->tester->grabService(AdHocImportRunServiceInterface::class);
 
-        $this->checkedStart($service, $fileId, $this->parameters([
+        $parameters = $this->parameters([
             ['column' => 'sku', 'field' => 'sku'],
             ['column' => 'name', 'field' => 'title', 'language' => 'de'],
-        ]));
+        ]);
+        $this->checkedStart($service, $fileId, $parameters);
         $this->drainQueue();
 
         $run = $service->status($fileId);

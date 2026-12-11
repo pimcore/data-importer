@@ -18,6 +18,7 @@ use Codeception\Test\Unit;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Pimcore\Bundle\DataHubBundle\Configuration;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\CsvText;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunMessages;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunner;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunRow;
@@ -1085,7 +1086,8 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
                 'ID'
             ),
             null,
-            $this->user
+            $this->user,
+            500
         );
     }
 
@@ -1126,8 +1128,9 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
                     $item('Default', 'classificationstoreBatch', 'default'),
                 ],
             ],
-            $this->user
-        );
+            $this->user,
+            500
+        )->basis;
 
         $this->assertSame(
             ['de', 'fr', null],
@@ -1268,7 +1271,7 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
             ];
         }, $items);
 
-        return $this->service()->planForRun(
+        $blocks = $this->service()->planForRun(
             $fileId,
             FileType::Csv,
             new AdHocImportDryRunParameters(
@@ -1290,8 +1293,12 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
                 ],
                 'mapping' => $mapping,
             ],
-            $user
-        );
+            $user,
+            500
+        )->blocks;
+        $blocks->rewind();
+
+        return $blocks->current();
     }
 
     public function testALaterRowDoesNotSeeWhatAnEarlierRowChanged(): void
@@ -1964,8 +1971,15 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
     /**
      * @return list<list<string>>
      */
-    private function csvRows(string $csv): array
+    /**
+     * @param iterable<list<int|string|null>>|string $csv
+     */
+    private function csvRows(iterable|string $csv): array
     {
+        if (!is_string($csv)) {
+            $csv = CsvText::of($csv);
+        }
+
         $lines = array_filter(explode("\n", $csv), static fn (string $line): bool => $line !== '');
 
         return array_values(array_map(

@@ -13,11 +13,14 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\AdHocImport;
 
+use Generator;
 use League\Flysystem\FilesystemOperator;
 use League\Flysystem\StorageAttributes;
 use LogicException;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckClaim;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckRecord;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckState;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\UnreadableCheckException;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunRecord;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunStoreInterface;
 use Pimcore\Helper\TemporaryFileHelperTrait;
@@ -45,6 +48,8 @@ final class FileStore
     private const string CHECK_SUFFIX = '.check.json';
 
     private const string CHECK_ROWS_SUFFIX = '.check.jsonl';
+
+    private const string PARTIAL_SUFFIX = '.partial';
 
     public function __construct(
         private readonly FilesystemOperator $pimcoreDataImporterAdHocStorage,
@@ -188,7 +193,8 @@ final class FileStore
     }
 
     /**
-     * Makes this the file's check, replacing an earlier one: what that one still finds is dropped.
+     * Makes this the file's check, replacing an earlier one: what that one still finds is dropped, and so are its rows
+     * and the rows it would skip.
      *
      * @return bool false if the upload is gone
      */
@@ -200,7 +206,8 @@ final class FileStore
             if ($this->findType($userId, $fileId) === null) {
                 return false;
             }
-            $this->pimcoreDataImporterAdHocStorage->delete($this->checkRowsPath($userId, $fileId));
+            $this->deleteCheckRows($userId, $fileId);
+            $this->pimcoreDataImporterAdHocStorage->delete($this->skippedRowsPath($userId, $fileId));
             $this->writeCheck($userId, $fileId, $record);
 
             return true;
@@ -220,11 +227,34 @@ final class FileStore
     }
 
     /**
+     * A worker takes the check once: a message delivered again after its worker died finds it taken.
+     */
+    public function claimCheck(int $userId, string $fileId, string $checkId): CheckClaim
+    {
+        $lock = $this->lock($userId, $fileId);
+
+        try {
+            $current = $this->findCheck($userId, $fileId);
+            if ($current?->checkId !== $checkId || $this->findType($userId, $fileId) === null) {
+                return CheckClaim::Replaced;
+            }
+            if ($current->started) {
+                return CheckClaim::ClaimedBefore;
+            }
+            $this->writeCheck($userId, $fileId, $current->asStarted());
+
+            return CheckClaim::Claimed;
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
      * Keeps a finished check with its rows, and the rows it would skip for download, unless a later check replaced it
      * or the upload is gone.
      *
      * @param string $rowsPath a local file of the rows, one JSON object per line
-     * @param string $skippedPath a local file of the skipped rows, as readSkippedRows() gives them
+     * @param string $skippedPath a local file of the skipped rows, as skippedRows() reads them
      */
     public function finishCheck(
         int $userId,
@@ -233,12 +263,14 @@ final class FileStore
         string $rowsPath,
         string $skippedPath
     ): bool {
+        $summary = $done->summary ?? throw new LogicException('A finished check has a summary.');
+
         return $this->replaceCheck(
             $userId,
             $fileId,
             $done->checkId,
-            function (CheckRecord $current) use ($userId, $fileId, $done, $rowsPath, $skippedPath): CheckRecord {
-                $this->writeLocal($this->checkRowsPath($userId, $fileId), $rowsPath);
+            function (CheckRecord $current) use ($userId, $fileId, $done, $summary, $rowsPath, $skippedPath) {
+                $this->writeLocal($this->checkRowsPath($userId, $fileId, $current->checkId), $rowsPath);
                 $this->writeLocal($this->skippedRowsPath($userId, $fileId), $skippedPath);
 
                 // the fingerprint of what the check found, which can differ from what it was started with
@@ -247,7 +279,9 @@ final class FileStore
                     $done->fingerprint,
                     CheckState::Done,
                     $current->jobRunId,
-                    summary: $done->summary ?? throw new LogicException('A finished check has a summary.')
+                    null,
+                    $summary,
+                    $current->started
                 );
             }
         );
@@ -259,10 +293,17 @@ final class FileStore
             $userId,
             $fileId,
             $checkId,
-            static fn (CheckRecord $current): CheckRecord => $current->failed($error)
+            function (CheckRecord $current) use ($userId, $fileId, $error): CheckRecord {
+                $this->pimcoreDataImporterAdHocStorage->delete($this->skippedRowsPath($userId, $fileId));
+
+                return $current->failed($error);
+            }
         );
     }
 
+    /**
+     * @throws UnreadableCheckException if the stored check cannot be read
+     */
     public function findCheck(int $userId, string $fileId): ?CheckRecord
     {
         $path = $this->checkPath($userId, $fileId);
@@ -270,29 +311,67 @@ final class FileStore
             return null;
         }
         $data = json_decode($this->pimcoreDataImporterAdHocStorage->read($path), true);
+        $record = is_array($data) ? CheckRecord::fromArray($data) : null;
 
-        return is_array($data) ? CheckRecord::fromArray($data) : null;
+        return $record ?? throw new UnreadableCheckException(sprintf('The check of file %s cannot be read.', $fileId));
     }
 
     /**
-     * The rows of the file's finished check, in the order of the file.
+     * The rows of a finished check, in the order of the file.
      *
-     * @return iterable<int, array<mixed>> each as DryRunRow::toArray() gave it
+     * @return Generator<int, array<mixed>> each as DryRunRow::toArray() gave it
+     *
+     * @throws UnreadableCheckException if the rows are gone, as a later check removes them, or a row cannot be read
      */
-    public function checkRows(int $userId, string $fileId): iterable
+    public function checkRows(int $userId, string $fileId, string $checkId): Generator
     {
-        $path = $this->checkRowsPath($userId, $fileId);
-        if (!Uuid::isValid($fileId) || !$this->pimcoreDataImporterAdHocStorage->fileExists($path)) {
-            return;
+        $path = Uuid::isValid($fileId) ? $this->checkRowsPath($userId, $fileId, $checkId) : null;
+        if ($path === null || !$this->pimcoreDataImporterAdHocStorage->fileExists($path)) {
+            throw new UnreadableCheckException(sprintf('The rows of check %s are gone.', $checkId));
         }
+
+        return $this->jsonLines($path);
+    }
+
+    /**
+     * The rows a file's last check would skip, as the download lists them: first the columns, then a row per line.
+     *
+     * @return Generator<int, array<mixed>>|null null if there are none, or the check that has them is not finished
+     *
+     * @throws UnreadableCheckException if a row cannot be read
+     */
+    public function skippedRows(int $userId, string $fileId): ?Generator
+    {
+        $path = $this->skippedRowsPath($userId, $fileId);
+        if (!Uuid::isValid($fileId) || !$this->pimcoreDataImporterAdHocStorage->fileExists($path)) {
+            return null;
+        }
+        // a run deletes the check it started from, and leaves its skipped rows for download
+        $check = $this->findCheck($userId, $fileId);
+        if ($check !== null && $check->state !== CheckState::Done) {
+            return null;
+        }
+
+        return $this->jsonLines($path);
+    }
+
+    /**
+     * @return Generator<int, array<mixed>>
+     *
+     * @throws UnreadableCheckException
+     */
+    private function jsonLines(string $path): Generator
+    {
         $stream = $this->pimcoreDataImporterAdHocStorage->readStream($path);
 
         try {
             while (($line = fgets($stream)) !== false) {
                 $row = json_decode($line, true);
-                if (is_array($row)) {
-                    yield $row;
+                if (!is_array($row)) {
+                    throw new UnreadableCheckException(sprintf('A line of %s cannot be read.', basename($path)));
                 }
+
+                yield $row;
             }
         } finally {
             fclose($stream);
@@ -321,12 +400,17 @@ final class FileStore
         }
     }
 
+    /**
+     * Written aside and moved in place: a reader without the lock never finds half a record.
+     */
     private function writeCheck(int $userId, string $fileId, CheckRecord $record): void
     {
+        $path = $this->checkPath($userId, $fileId);
         $this->pimcoreDataImporterAdHocStorage->write(
-            $this->checkPath($userId, $fileId),
+            $path . self::PARTIAL_SUFFIX,
             json_encode($record->toArray(), JSON_THROW_ON_ERROR)
         );
+        $this->pimcoreDataImporterAdHocStorage->move($path . self::PARTIAL_SUFFIX, $path);
     }
 
     private function writeLocal(string $path, string $localPath): void
@@ -344,8 +428,21 @@ final class FileStore
 
     private function deleteCheck(int $userId, string $fileId): void
     {
+        $this->deleteCheckRows($userId, $fileId);
         $this->pimcoreDataImporterAdHocStorage->delete($this->checkPath($userId, $fileId));
-        $this->pimcoreDataImporterAdHocStorage->delete($this->checkRowsPath($userId, $fileId));
+    }
+
+    private function deleteCheckRows(int $userId, string $fileId): void
+    {
+        try {
+            $checkId = $this->findCheck($userId, $fileId)?->checkId;
+        } catch (UnreadableCheckException) {
+            // a damaged record is replaced all the same; its rows go with the abandoned files
+            return;
+        }
+        if ($checkId !== null) {
+            $this->pimcoreDataImporterAdHocStorage->delete($this->checkRowsPath($userId, $fileId, $checkId));
+        }
     }
 
     private function removeAbandoned(int $userId): void
@@ -379,7 +476,13 @@ final class FileStore
     private function removeWithItsSkippedRows(string $path): void
     {
         $this->pimcoreDataImporterAdHocStorage->delete($path);
-        $outputs = [self::SKIPPED_ROWS_SUFFIX, self::FAILED_ROWS_SUFFIX, self::CHECK_SUFFIX, self::CHECK_ROWS_SUFFIX];
+        $outputs = [
+            self::SKIPPED_ROWS_SUFFIX,
+            self::FAILED_ROWS_SUFFIX,
+            self::CHECK_SUFFIX,
+            self::CHECK_ROWS_SUFFIX,
+            self::PARTIAL_SUFFIX,
+        ];
         if (array_filter($outputs, static fn (string $suffix): bool => str_ends_with($path, $suffix)) === []) {
             $this->pimcoreDataImporterAdHocStorage->delete(
                 (string) preg_replace('/\.[^.\/]+$/', self::SKIPPED_ROWS_SUFFIX, $path)
@@ -410,9 +513,18 @@ final class FileStore
         return $userId . '/' . $fileId . self::CHECK_SUFFIX;
     }
 
-    private function checkRowsPath(int $userId, string $fileId): string
+    /**
+     * Named by the check: a reader of a record finds that check's rows, or none.
+     *
+     * @throws UnreadableCheckException for a check id that names no check
+     */
+    private function checkRowsPath(int $userId, string $fileId, string $checkId): string
     {
-        return $userId . '/' . $fileId . self::CHECK_ROWS_SUFFIX;
+        if (preg_match('/^[A-Za-z0-9-]{1,64}$/', $checkId) !== 1) {
+            throw new UnreadableCheckException(sprintf('The check of file %s cannot be read.', $fileId));
+        }
+
+        return $userId . '/' . $fileId . '.' . $checkId . self::CHECK_ROWS_SUFFIX;
     }
 
     private function skippedRowsPath(int $userId, string $fileId): string

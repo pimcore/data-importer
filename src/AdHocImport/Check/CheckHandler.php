@@ -24,7 +24,8 @@ use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 
 /**
  * Checks an uploaded file in the background, as the user who started the check. Its progress is kept in the job run's
- * context; a cancelled run, or one a later check replaced, keeps nothing. Delivered again, it checks the file anew.
+ * context; a cancelled run, or one a later check replaced, keeps nothing. Delivered again after its worker died, it
+ * fails the check rather than die the same way again.
  *
  * @internal
  */
@@ -80,13 +81,12 @@ final class CheckHandler extends AbstractAutomationActionHandler
         }
 
         $user = $this->user($userId);
-        $this->actingUser->run($user, fn (): bool => $this->runner->run(
+        $settings = AdHocImportDryRunParameters::fromArray($parameters);
+        $goOn = fn (int $processed, int $total): bool => $this->progressed($message, $processed, $total);
+        $this->actingUser->run(
             $user,
-            $fileId,
-            $checkId,
-            AdHocImportDryRunParameters::fromArray($parameters),
-            fn (int $processed, int $total): bool => $this->progressed($message, $processed, $total)
-        ));
+            fn (): bool => $this->runner->run($user, $fileId, $checkId, $settings, $goOn)
+        );
     }
 
     /**

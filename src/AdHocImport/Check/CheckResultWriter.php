@@ -63,18 +63,12 @@ final class CheckResultWriter
     public function add(ImportPlan $block, array $results): void
     {
         foreach ($results as $index => $result) {
-            fwrite($this->rows, json_encode($result->toArray(), JSON_THROW_ON_ERROR) . "\n");
+            fwrite($this->rows, self::line($result->toArray()));
             ++$this->rowCount;
             $this->count($result);
             if ($result->hasErrors()) {
                 ++$this->withErrors;
-                fwrite($this->skipped, json_encode([
-                    'row' => $result->row,
-                    'values' => $block->cells($index),
-                    'error' => $result->error
-                        ?? implode('; ', array_unique(array_column($result->invalid, 'message'))),
-                    'importsWithoutInvalidValues' => $result->importsWithoutInvalidValues(),
-                ], JSON_THROW_ON_ERROR) . "\n");
+                fwrite($this->skipped, self::line($this->skippedRow($block, $index, $result)));
             }
         }
     }
@@ -100,12 +94,14 @@ final class CheckResultWriter
             $basis->configuration,
             $this->rowCount,
             $this->withErrors,
-            $this->counts
+            $this->counts,
+            $basis->firstRowNumber
         );
     }
 
     /**
-     * The rows with errors as the skipped rows' download reads them, written to a local file without loading them.
+     * The rows with errors as the skipped rows' download reads them, a line each after one of the columns, written to
+     * a local file without loading them.
      *
      * @param array<int|string, string> $columns label per data index
      */
@@ -114,18 +110,9 @@ final class CheckResultWriter
         $out = self::open($path);
 
         try {
-            fwrite($out, '{"columns":' . json_encode(array_values($columns), JSON_THROW_ON_ERROR) . ',"rows":[');
+            fwrite($out, self::line(['columns' => array_values($columns)]));
             rewind($this->skipped);
-            $first = true;
-            while (($line = fgets($this->skipped)) !== false) {
-                $line = rtrim($line, "\n");
-                if ($line === '') {
-                    continue;
-                }
-                fwrite($out, ($first ? '' : ',') . $line);
-                $first = false;
-            }
-            fwrite($out, ']}');
+            stream_copy_to_stream($this->skipped, $out);
         } finally {
             fclose($out);
         }
@@ -139,6 +126,29 @@ final class CheckResultWriter
         if (is_resource($this->skipped)) {
             fclose($this->skipped);
         }
+    }
+
+    /**
+     * @return array{row: int, values: list<string>, error: string, importsWithoutInvalidValues: bool}
+     */
+    private function skippedRow(ImportPlan $block, int $index, DryRunRow $result): array
+    {
+        $messages = array_unique(array_column($result->invalid, 'message'));
+
+        return [
+            'row' => $result->row,
+            'values' => $block->cells($index),
+            'error' => $result->error ?? implode('; ', $messages),
+            'importsWithoutInvalidValues' => $result->importsWithoutInvalidValues(),
+        ];
+    }
+
+    /**
+     * @param array<mixed> $data
+     */
+    private static function line(array $data): string
+    {
+        return json_encode($data, JSON_THROW_ON_ERROR) . "\n";
     }
 
     private function count(DryRunRow $result): void

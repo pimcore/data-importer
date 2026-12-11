@@ -20,7 +20,6 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckRecord;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckResultWriter;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\CheckedFile;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\ConvertedColumn;
-use Pimcore\Bundle\DataImporterBundle\AdHocImport\CsvText;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\ColumnWriter;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\ConfigurationItemWriter;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunMessages;
@@ -178,6 +177,20 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
         int $blockSize
     ): CheckBlocks {
         $checked = $this->authorize($fileId, $parameters, $user);
+
+        return $this->inBlocks($fileId, $parameters, $checked, $user, $blockSize);
+    }
+
+    /**
+     * @param Checked $checked
+     */
+    private function inBlocks(
+        string $fileId,
+        AdHocImportDryRunParameters $parameters,
+        array $checked,
+        User $user,
+        int $blockSize
+    ): CheckBlocks {
         $basis = $this->basis($fileId, $parameters, $checked, $user);
         // writers built without rows refuse a mapping before the first block is read
         $plan = $this->planOf($basis, [], 0);
@@ -241,8 +254,22 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
             'configuration' => $configuration,
             'objects' => $objects,
             'newObjectFolder' => $this->newObjectFolder($objects['newObjectsFolder'], $targetFolder, $user),
-            'fingerprint' => CheckFingerprint::of($user->getId(), $fileId, $parameters->toArray(), $configuration),
+            'fingerprint' => CheckFingerprint::of(
+                $user->getId(),
+                $fileId,
+                $parameters->toArray(),
+                $configuration,
+                $this->classModified($objects['classId'])
+            ),
         ];
+    }
+
+    /**
+     * A class changed since the check can change what its rows do.
+     */
+    private function classModified(string $classId): int
+    {
+        return (int) ClassDefinition::getById($classId)?->getModificationDate();
     }
 
     public function planForRun(
@@ -250,8 +277,9 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
         FileType $type,
         AdHocImportDryRunParameters $parameters,
         ?array $configuration,
-        User $user
-    ): ImportPlan {
+        User $user,
+        int $blockSize
+    ): CheckBlocks {
         $targetFolder = $this->dataObjectResolver->getById($parameters->getFolderId());
         if (!$targetFolder instanceof Folder) {
             throw new NotFoundHttpException(sprintf('Data object folder %d not found', $parameters->getFolderId()));
@@ -259,14 +287,14 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
         $objects = $this->objects($parameters, $configuration);
         $newObjectFolder = $this->newObjectFolder($objects['newObjectsFolder'], $targetFolder, null);
 
-        return $this->plan($fileId, $parameters, [
+        return $this->inBlocks($fileId, $parameters, [
             'type' => $type,
             'targetPath' => $targetFolder->getRealFullPath(),
             'configuration' => $configuration,
             'objects' => $objects,
             'newObjectFolder' => $newObjectFolder,
             'fingerprint' => '',
-        ], $user);
+        ], $user, $blockSize);
     }
 
     /**
@@ -407,35 +435,47 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
         );
     }
 
-    public function skippedRows(string $fileId, string $errorMode): string
+    public function skippedRows(string $fileId, string $errorMode): iterable
     {
         if (!in_array($errorMode, [self::SKIP_ROWS, self::WITHOUT_INVALID_VALUES], true)) {
             throw new InvalidArgumentException(sprintf('Unknown error mode %s', $errorMode));
         }
         $user = $this->resolveCurrentUser();
-        $stored = $this->fileStore->readSkippedRows($user->getId(), $fileId);
-        $skipped = $stored === null ? null : json_decode($stored, true);
-        if (!is_array($skipped)) {
-            throw new NotFoundHttpException(sprintf('No dry run of file %s found', $fileId));
+        $lines = $this->fileStore->skippedRows($user->getId(), $fileId);
+        $head = $lines?->current();
+        if (!is_array($head['columns'] ?? null)) {
+            throw new NotFoundHttpException(sprintf('No finished check of file %s found', $fileId));
         }
 
-        $lines = [[
+        return $this->skippedLines($lines, $head['columns'], $errorMode, $user);
+    }
+
+    /**
+     * @param Generator<int, array<mixed>> $lines the columns first, which were read
+     * @param array<mixed> $columns
+     *
+     * @return Generator<int, list<int|string|null>>
+     */
+    private function skippedLines(Generator $lines, array $columns, string $errorMode, User $user): Generator
+    {
+        yield [
             $this->messages->columnName('row', $user),
-            ...array_map(SpreadsheetCell::safe(...), $skipped['columns']),
+            ...array_map(SpreadsheetCell::safe(...), array_map(strval(...), $columns)),
             $this->messages->columnName('error', $user),
-        ]];
-        foreach ($skipped['rows'] as $row) {
-            if ($errorMode === self::WITHOUT_INVALID_VALUES && $row['importsWithoutInvalidValues']) {
+        ];
+        for ($lines->next(); $lines->valid(); $lines->next()) {
+            $row = $lines->current();
+            $importsWithout = ($row['importsWithoutInvalidValues'] ?? false) === true;
+            if ($errorMode === self::WITHOUT_INVALID_VALUES && $importsWithout) {
                 continue;
             }
-            $lines[] = [
-                $row['row'],
-                ...array_map(SpreadsheetCell::safe(...), $row['values']),
-                SpreadsheetCell::safe($row['error']),
+
+            yield [
+                (int) ($row['row'] ?? 0),
+                ...array_map(SpreadsheetCell::safe(...), array_map(strval(...), (array) ($row['values'] ?? []))),
+                SpreadsheetCell::safe((string) ($row['error'] ?? '')),
             ];
         }
-
-        return CsvText::of($lines);
     }
 
     /**

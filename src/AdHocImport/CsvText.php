@@ -26,13 +26,22 @@ final class CsvText
     public static function of(iterable $lines): string
     {
         $csv = fopen('php://temp', 'r+b');
-        foreach ($lines as $line) {
-            fputcsv($csv, $line, escape: '');
-        }
+        self::write($csv, $lines);
         rewind($csv);
         $content = (string) stream_get_contents($csv);
         fclose($csv);
 
         return $content;
+    }
+
+    /**
+     * @param resource $stream
+     * @param iterable<array<int, int|string|null>> $lines
+     */
+    public static function write($stream, iterable $lines): void
+    {
+        foreach ($lines as $line) {
+            fputcsv($stream, $line, escape: '');
+        }
     }
 }

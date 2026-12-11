@@ -13,13 +13,12 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\Service\Studio;
 
-use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckHandler;
-use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckMessage;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckJobs;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckProgress;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckRecord;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckState;
-use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckStatus;
-use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckSummary;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\StoredCheck;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\StoredRows;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunRow;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileStore;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportCheckRowsResponse;
@@ -28,16 +27,8 @@ use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportCheckStatusResponse;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportCheckSummaryResponse;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportDryRunParameters;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\Traits\CurrentUserResolverTrait;
-use Pimcore\Bundle\GenericExecutionEngineBundle\Agent\JobExecutionAgentInterface;
-use Pimcore\Bundle\GenericExecutionEngineBundle\Entity\JobRun;
-use Pimcore\Bundle\GenericExecutionEngineBundle\Model\Job;
-use Pimcore\Bundle\GenericExecutionEngineBundle\Model\JobRunStates;
-use Pimcore\Bundle\GenericExecutionEngineBundle\Model\JobStep;
-use Pimcore\Bundle\GenericExecutionEngineBundle\Repository\JobRunRepositoryInterface;
 use Pimcore\Bundle\StudioBackendBundle\Exception\Api\InvalidArgumentException;
 use Pimcore\Bundle\StudioBackendBundle\Security\Service\SecurityServiceInterface;
-use Pimcore\Model\Element\ElementDescriptor;
-use Pimcore\Model\Exception\NotFoundException;
 use Pimcore\Model\User;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Uid\Uuid;
@@ -51,9 +42,6 @@ final readonly class AdHocImportCheckService implements AdHocImportCheckServiceI
 
     private const int MAX_PAGE_SIZE = 500;
 
-    // what failed is in the job run's error log; the user is not shown internals
-    private const string ENDED_WITHOUT_RESULT = 'The check ended without a result.';
-
     private const array ERROR_MODES = [
         AdHocImportDryRunServiceInterface::SKIP_ROWS,
         AdHocImportDryRunServiceInterface::WITHOUT_INVALID_VALUES,
@@ -63,8 +51,9 @@ final readonly class AdHocImportCheckService implements AdHocImportCheckServiceI
         private SecurityServiceInterface $securityService, // NOSONAR php:S1068 read by CurrentUserResolverTrait
         private AdHocImportDryRunServiceInterface $dryRunService,
         private FileStore $files,
-        private JobExecutionAgentInterface $agent,
-        private JobRunRepositoryInterface $jobRuns,
+        private CheckJobs $jobs,
+        private CheckProgress $progress,
+        private StoredRows $storedRows,
     ) {
     }
 
@@ -72,69 +61,38 @@ final readonly class AdHocImportCheckService implements AdHocImportCheckServiceI
     {
         $user = $this->resolveCurrentUser();
         $fingerprint = $this->dryRunService->fingerprint($fileId, $parameters, $user);
-        $this->cancelRunning($user, $fileId);
+        $earlier = $this->files->findCheck($user->getId(), $fileId);
+        if ($earlier?->state === CheckState::Running && $earlier->jobRunId !== null) {
+            $this->jobs->cancelRunning($user, $earlier->jobRunId);
+        }
 
         // recorded before the job starts: a worker that takes it at once must find it as the file's check
         $checkId = Uuid::v4()->toRfc4122();
         if (!$this->files->startCheck($user->getId(), $fileId, CheckRecord::running($checkId, $fingerprint))) {
-            throw $this->fileNotFound($fileId);
+            throw new NotFoundHttpException(sprintf('File %s not found', $fileId));
         }
 
-        $jobRun = $this->agent->startJobExecution(
-            new Job(
-                CheckHandler::JOB_NAME,
-                [new JobStep(CheckHandler::JOB_NAME, CheckMessage::class, '', [])],
-                [new ElementDescriptor(CheckHandler::ELEMENT_TYPE, 0)],
-                [
-                    CheckHandler::ENV_USER => $user->getId(),
-                    CheckHandler::ENV_FILE => $fileId,
-                    CheckHandler::ENV_CHECK => $checkId,
-                    CheckHandler::ENV_PARAMETERS => $parameters->toArray(),
-                ]
-            ),
-            $user->getId(),
-            CheckHandler::CONTEXT
-        );
-        $this->files->attachJobRun($user->getId(), $fileId, $checkId, $jobRun->getId());
+        $jobRunId = $this->jobs->start($user, $fileId, $checkId, $parameters);
+        $this->files->attachJobRun($user->getId(), $fileId, $checkId, $jobRunId);
 
-        return new AdHocImportCheckStartResponse($jobRun->getId());
+        return new AdHocImportCheckStartResponse($jobRunId);
     }
 
     public function status(string $fileId): AdHocImportCheckStatusResponse
     {
-        $user = $this->resolveCurrentUser();
-        $check = $this->files->findCheck($user->getId(), $fileId)
-            ?? throw new NotFoundHttpException(sprintf('No check of file %s found', $fileId));
-
-        if ($check->state === CheckState::Done && $check->summary !== null) {
-            $rows = $check->summary->rowCount;
-
-            return new AdHocImportCheckStatusResponse(CheckStatus::Done->value, $check->jobRunId, $rows, $rows);
-        }
-        if ($check->state === CheckState::Failed) {
-            return new AdHocImportCheckStatusResponse(
-                CheckStatus::Failed->value,
-                $check->jobRunId,
-                0,
-                null,
-                $check->error
-            );
-        }
-
-        return $this->runningStatus($user, $check);
+        return $this->progress->status($this->resolveCurrentUser(), $fileId);
     }
 
     public function rows(string $fileId, bool $errorsOnly, int $page, int $pageSize): AdHocImportCheckRowsResponse
     {
         $user = $this->resolveCurrentUser();
-        $this->finishedSummary($user, $fileId);
+        $check = $this->finished($user, $fileId);
         $pageSize = max(1, min($pageSize, self::MAX_PAGE_SIZE));
         $from = (max(1, $page) - 1) * $pageSize;
 
         $total = 0;
         $items = [];
-        foreach ($this->files->checkRows($user->getId(), $fileId) as $data) {
-            $row = DryRunRow::fromArray($data);
+        foreach ($this->storedRows->of($user, $fileId, $check) as $row) {
             if ($errorsOnly && !$row->hasErrors()) {
                 continue;
             }
@@ -149,7 +107,8 @@ final readonly class AdHocImportCheckService implements AdHocImportCheckServiceI
 
     public function summary(string $fileId): AdHocImportCheckSummaryResponse
     {
-        $summary = $this->finishedSummary($this->resolveCurrentUser(), $fileId);
+        $summary = $this->finished($this->resolveCurrentUser(), $fileId)->summary
+            ?? throw new NotFoundHttpException(sprintf('No finished check of file %s found', $fileId));
         $counts = [];
         foreach (self::ERROR_MODES as $mode) {
             $imported = $summary->imported($mode);
@@ -184,102 +143,20 @@ final readonly class AdHocImportCheckService implements AdHocImportCheckServiceI
         $check = $this->files->findCheck($user->getId(), $fileId);
         // a run imports what its user saw checked: a check of other settings, or none, is no ground to import on
         if ($check?->state !== CheckState::Done || $check->summary === null || $check->fingerprint !== $fingerprint) {
-            throw new InvalidArgumentException(sprintf(
-                'File %s has no finished check with these settings; check it again.',
-                $fileId
-            ));
+            throw StoredRows::checkAgain($fileId);
         }
 
-        return new StoredCheck(
-            $check->summary,
-            StoredCheck::importedRows($this->storedRows($user, $fileId), $errorMode)
-        );
+        return $this->storedRows->forRun($user, $fileId, $check, $check->summary, $errorMode);
     }
 
-    /**
-     * @return iterable<int, DryRunRow>
-     */
-    private function storedRows(User $user, string $fileId): iterable
-    {
-        foreach ($this->files->checkRows($user->getId(), $fileId) as $data) {
-            yield DryRunRow::fromArray($data);
-        }
-    }
-
-    private function runningStatus(User $user, CheckRecord $check): AdHocImportCheckStatusResponse
-    {
-        if ($check->jobRunId === null) {
-            return new AdHocImportCheckStatusResponse(CheckStatus::Running->value, null, 0, null);
-        }
-
-        $jobRun = $this->jobRun($user, $check->jobRunId);
-        $context = $jobRun?->getContext() ?? [];
-        $processed = (int) ($context[CheckHandler::CONTEXT_PROCESSED] ?? 0);
-        $total = isset($context[CheckHandler::CONTEXT_TOTAL]) ? (int) $context[CheckHandler::CONTEXT_TOTAL] : null;
-
-        return match ($jobRun?->getState()) {
-            JobRunStates::CANCELLED => new AdHocImportCheckStatusResponse(
-                CheckStatus::Cancelled->value,
-                $check->jobRunId,
-                $processed,
-                $total
-            ),
-            // the run ends just after the check keeps its result, which the next answer then gives
-            JobRunStates::RUNNING,
-            JobRunStates::NOT_STARTED,
-            JobRunStates::FINISHED => new AdHocImportCheckStatusResponse(
-                CheckStatus::Running->value,
-                $check->jobRunId,
-                $processed,
-                $total
-            ),
-            default => new AdHocImportCheckStatusResponse(
-                CheckStatus::Failed->value,
-                $check->jobRunId,
-                $processed,
-                $total,
-                self::ENDED_WITHOUT_RESULT
-            ),
-        };
-    }
-
-    /**
-     * Only the user's own job run: another's is not found.
-     */
-    private function jobRun(User $user, int $jobRunId): ?JobRun
-    {
-        try {
-            $jobRun = $this->jobRuns->getJobRunById($jobRunId, true);
-        } catch (NotFoundException) {
-            return null;
-        }
-
-        return $jobRun->getOwnerId() === $user->getId() ? $jobRun : null;
-    }
-
-    /**
-     * A check still going is cancelled before the next one starts; one already ended is left alone.
-     */
-    private function cancelRunning(User $user, string $fileId): void
-    {
-        $check = $this->files->findCheck($user->getId(), $fileId);
-        if ($check?->state !== CheckState::Running || $check->jobRunId === null) {
-            return;
-        }
-        $jobRun = $this->jobRun($user, $check->jobRunId);
-        if ($jobRun?->getState() === JobRunStates::RUNNING) {
-            $this->agent->cancelJobRun($check->jobRunId);
-        }
-    }
-
-    private function finishedSummary(User $user, string $fileId): CheckSummary
+    private function finished(User $user, string $fileId): CheckRecord
     {
         $check = $this->files->findCheck($user->getId(), $fileId);
         if ($check?->state !== CheckState::Done || $check->summary === null) {
             throw new NotFoundHttpException(sprintf('No finished check of file %s found', $fileId));
         }
 
-        return $check->summary;
+        return $check;
     }
 
     /**
@@ -299,10 +176,5 @@ final readonly class AdHocImportCheckService implements AdHocImportCheckServiceI
         unset($shown['leftOut']);
 
         return $shown;
-    }
-
-    private function fileNotFound(string $fileId): NotFoundHttpException
-    {
-        return new NotFoundHttpException(sprintf('File %s not found', $fileId));
     }
 }

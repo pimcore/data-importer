@@ -37,6 +37,6 @@ final readonly class CheckedFile
      */
     public function importedRows(string $errorMode): array
     {
-        return StoredCheck::importedRows($this->results, $errorMode);
+        return iterator_to_array(StoredCheck::importedRows($this->results, $errorMode, $this->plan->firstRowNumber));
     }
 }
