@@ -640,7 +640,7 @@ class ConfigDataObjectController extends UserAwareController implements KernelCo
     {
         $configName = $request->request->get('config_name');
         $this->getConfigurationWithPermission($configName, 'update');
-        $success =$importPreparationService->prepareImport($configName, true);
+        $success = $importPreparationService->prepareImport($configName, true);
 
         return new JsonResponse([
             'success' => $success
