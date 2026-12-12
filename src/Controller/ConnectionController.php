@@ -18,15 +18,22 @@ declare(strict_types=1);
 namespace Pimcore\Bundle\DataImporterBundle\Controller;
 
 use Exception;
+use Pimcore\Controller\KernelControllerEventInterface;
 use Pimcore\Controller\UserAwareController;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\Routing\Annotation\Route;
 
 /**
  * @Route("/admin/pimcoredataimporter/")
  */
-class ConnectionController extends UserAwareController
+class ConnectionController extends UserAwareController implements KernelControllerEventInterface
 {
+    public function onKernelControllerEvent(ControllerEvent $event): void
+    {
+        $this->checkPermission(ConfigDataObjectController::CONFIG_NAME);
+    }
+
     /**
      * @Route("connections", name="pimcore_dataimporter_connections", methods={"GET"})
      *
