@@ -31,6 +31,9 @@ They reach a caller in one of two ways:
   the configuration as a proposal in a change set; it is applied only once a user approves it. From the agent chat
   the proposal is stored in the chat session and reviewed on its card; from a Studio-managed server it is stored in the
   calling user's session on that server and reviewed in Studio's change requests.
+- **Refused proposals:** the tool records nothing and names what to send instead when the importer could not run the
+  configuration, for example for a setting the chosen loader, interpreter or resolver strategy does not read, or for a
+  list where a resolver strategy takes one source column. The review applies the same checks.
 - **Permissions:** every tool runs as the calling user. It needs the `plugin_datahub_config` permission and, for a
   single configuration, read access to it (`list_import_configs` lists only those). `propose_import_config` refuses a
   change to a configuration the user may not read, and a new configuration unless the user has the
