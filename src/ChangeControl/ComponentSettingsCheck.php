@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace Pimcore\Bundle\DataImporterBundle\ChangeControl;
 
 use function array_diff;
+use function array_filter;
 use function array_keys;
 use function explode;
 use function implode;
@@ -116,7 +117,9 @@ final class ComponentSettingsCheck
             // loader or interpreter (no dot: not a resolver strategy) starts from the proposed settings alone
             $switched = !str_contains($where, '.') && $type !== ($before['type'] ?? null);
             $stays = $switched ? [] : array_keys(self::at($before, 'settings'));
-            $unread = array_diff(array_keys($settings), $read, $stays);
+            // at approval the merge writes null for a setting the switch removed: that is no setting anyone sends
+            $given = array_filter($settings, static fn (mixed $value): bool => $value !== null);
+            $unread = array_diff(array_keys($given), $read, $stays);
             foreach ($unread as $key) {
                 $problems[] = sprintf(
                     '%s.settings.%s: the "%s" %s does not read it. It reads%s.',
