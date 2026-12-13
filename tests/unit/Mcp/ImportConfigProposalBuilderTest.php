@@ -613,6 +613,19 @@ class ImportConfigProposalBuilderTest extends Unit
         static::assertTrue($state['interpreterConfig']['settings']['firstRowHeader']);
     }
 
+    /** a switched loader or file format starts from the proposed settings, so a key of the old one is a new one */
+    public function testASettingOfThePreviousFileFormatSentWithTheNewOneIsRefused(): void
+    {
+        $stored = $this->complete();
+        $stored['interpreterConfig'] = ['type' => 'csv', 'settings' => ['saveHeaderName' => true]];
+        $switched = ['type' => 'xlsx', 'settings' => ['saveHeaderName' => true]];
+
+        $problems = ComponentSettingsCheck::problems(['interpreterConfig' => $switched], $stored);
+
+        static::assertCount(1, $problems);
+        static::assertStringContainsString('interpreterConfig.settings.saveHeaderName', $problems[0]);
+    }
+
     /** the fold keeps the previous strategy's settings, which the agent cannot take out again */
     public function testAStrategySwitchedKeepsTheStoredSettingsOfThePreviousOne(): void
     {

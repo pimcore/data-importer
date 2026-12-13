@@ -21,6 +21,7 @@ use function implode;
 use function is_array;
 use function is_string;
 use function sprintf;
+use function str_contains;
 
 /**
  * The settings mistakes a component accepts without a word and the import then fails on: a key it
@@ -111,8 +112,11 @@ final class ComponentSettingsCheck
             }
 
             $read = $types[$type];
-            // a key the installation stores already stays: the fold keeps it, the agent cannot drop it
-            $unread = array_diff(array_keys($settings), $read, array_keys(self::at($before, 'settings')));
+            // a key the installation stores already stays: the fold keeps it, the agent cannot drop it. A switched
+            // loader or interpreter (no dot: not a resolver strategy) starts from the proposed settings alone
+            $switched = !str_contains($where, '.') && $type !== ($before['type'] ?? null);
+            $stays = $switched ? [] : array_keys(self::at($before, 'settings'));
+            $unread = array_diff(array_keys($settings), $read, $stays);
             foreach ($unread as $key) {
                 $problems[] = sprintf(
                     '%s.settings.%s: the "%s" %s does not read it. It reads%s.',
