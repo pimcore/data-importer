@@ -5,6 +5,13 @@ description: Breaking changes and migration steps per release.
 
 # Upgrade Notes
 
+## Upgrade to 2027.1.0
+
+- Changed: `propose_import_config` and the approval of a proposal refuse a setting the chosen loader, interpreter or
+  resolver strategy does not read, and a list where a resolver strategy takes one source column. MCP clients that send
+  such settings remove the unread key and send the source column itself. A proposal that is still pending with such a
+  setting is refused at approval: propose it again. Keys a stored configuration already carries stay accepted.
+
 ## Upgrade to 2026.4.0
 
 - `LoadAsset` no longer extends `ImportAsset`; both extend the new `AbstractAssetOperator`. A check for
