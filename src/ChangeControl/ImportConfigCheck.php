@@ -159,6 +159,9 @@ final readonly class ImportConfigCheck
             ];
         }
 
+        // what a component takes without a word, building it does not say
+        $problems = [...$problems, ...ComponentSettingsCheck::problems($state, $stored)];
+
         // rows written for another class are judged again when the class changes
         $classChanged = $stored === null || $this->classId($state) !== $this->classId($stored);
         $problems = [...$problems, ...$this->mappingProblems($state, $classChanged ? null : $stored)];

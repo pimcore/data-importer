@@ -19,9 +19,11 @@ use Pimcore\Bundle\DataImporterBundle\Resolver\Factory\DataObjectFactory;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Load\AttributeStrategy;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Load\IdStrategy;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Load\NotLoadStrategy;
+use Pimcore\Bundle\DataImporterBundle\Resolver\Location\FindOrCreateFolderStrategy;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Location\NoChangeStrategy;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Location\StaticPathStrategy;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Publish\AlwaysPublishStrategy;
+use Pimcore\Bundle\DataImporterBundle\Resolver\Publish\AttributeBasedStrategy;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Publish\NoChangeUnpublishNewStrategy;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Resolver;
 use Pimcore\Bundle\DataImporterBundle\Resolver\ResolverFactory;
@@ -44,9 +46,14 @@ final class ResolverBlueprints
                 ),
                 'notLoad' => new NotLoadStrategy(),
             ],
-            ['staticPath' => new StaticPathStrategy(), 'noChange' => new NoChangeStrategy()],
+            [
+                'staticPath' => new StaticPathStrategy(),
+                'noChange' => new NoChangeStrategy(),
+                'findOrCreateFolder' => ImporterBlueprints::blueprint(FindOrCreateFolderStrategy::class),
+            ],
             [
                 'alwaysPublish' => new AlwaysPublishStrategy(),
+                'attributeBased' => new AttributeBasedStrategy(),
                 'noChangeUnpublishNew' => new NoChangeUnpublishNewStrategy(),
             ],
             ['dataObject' => ImporterBlueprints::blueprint(DataObjectFactory::class)],
