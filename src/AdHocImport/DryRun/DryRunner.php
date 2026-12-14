@@ -144,7 +144,7 @@ final readonly class DryRunner
         foreach ($plan->writers as $position => $writer) {
             $field = $writer->field();
             $readable = $viewable->allows($field->language);
-            $old = $isNew || !$readable ? null : $this->read($object, $field, $plan->user);
+            $old = $this->shownValue($object, $field, $plan->user, $readable && !$isNew);
             $error = $writer->write($object, $index, $row)
                 ?? (isset($finalWriters[$position]) ? $this->validate($object, $field) : null);
             if ($error !== null) {
@@ -338,6 +338,14 @@ final readonly class DryRunner
             $stores === [] ? [] : Tool::getValidLanguages(),
             StoreGroupKeys::of(...)
         );
+    }
+
+    /**
+     * What the object holds now, if the user may be told.
+     */
+    private function shownValue(Concrete $object, ImportField $field, User $user, bool $told): ?string
+    {
+        return $told ? $this->read($object, $field, $user) : null;
     }
 
     private function read(Concrete $object, ImportField $field, User $user): ?string

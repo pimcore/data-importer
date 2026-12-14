@@ -26,6 +26,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class AdHocImportRunObjectsServiceTest extends Unit
 {
+    private const string JACKET = 'Trail jacket';
+
     private const array FIELDS = [
         ['key' => 'name', 'language' => null, 'storeKey' => null, 'label' => 'Name'],
         ['key' => 'price', 'language' => null, 'storeKey' => null, 'label' => 'Price'],
@@ -40,7 +42,7 @@ class AdHocImportRunObjectsServiceTest extends Unit
     {
         $this->runs = AdHocRunFixtures::memoryStore();
         $this->objects = [
-            11 => self::object(11, 'NH-1001', ['name' => 'Trail jacket', 'price' => 189.9]),
+            11 => self::object(11, 'NH-1001', ['name' => self::JACKET, 'price' => 189.9]),
             12 => self::object(12, 'NH-1002', ['name' => 'Rain pants']),
             13 => self::object(13, 'NH-1003', ['name' => 'Hidden'], viewable: false),
             21 => self::object(21, 'NH-2001', ['name' => 'Gaiters', 'price' => 39]),
@@ -60,7 +62,7 @@ class AdHocImportRunObjectsServiceTest extends Unit
         );
         $this->assertSame(
             [
-                [11, '/Products/Outdoor/NH-1001', ['Trail jacket', '189.9']],
+                [11, '/Products/Outdoor/NH-1001', [self::JACKET, '189.9']],
                 [12, '/Products/Outdoor/NH-1002', ['Rain pants', null]],
             ],
             array_map(
@@ -123,7 +125,7 @@ class AdHocImportRunObjectsServiceTest extends Unit
 
     public function testAValueInALanguageTheUserMayNotViewIsNeitherListedNorExported(): void
     {
-        $this->objects[11] = self::object(11, 'NH-1001', ['name' => 'Trail jacket'], view: ['en']);
+        $this->objects[11] = self::object(11, 'NH-1001', ['name' => self::JACKET], view: ['en']);
         $this->runs->save($this->endedRun([
             'updatedIds' => [11],
             'fields' => [
@@ -135,7 +137,7 @@ class AdHocImportRunObjectsServiceTest extends Unit
         $answer = $this->service()->objects(AdHocRunFixtures::FILE_ID, 'updated', 1, 50);
         $csv = $this->service()->objectsCsv(AdHocRunFixtures::FILE_ID, 'updated');
 
-        $this->assertSame([['Trail jacket', null]], array_column($answer->getItems(), 'values'));
+        $this->assertSame([[self::JACKET, null]], array_column($answer->getItems(), 'values'));
         $this->assertStringEndsWith("11,/Products/Outdoor/NH-1001,\"Trail jacket\",\n", $csv);
     }
 

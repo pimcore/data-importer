@@ -81,8 +81,9 @@ class AdHocDryRunRightsTest extends Unit
         $unrestricted = $this->dryRun($this->object(), $writers, AdHocRunFixtures::user(false));
         $admin = $this->dryRun($this->object(view: ['en'], edit: ['en']), $writers, AdHocRunFixtures::user());
 
-        $this->assertSame([['old' => 'Chaise secrète', 'new' => 'Chaise secrète']], $unrestricted->values);
-        $this->assertSame([['old' => 'Chaise secrète', 'new' => 'Chaise secrète']], $admin->values);
+        $french = ['old' => self::NAMES['fr'], 'new' => self::NAMES['fr']];
+        $this->assertSame([$french], $unrestricted->values);
+        $this->assertSame([$french], $admin->values);
     }
 
     /**

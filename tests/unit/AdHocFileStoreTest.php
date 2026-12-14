@@ -21,6 +21,8 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunRecord;
 
 class AdHocFileStoreTest extends Unit
 {
+    private const string NOT_A_USER_FILE = '/not-a-user.csv';
+
     private const int USER_ID = 4712;
 
     private const string SKIPPED_ROWS = '{"skipped":1}';
@@ -229,7 +231,7 @@ class AdHocFileStoreTest extends Unit
         mkdir($this->storage . '/' . (self::USER_ID + 1));
         file_put_contents($this->storage . '/' . (self::USER_ID + 1) . '/' . self::FILE_ID . '.csv', "sku\n");
         touch($this->storage . '/' . (self::USER_ID + 1) . '/' . self::FILE_ID . '.csv', time() - 2 * 86400);
-        file_put_contents($this->storage . '/not-a-user.csv', "sku\n");
+        file_put_contents($this->storage . self::NOT_A_USER_FILE, "sku\n");
         $this->assertSame(FileType::Csv, $store->findType(self::USER_ID + 1, self::FILE_ID));
 
         (new AbandonedFilesTask($store))->execute();
@@ -238,8 +240,8 @@ class AdHocFileStoreTest extends Unit
         $this->assertSame(FileType::Csv, $store->findType(self::USER_ID, $waiting), 'its run still needs it');
         $this->assertSame(FileType::Csv, $store->findType(self::USER_ID, $fresh), 'not abandoned yet');
         $this->assertNull($store->findType(self::USER_ID + 1, self::FILE_ID), 'a user who never uploads again');
-        $this->assertFileExists($this->storage . '/not-a-user.csv', 'only user folders are swept');
-        @unlink($this->storage . '/not-a-user.csv');
+        $this->assertFileExists($this->storage . self::NOT_A_USER_FILE, 'only user folders are swept');
+        @unlink($this->storage . self::NOT_A_USER_FILE);
     }
 
     private function storeFile(FileStore $store): string
