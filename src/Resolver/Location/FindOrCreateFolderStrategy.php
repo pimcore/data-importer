@@ -13,6 +13,7 @@
 namespace Pimcore\Bundle\DataImporterBundle\Resolver\Location;
 
 use Pimcore\Bundle\DataImporterBundle\Exception\InvalidConfigurationException;
+use Pimcore\Bundle\DataImporterBundle\Resolver\SourceColumn;
 use Pimcore\Bundle\DataImporterBundle\Tool\DataObjectLoader;
 use Pimcore\Model\DataObject;
 use Pimcore\Model\DataObject\Service;
@@ -36,6 +37,8 @@ final class FindOrCreateFolderStrategy implements LocationStrategyInterface
         if ($settings['dataSourceIndex'] !== 0 && $settings['dataSourceIndex'] !== '0' && empty($settings['dataSourceIndex'])) {
             throw new InvalidConfigurationException('Empty data source index.');
         }
+
+        SourceColumn::assertSingle($settings['dataSourceIndex'], 'location strategy');
 
         $this->dataSourceIndex = $settings['dataSourceIndex'];
 
