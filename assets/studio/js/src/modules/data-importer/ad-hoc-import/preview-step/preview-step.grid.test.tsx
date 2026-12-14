@@ -156,4 +156,26 @@ describe('the preview step in Studio\'s grid', () => {
     expect(bodyRows()).toHaveLength(1)
     expect(bodyRows()[0].textContent).toContain('NH-1003')
   })
+
+  it('names the action of a row anew when the rows with errors are imported without their invalid values', () => {
+    const { rerender } = render(<PreviewStep
+      errorMode="skip"
+      fileId="file-1"
+      summary={ summary }
+                                />)
+    const cellsOf = (position: number): string[] => within(bodyRows()[position]).getAllByRole('cell').map((cell) => cell.textContent ?? '')
+
+    expect(cellsOf(2)[2]).toBe('skipped')
+    expect(cellsOf(2)[4]).toBe('Price “12,5,0” is no number')
+
+    rerender(<PreviewStep
+      errorMode="values"
+      fileId="file-1"
+      summary={ summary }
+             />)
+
+    expect(cellsOf(2)[2]).toBe('update, without Price')
+    expect(cellsOf(2)[4]).toBe('Price “12,5,0” → left unchanged')
+    expect(cellsOf(0)[2]).toBe('update')
+  })
 })

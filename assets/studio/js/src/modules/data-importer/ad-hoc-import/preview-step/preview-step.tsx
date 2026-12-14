@@ -104,6 +104,7 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
     const { shown, folded } = foldedFields(summary.fields)
     const header = (field: CheckSummary['fields'][number]): string => field.language === null ? field.label : `${field.label} (${field.language})`
 
+    // the grid keeps a row's accessor values until the rows change, so what follows the error mode is worked out in the cell
     return [
       {
         id: 'row',
@@ -132,11 +133,10 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
       {
         id: 'action',
         header: t('data-importer.ad-hoc-import.preview.column.action'),
-        accessorFn: actionText,
-        cell: ({ getValue }) => (
+        cell: ({ row }) => (
           <CellText
             className={ styles.cell }
-            value={ getValue<string>() }
+            value={ actionText(row.original) }
           />
         ),
         size: COLUMN_WIDTH.action
@@ -159,11 +159,10 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
         header: folded.length === 0
           ? t('data-importer.ad-hoc-import.preview.column.message')
           : folded.map(header).join(FOLD_SEPARATOR),
-        accessorFn: (row) => rowTone(row, errorMode) === 'none'
-          ? folded.map((_, position) => cellText(row, shown.length + position)).join(FOLD_SEPARATOR)
-          : messageText(row),
-        cell: ({ getValue, row }) => {
-          const value = String(getValue())
+        cell: ({ row }) => {
+          const value = rowTone(row.original, errorMode) === 'none'
+            ? folded.map((_, position) => cellText(row.original, shown.length + position)).join(FOLD_SEPARATOR)
+            : messageText(row.original)
           const toneClass = {
             none: undefined,
             error: `${styles.error} ${ROW_ERROR_MARK}`,
