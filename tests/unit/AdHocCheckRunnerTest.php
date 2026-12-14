@@ -31,6 +31,7 @@ use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInt
 use Pimcore\Bundle\DataImporterBundle\Tests\UnitTester;
 use Pimcore\Helper\LongRunningHelper;
 use Psr\Log\NullLogger;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 
 /**
@@ -226,7 +227,8 @@ final class AdHocCheckRunnerTest extends Unit
             ),
             $this->files,
             new WorkerMemory($this->tester->grabService(LongRunningHelper::class)),
-            new NullLogger()
+            new NullLogger(),
+            new NativeClock()
         );
     }
 }

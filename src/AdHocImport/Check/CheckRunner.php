@@ -19,6 +19,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\WorkerMemory;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportDryRunParameters;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface;
 use Pimcore\Model\User;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
@@ -35,6 +36,10 @@ final readonly class CheckRunner
     // small enough to report progress and stop soon after a cancel; the matcher's keys are all that grows
     private const int BLOCK_SIZE = 500;
 
+    // a block can take minutes, matched by a field without an index: between its rows the worker tells it is at work,
+    // this often at most, well within CheckProgress' limit and without a write per row
+    private const int HEARTBEAT_SECONDS = 30;
+
     // what failed is logged; the user and the job run are not shown internals
     public const string UNEXPECTED = 'The check stopped unexpectedly.';
 
@@ -44,6 +49,7 @@ final readonly class CheckRunner
         private FileStore $files,
         private WorkerMemory $memory,
         private LoggerInterface $logger,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -98,11 +104,12 @@ final readonly class CheckRunner
             $blocks = $this->dryRunService->checkInBlocks($fileId, $parameters, $user, self::BLOCK_SIZE);
             $writer = new CheckResultWriter($this->temporaryPath(), $this->temporaryPath());
             $processed = 0;
+            $heartbeat = $this->heartbeat($user->getId(), $fileId, $checkId);
             if (!$this->goesOn($user, $fileId, $checkId, $goOn, $processed, $blocks->total)) {
                 return false;
             }
             foreach ($blocks->blocks as $block) {
-                $writer->add($block, $this->dryRunner->run($block->dryRun));
+                $writer->add($block, $this->dryRunner->run($block->dryRun, $heartbeat));
                 $processed += count($block->rows);
                 $this->memory->release();
                 if (!$this->goesOn($user, $fileId, $checkId, $goOn, $processed, $blocks->total)) {
@@ -142,7 +149,30 @@ final readonly class CheckRunner
         int $processed,
         int $total
     ): bool {
-        return $this->files->checkMoved($user->getId(), $fileId, $checkId, time()) && $goOn($processed, $total);
+        return $this->files->checkMoved($user->getId(), $fileId, $checkId, $this->now())
+            && $goOn($processed, $total);
+    }
+
+    /**
+     * @return callable(): void tells the check got on, at most every HEARTBEAT_SECONDS
+     */
+    private function heartbeat(int $userId, string $fileId, string $checkId): callable
+    {
+        $last = $this->now();
+
+        return function () use ($userId, $fileId, $checkId, &$last): void {
+            $now = $this->now();
+            if ($now - $last >= self::HEARTBEAT_SECONDS) {
+                $last = $now;
+                // a check replaced or failed meanwhile is told at the end of the block
+                $this->files->checkMoved($userId, $fileId, $checkId, $now);
+            }
+        };
+    }
+
+    private function now(): int
+    {
+        return $this->clock->now()->getTimestamp();
     }
 
     private function fail(User $user, string $fileId, string $checkId, string $message): void

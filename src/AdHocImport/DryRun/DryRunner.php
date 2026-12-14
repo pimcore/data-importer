@@ -54,11 +54,13 @@ final readonly class DryRunner
     }
 
     /**
+     * @param (callable(): void)|null $rowChecked told after each row, for a caller that shows it is still at work
+     *
      * @return list<DryRunRow> in the order of the file
      */
-    public function run(DryRunPlan $plan): array
+    public function run(DryRunPlan $plan, ?callable $rowChecked = null): array
     {
-        return $this->scope->run(null, function () use ($plan): array {
+        return $this->scope->run(null, function () use ($plan, $rowChecked): array {
             $storeCheck = $this->storeCheck($plan);
             $finalWriters = $this->finalWriters($plan->writers);
             $results = [];
@@ -75,6 +77,9 @@ final readonly class DryRunner
                         $plan->firstRowNumber + $index
                     );
                     ++$index;
+                    if ($rowChecked !== null) {
+                        $rowChecked();
+                    }
                     if ($index % self::ROWS_BETWEEN_CLEANUPS === 0) {
                         \Pimcore::collectGarbage();
                     }

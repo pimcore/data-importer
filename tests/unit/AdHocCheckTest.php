@@ -33,6 +33,7 @@ use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInt
 use Pimcore\Bundle\StudioBackendBundle\Exception\Api\InvalidArgumentException;
 use Pimcore\Helper\LongRunningHelper;
 use Psr\Log\NullLogger;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 
 /**
@@ -406,7 +407,8 @@ final class AdHocCheckTest extends Unit
             ),
             $this->files,
             new WorkerMemory(new LongRunningHelper($this->createStub(ConnectionRegistry::class))),
-            new NullLogger()
+            new NullLogger(),
+            new NativeClock()
         );
     }
 }

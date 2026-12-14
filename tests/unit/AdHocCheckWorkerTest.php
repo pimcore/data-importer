@@ -32,6 +32,7 @@ use Pimcore\Bundle\StaticResolverBundle\Models\User\UserResolverInterface;
 use Pimcore\Helper\LongRunningHelper;
 use Pimcore\Model\User;
 use Psr\Log\NullLogger;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 
@@ -93,7 +94,8 @@ final class AdHocCheckWorkerTest extends Unit
             ),
             AdHocCsvFiles::store(sys_get_temp_dir()),
             new WorkerMemory(new LongRunningHelper($this->createStub(ConnectionRegistry::class))),
-            new NullLogger()
+            new NullLogger(),
+            new NativeClock()
         );
 
         $handler = new CheckHandler($runner, $users, new ActingUser(new TokenStorage()));

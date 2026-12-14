@@ -36,6 +36,7 @@ use Pimcore\Helper\LongRunningHelper;
 use Psr\Log\NullLogger;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bridge\Doctrine\Middleware\Debug\Middleware;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Stopwatch\Stopwatch;
@@ -166,7 +167,8 @@ final class AdHocCheckMemoryTest extends Unit
             ),
             $this->files,
             new WorkerMemory($this->longRunningHelper(), $this->queries, $this->stopwatch),
-            new NullLogger()
+            new NullLogger(),
+            new NativeClock()
         );
     }
 
