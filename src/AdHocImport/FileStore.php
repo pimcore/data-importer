@@ -524,7 +524,7 @@ final class FileStore
             }
 
             $run = $this->runOf($userId, $item->path());
-            if (!$this->inUse($run, $item->path())) {
+            if (!$this->inUse($run, $item->path()) && !$this->beingChecked($userId, $item->path(), $oldest)) {
                 $this->removeWithItsSkippedRows($item->path(), $run !== null);
             }
         }
@@ -535,6 +535,27 @@ final class FileStore
         $fileId = strstr(basename($path), '.', true);
 
         return $fileId === false ? null : $this->runs?->find($userId, $fileId);
+    }
+
+    /**
+     * A check still going keeps its upload, however old: one its user started or its worker got on with within the
+     * day, so that a check whose worker is gone does not keep it for good.
+     */
+    private function beingChecked(int $userId, string $path, int $oldest): bool
+    {
+        $fileId = strstr(basename($path), '.', true);
+        if ($fileId === false) {
+            return false;
+        }
+        $checkPath = $this->checkPath($userId, $fileId);
+
+        try {
+            return $this->pimcoreDataImporterAdHocStorage->fileExists($checkPath)
+                && $this->pimcoreDataImporterAdHocStorage->lastModified($checkPath) >= $oldest
+                && $this->findCheck($userId, $fileId)?->state === CheckState::Running;
+        } catch (UnreadableCheckException) {
+            return false;
+        }
     }
 
     /**

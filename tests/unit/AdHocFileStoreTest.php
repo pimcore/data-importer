@@ -15,6 +15,7 @@ namespace Pimcore\Bundle\DataImporterBundle\Tests\unit;
 
 use Codeception\Test\Unit;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\AbandonedFilesTask;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckRecord;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileStore;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileType;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunRecord;
@@ -215,6 +216,24 @@ class AdHocFileStoreTest extends Unit
 
         $this->assertNull($store->readFailedRows(self::USER_ID, $ended), 'its record expired, so did they');
         $this->assertNull($store->readSkippedRows(self::USER_ID, $ended));
+    }
+
+    public function testTheMaintenanceKeepsAnOldUploadWhileItsCheckGoesOn(): void
+    {
+        $store = AdHocCsvFiles::store($this->storage, AdHocRunFixtures::memoryStore());
+        $checking = $this->storeFile($store);
+        $stalled = $this->storeFile($store);
+        $store->startCheck(self::USER_ID, $checking, CheckRecord::running('check-1', 'a'));
+        $store->startCheck(self::USER_ID, $stalled, CheckRecord::running('check-2', 'a'));
+        foreach (glob($this->storage . '/' . self::USER_ID . '/*') ?: [] as $file) {
+            touch($file, time() - 2 * 86400);
+        }
+        touch($this->storage . '/' . self::USER_ID . '/' . $checking . '.check.json', time() - 60);
+
+        (new AbandonedFilesTask($store))->execute();
+
+        $this->assertSame(FileType::Csv, $store->findType(self::USER_ID, $checking), 'its worker got on lately');
+        $this->assertNull($store->findType(self::USER_ID, $stalled), 'its worker is gone for a day');
     }
 
     public function testTheMaintenanceRemovesAbandonedFilesOfEveryUserWithoutAnUpload(): void
