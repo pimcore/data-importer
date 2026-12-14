@@ -193,7 +193,8 @@ final class AdHocCheckServiceTest extends Unit
         $started->method('getId')->willReturn(42);
         $agent = $this->createMock(JobExecutionAgentInterface::class);
         $agent->method('startJobExecution')->willReturnCallback(function () use ($started): JobRun {
-            file_put_contents($this->storage . '/' . AdHocRunFixtures::USER_ID . '/' . $this->fileId . '.check.json', '{');
+            $record = $this->storage . '/' . AdHocRunFixtures::USER_ID . '/' . $this->fileId . '.check.json';
+            file_put_contents($record, '{');
 
             return $started;
         });
@@ -318,6 +319,23 @@ final class AdHocCheckServiceTest extends Unit
         ));
         $this->assertFalse($this->files->failCheck(AdHocRunFixtures::USER_ID, $this->fileId, self::CHECK_ID, 'late'));
         $this->assertSame(CheckRunner::UNEXPECTED, $service->status($this->fileId)->getError());
+    }
+
+    public function testACheckTakenBeforeItsJobWasRecordedFailsOnceItsWorkerStops(): void
+    {
+        $service = $this->service(self::FINGERPRINT);
+        $taken = CheckRecord::running(self::CHECK_ID, 'a');
+
+        $this->files->startCheck(AdHocRunFixtures::USER_ID, $this->fileId, $taken->asStarted(time() - 299));
+        $this->assertSame(CheckStatus::Running->value, $service->status($this->fileId)->getState(), 'got on lately');
+
+        $this->files->startCheck(AdHocRunFixtures::USER_ID, $this->fileId, $taken->asStarted(time() - 300));
+        $stalled = $service->status($this->fileId);
+
+        $this->assertSame(
+            [CheckStatus::Failed->value, CheckRunner::UNEXPECTED],
+            [$stalled->getState(), $stalled->getError()]
+        );
     }
 
     public function testAWorkerThatGetsOnWhileItsCheckIsFoundStalledKeepsItRunning(): void

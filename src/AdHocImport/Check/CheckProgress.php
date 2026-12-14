@@ -50,7 +50,9 @@ final readonly class CheckProgress
             return $this->ended($check);
         }
         if ($check->jobRunId === null) {
-            return new AdHocImportCheckStatusResponse(CheckStatus::Running->value, null, 0, null);
+            // a worker took it before its start could record the job: it fails as stalled all the same
+            return $this->afterStall($user, $fileId, $check)
+                ?? new AdHocImportCheckStatusResponse(CheckStatus::Running->value, null, 0, null);
         }
 
         $jobRun = $this->jobs->find($user, $check->jobRunId);
@@ -64,15 +66,9 @@ final readonly class CheckProgress
             JobRunStates::CANCELLED => CheckStatus::Cancelled,
             default => CheckStatus::Failed,
         };
-        $stalled = $state === CheckStatus::Running && $check->stalled(time(), self::STALLED_AFTER_SECONDS)
-            ? $this->stalledCheck($user, $fileId, $check)
-            : null;
-        if ($stalled !== null && $stalled->checkId !== $check->checkId) {
-            // another tab started a new check meanwhile: that one's status
-            return $this->status($user, $fileId);
-        }
+        $stalled = $state === CheckStatus::Running ? $this->afterStall($user, $fileId, $check) : null;
         if ($stalled !== null) {
-            return $this->ended($stalled);
+            return $stalled;
         }
 
         return new AdHocImportCheckStatusResponse(
@@ -95,6 +91,24 @@ final readonly class CheckProgress
         }
 
         return $check->failed(self::ENDED_WITHOUT_RESULT);
+    }
+
+    /**
+     * The status once a check is found stalled: failed, or that of the check another tab started meanwhile.
+     *
+     * @return AdHocImportCheckStatusResponse|null null while it is not stalled, or its worker got on after all
+     */
+    private function afterStall(User $user, string $fileId, CheckRecord $check): ?AdHocImportCheckStatusResponse
+    {
+        if (!$check->stalled(time(), self::STALLED_AFTER_SECONDS)) {
+            return null;
+        }
+        $stalled = $this->stalledCheck($user, $fileId, $check);
+        if ($stalled === null) {
+            return null;
+        }
+
+        return $stalled->checkId === $check->checkId ? $this->ended($stalled) : $this->status($user, $fileId);
     }
 
     /**
