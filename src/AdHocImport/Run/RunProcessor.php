@@ -30,7 +30,7 @@ use Psr\Log\LoggerInterface;
  *
  * @internal
  */
-final class RunProcessor implements AdHocRowProcessorInterface
+final class RunProcessor implements AdHocRowProcessorInterface // NOSONAR php:S1200 one row's whole course: read, import, record, finish
 {
     // as the check took the rows, so a value converts as it did there
     private const int BLOCK_SIZE = 500;
