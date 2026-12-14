@@ -157,9 +157,20 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
             throw new \LogicException(sprintf('The import of %s waits for no decision.', $run->fileId));
         }
 
-        $failed = array_map(static fn (RowFailure $failure): int => $failure->row, $this->storedFailures($run));
-        $recorded = $this->runs->recorded($run);
-        if ($recorded === [] && $run->updated + $run->created > 0) {
+        $failed = array_flip(array_map(
+            static fn (RowFailure $failure): int => $failure->row,
+            $this->storedFailures($run)
+        ));
+        // read one at a time: only the objects of the rows left out are kept
+        $recorded = 0;
+        $leftOut = [];
+        foreach ($this->runs->eachRecorded($run) as $row) {
+            ++$recorded;
+            if (isset($failed[$row->row])) {
+                $leftOut[$row->row] = self::refOf($row);
+            }
+        }
+        if ($recorded === 0 && $run->updated + $run->created > 0) {
             // the rows in the branch are no longer known: none of them can be merged, so none of them is saved
             $this->discard($run, $user);
 
@@ -169,23 +180,19 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
                 $user
             );
         }
-        $leftOut = array_values(array_filter(
-            $recorded,
-            static fn (RecordedRow $row): bool => in_array($row->row, $failed, true)
-        ));
 
         if ($leftOut !== []) {
             $this->branches()->takeOut(
                 BranchRowWriter::branchOf($run),
                 BranchRowWriter::context($run),
                 $user,
-                array_map(static fn (RecordedRow $row): ObjectRef => self::refOf($row), $leftOut)
+                array_values($leftOut)
             );
-            $this->runs->removeRecorded($run, array_map(static fn (RecordedRow $row): int => $row->row, $leftOut));
+            $this->runs->removeRecorded($run, array_keys($leftOut));
         }
 
         $run = $run->withNotice(null);
-        if (count($recorded) === count($leftOut)) {
+        if ($recorded === count($leftOut)) {
             $this->discard($run, $user);
 
             return $this->finish($run, $this->storedFailures($run), $user);

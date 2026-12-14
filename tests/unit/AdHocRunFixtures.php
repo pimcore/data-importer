@@ -235,9 +235,17 @@ final class AdHocRunFixtures
         });
     }
 
-    public static function memoryStore(): RunStoreInterface
+    /**
+     * @param bool $streamedOnly whether reading a run's rows at once fails, as it must not on a large run's path
+     */
+    public static function memoryStore(bool $streamedOnly = false): RunStoreInterface
     {
-        return new class() implements RunStoreInterface {
+        return new class($streamedOnly) implements RunStoreInterface {
+            public function __construct(
+                private readonly bool $streamedOnly,
+            ) {
+            }
+
             /** @var array<string, RunRecord> */
             private array $runs = [];
 
@@ -283,15 +291,19 @@ final class AdHocRunFixtures
 
             public function recorded(RunRecord $run): array
             {
-                $rows = $this->recorded[$run->fileId] ?? [];
-                ksort($rows);
+                if ($this->streamedOnly) {
+                    throw new \LogicException('A run\'s rows are read one at a time.');
+                }
 
-                return array_values($rows);
+                return iterator_to_array($this->eachRecorded($run), false);
             }
 
             public function eachRecorded(RunRecord $run): iterable
             {
-                yield from $this->recorded($run);
+                $rows = $this->recorded[$run->fileId] ?? [];
+                ksort($rows);
+
+                yield from array_values($rows);
             }
 
             public function removeRecorded(RunRecord $run, array $rows): void

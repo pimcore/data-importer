@@ -464,6 +464,22 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
         );
     }
 
+    public function testMergingWithoutTheRowsThatCannotBeSavedReadsTheRunsRowsOneAtATime(): void
+    {
+        $this->runs = AdHocRunFixtures::memoryStore(true);
+        $run = $this->branchRun(['state' => RunRecord::DECISION, 'updated' => 1, 'created' => 0, 'failed' => 2]);
+        $this->storeFailures(
+            new RowFailure(2, 'SKU-2', 'update', self::MAY_NOT_SAVE, ['SKU-2', 'Chair']),
+            new RowFailure(4, 'SKU-4', 'create', self::MAY_NOT_SAVE, ['SKU-4', 'Chair'])
+        );
+        $this->branches->mergeAnswers = [MergeStatus::merged(self::branch(), [ObjectRef::of(43)])];
+
+        $run = $this->merge()->mergeLeavingOut($run, AdHocRunFixtures::user());
+
+        $this->assertEquals([ObjectRef::of(42), ObjectRef::token('row-4')], $this->branches->takenOut);
+        $this->assertSame([RunRecord::DONE, 1, 0], [$run->state, $run->updated, $run->created]);
+    }
+
     public function testASecondRefusalShowsTheTableAgainWithItsNewNumbers(): void
     {
         $run = $this->branchRun(['state' => RunRecord::DECISION, 'updated' => 1, 'failed' => 1]);
