@@ -18,6 +18,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckHandler;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckJobs;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckProgress;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckRecord;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckRunner;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckState;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckStatus;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\StoredRows;
@@ -145,6 +146,26 @@ final class AdHocCheckServiceTest extends Unit
         $this->assertSame(self::FINGERPRINT, $check->fingerprint);
     }
 
+    public function testStartingACheckCancelsTheOneStillQueued(): void
+    {
+        $this->files->startCheck(
+            AdHocRunFixtures::USER_ID,
+            $this->fileId,
+            CheckRecord::running(self::CHECK_ID, 'a')->withJobRun(41)
+        );
+        $queued = new JobRun(AdHocRunFixtures::USER_ID);
+        $queued->setState(JobRunStates::NOT_STARTED);
+        $started = $this->createMock(JobRun::class);
+        $started->method('getId')->willReturn(42);
+        $agent = $this->createMock(JobExecutionAgentInterface::class);
+        $agent->expects($this->once())->method('cancelJobRun')->with(41);
+        $agent->method('startJobExecution')->willReturn($started);
+        $jobRuns = $this->createMock(JobRunRepositoryInterface::class);
+        $jobRuns->method('getJobRunById')->willReturn($queued);
+
+        $this->service(self::FINGERPRINT, $agent, $jobRuns)->start($this->fileId, $this->settings());
+    }
+
     public function testACheckWhoseJobCannotStartFailsInsteadOfRunningForGood(): void
     {
         $agent = $this->createMock(JobExecutionAgentInterface::class);
@@ -160,7 +181,7 @@ final class AdHocCheckServiceTest extends Unit
 
         $status = $service->status($this->fileId);
         $this->assertSame(
-            [CheckStatus::Failed->value, 'The check stopped unexpectedly.'],
+            [CheckStatus::Failed->value, CheckRunner::UNEXPECTED],
             [$status->getState(), $status->getError()]
         );
     }
@@ -258,7 +279,7 @@ final class AdHocCheckServiceTest extends Unit
         $stalled = $service->status($this->fileId);
 
         $this->assertSame(
-            [CheckStatus::Failed->value, 41, 'The check stopped unexpectedly.'],
+            [CheckStatus::Failed->value, 41, CheckRunner::UNEXPECTED],
             [$stalled->getState(), $stalled->getJobRunId(), $stalled->getError()]
         );
         $this->assertFalse(
@@ -275,7 +296,7 @@ final class AdHocCheckServiceTest extends Unit
             $writer->rowsPath
         ));
         $this->assertFalse($this->files->failCheck(AdHocRunFixtures::USER_ID, $this->fileId, self::CHECK_ID, 'late'));
-        $this->assertSame('The check stopped unexpectedly.', $service->status($this->fileId)->getError());
+        $this->assertSame(CheckRunner::UNEXPECTED, $service->status($this->fileId)->getError());
     }
 
     public function testAWorkerThatGetsOnWhileItsCheckIsFoundStalledKeepsItRunning(): void

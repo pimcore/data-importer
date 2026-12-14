@@ -58,11 +58,12 @@ final readonly class CheckJobs
     }
 
     /**
-     * A job run still going is cancelled; one already ended is left alone.
+     * A job run still going or still queued is cancelled; one already ended is left alone.
      */
     public function cancelRunning(User $user, int $jobRunId): void
     {
-        if ($this->find($user, $jobRunId)?->getState() === JobRunStates::RUNNING) {
+        $state = $this->find($user, $jobRunId)?->getState();
+        if ($state === JobRunStates::RUNNING || $state === JobRunStates::NOT_STARTED) {
             $this->agent->cancelJobRun($jobRunId);
         }
     }
