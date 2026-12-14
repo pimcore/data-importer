@@ -19,8 +19,6 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\ImportPlan;
 use Pimcore\Bundle\DataImporterBundle\Processing\AdHocRowProcessorInterface;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportDryRunParameters;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface;
-use Pimcore\Bundle\StaticResolverBundle\Models\User\UserResolverInterface;
-use Pimcore\Cache\RuntimeCache;
 use Pimcore\Model\User;
 use Psr\Log\LoggerInterface;
 
@@ -53,7 +51,7 @@ final class RunProcessor implements AdHocRowProcessorInterface
         private readonly RowWriterInterface $writer,
         private readonly RunMessages $messages,
         private readonly RunNotifier $notifier,
-        private readonly UserResolverInterface $userResolver,
+        private readonly CurrentUser $currentUser,
         private readonly LoggerInterface $logger,
         private readonly ?BranchMergeInterface $branchMerge = null,
     ) {
@@ -72,7 +70,7 @@ final class RunProcessor implements AdHocRowProcessorInterface
             ? array_map(intval(...), $item['leftOut'])
             : [];
 
-        $user = $this->currentUser($userId);
+        $user = $this->currentUser->get($userId);
         [$outcome, $block] = $this->rowOutcome($run, $user, $index, $leftOut);
         $plan = $this->planFileId === $run->fileId ? $this->plan : null;
 
@@ -93,29 +91,6 @@ final class RunProcessor implements AdHocRowProcessorInterface
 
         if ($run->isComplete()) {
             $this->finish($run, $plan, $user);
-        }
-    }
-
-    /**
-     * A worker lives through many rows, and what the user may do can change meanwhile.
-     */
-    private function currentUser(int $userId): ?User
-    {
-        $this->forgetUser($userId);
-        $user = $this->userResolver->getById($userId);
-        foreach ($user?->getRoles() ?? [] as $roleId) {
-            $this->forgetUser((int) $roleId);
-        }
-
-        return $user;
-    }
-
-    private function forgetUser(int $id): void
-    {
-        // not set to null: getById would take that for a user that does not exist
-        $key = 'user_' . $id;
-        if (RuntimeCache::isRegistered($key)) {
-            RuntimeCache::getInstance()->offsetUnset($key);
         }
     }
 

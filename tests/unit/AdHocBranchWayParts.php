@@ -18,6 +18,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\Branch\ObjectChanges;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Branch\WriteWay;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunMessages;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileStore;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\CurrentUser;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\DataImporterRunQueue;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\DirectRowWriter;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RowImporter;
@@ -101,7 +102,7 @@ final readonly class AdHocBranchWayParts
             $writer,
             $messages,
             $notifier,
-            new UserResolver(),
+            new CurrentUser(new UserResolver()),
             $logger,
             $merge
         );

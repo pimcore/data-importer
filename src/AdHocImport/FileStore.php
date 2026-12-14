@@ -520,7 +520,7 @@ final class FileStore
      */
     private function checkRowsPath(int $userId, string $fileId, string $checkId): string
     {
-        if (preg_match('/^[A-Za-z0-9-]{1,64}$/', $checkId) !== 1) {
+        if (preg_match('/^[A-Za-z0-9-]{1,64}$/', $checkId) !== 1) { // NOSONAR php:S5867 ASCII only: the id becomes part of a file name
             throw new UnreadableCheckException(sprintf('The check of file %s cannot be read.', $fileId));
         }
 

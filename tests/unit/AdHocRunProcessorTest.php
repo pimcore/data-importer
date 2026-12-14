@@ -21,6 +21,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileStore;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileType;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\ImportPlan;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\BranchMergeInterface;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\CurrentUser;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\DirectRowWriter;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RecordedRow;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RowFailure;
@@ -146,7 +147,7 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
             $writer,
             AdHocRunFixtures::runMessages(),
             new RunNotifier($notifications, AdHocRunFixtures::runMessages(), new NullLogger()),
-            $users,
+            new CurrentUser($users),
             new NullLogger(),
             $branchMerge
         );
