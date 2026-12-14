@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Pimcore\Bundle\DataImporterBundle\Tests\unit;
 
 use Codeception\Test\Unit;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\AbandonedFilesTask;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileStore;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileType;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunRecord;
@@ -25,6 +26,8 @@ class AdHocFileStoreTest extends Unit
     private const string SKIPPED_ROWS = '{"skipped":1}';
 
     private const string FAILED_ROWS = '{"failed":1}';
+
+    private const string FILE_ID = '0b9f6a3e-2f4c-4d1a-9c7e-5b8d2e1f3a40';
 
     private string $storage;
 
@@ -210,6 +213,33 @@ class AdHocFileStoreTest extends Unit
 
         $this->assertNull($store->readFailedRows(self::USER_ID, $ended), 'its record expired, so did they');
         $this->assertNull($store->readSkippedRows(self::USER_ID, $ended));
+    }
+
+    public function testTheMaintenanceRemovesAbandonedFilesOfEveryUserWithoutAnUpload(): void
+    {
+        $runs = AdHocRunFixtures::memoryStore();
+        $store = AdHocCsvFiles::store($this->storage, $runs);
+        $abandoned = $this->storeFile($store);
+        $waiting = $this->storeFile($store);
+        $runs->save(AdHocRunFixtures::run(['userId' => self::USER_ID, 'fileId' => $waiting])->waitingForDecision(1));
+        foreach (glob($this->storage . '/' . self::USER_ID . '/*') ?: [] as $file) {
+            touch($file, time() - 2 * 86400);
+        }
+        $fresh = $this->storeFile($store);
+        mkdir($this->storage . '/' . (self::USER_ID + 1));
+        file_put_contents($this->storage . '/' . (self::USER_ID + 1) . '/' . self::FILE_ID . '.csv', "sku\n");
+        touch($this->storage . '/' . (self::USER_ID + 1) . '/' . self::FILE_ID . '.csv', time() - 2 * 86400);
+        file_put_contents($this->storage . '/not-a-user.csv', "sku\n");
+        $this->assertSame(FileType::Csv, $store->findType(self::USER_ID + 1, self::FILE_ID));
+
+        (new AbandonedFilesTask($store))->execute();
+
+        $this->assertNull($store->findType(self::USER_ID, $abandoned));
+        $this->assertSame(FileType::Csv, $store->findType(self::USER_ID, $waiting), 'its run still needs it');
+        $this->assertSame(FileType::Csv, $store->findType(self::USER_ID, $fresh), 'not abandoned yet');
+        $this->assertNull($store->findType(self::USER_ID + 1, self::FILE_ID), 'a user who never uploads again');
+        $this->assertFileExists($this->storage . '/not-a-user.csv', 'only user folders are swept');
+        @unlink($this->storage . '/not-a-user.csv');
     }
 
     private function storeFile(FileStore $store): string

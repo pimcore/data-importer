@@ -445,6 +445,21 @@ final class FileStore
         }
     }
 
+    /**
+     * Sweeps every user's folder: an abandoned upload must not wait for its user's next one.
+     */
+    public function removeAllAbandoned(): void
+    {
+        /** @var list<StorageAttributes> $folders */
+        $folders = $this->pimcoreDataImporterAdHocStorage->listContents('')->toArray();
+        foreach ($folders as $folder) {
+            $userId = basename($folder->path());
+            if ($folder->isDir() && ctype_digit($userId)) {
+                $this->removeAbandoned((int) $userId);
+            }
+        }
+    }
+
     private function removeAbandoned(int $userId): void
     {
         $oldest = time() - self::ABANDONED_AFTER_SECONDS;
