@@ -54,6 +54,8 @@ use Symfony\Component\Messenger\Stamp\DelayStamp;
 
 class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every collaborator of the merge
 {
+    private const string FOLDER = '/Products/Outdoor';
+
     private const string MAY_NOT_SAVE = 'may not save';
     private const string BEING_MERGED = 'Branch is being merged.';
 
@@ -206,7 +208,7 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
             'updated' => 2,
             'created' => 1,
             'branch' => AdHocFakeBranches::BRANCH,
-            'targetFolder' => '/Products/Outdoor',
+            'targetFolder' => self::FOLDER,
             'columns' => ['SKU', 'Name'],
             ...$given,
         ]);
@@ -218,7 +220,7 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
                 'SKU-' . $row,
                 $token === null ? 'update' : 'create',
                 'SKU-' . $row,
-                '/Products/Outdoor',
+                self::FOLDER,
                 ['SKU-' . $row, 'Chair'],
                 ['sku' => 'SKU-' . $row]
             ));
@@ -780,17 +782,19 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
         $run = $this->branchRun(['state' => RunRecord::MERGING, 'total' => $rows, 'updated' => $rows, 'created' => 0]);
         $this->runs->forgetRecorded($run);
         for ($row = 2; $row < $rows + 2; ++$row) {
-            $this->runs->addRecorded($run, new RecordedRow(
+            $sku = 'SKU-' . $row;
+            $recorded = new RecordedRow(
                 $row,
                 1000 + $row,
                 null,
-                'SKU-' . $row,
+                $sku,
                 'update',
-                'SKU-' . $row,
-                '/Products/Outdoor',
-                ['SKU-' . $row, 'Chair'],
-                ['sku' => 'SKU-' . $row]
-            ));
+                $sku,
+                self::FOLDER,
+                [$sku, 'Chair'],
+                ['sku' => $sku]
+            );
+            $this->runs->addRecorded($run, $recorded);
         }
         $this->branches->statusAnswers = [MergeStatus::merged(
             self::branch(),

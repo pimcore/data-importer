@@ -42,6 +42,8 @@ final class AdHocCheckTest extends Unit
 {
     use AdHocCheckFiles;
 
+    private const string CHECK_RECORD = '.check.json';
+
     private const string REFUSAL = 'Column sku is not in the file';
 
     private const string UNEXPECTED = 'The check stopped unexpectedly.';
@@ -112,7 +114,11 @@ final class AdHocCheckTest extends Unit
         $current = $this->files->findCheck(AdHocRunFixtures::USER_ID, $this->fileId);
         $this->assertSame('check-2', $current?->checkId);
         $this->assertSame(CheckState::Running, $current->state);
-        $this->assertSame([$this->fileId . '.check.json', $this->fileId . '.csv'], $this->stored(), 'no rows left');
+        $this->assertSame(
+            [$this->fileId . self::CHECK_RECORD, $this->fileId . '.csv'],
+            $this->stored(),
+            'no rows left'
+        );
 
         $this->expectException(UnreadableCheckException::class);
         $this->files->checkRows(AdHocRunFixtures::USER_ID, $this->fileId, self::CHECK_ID);
@@ -134,7 +140,7 @@ final class AdHocCheckTest extends Unit
         $this->finishCheck();
         $this->assertNotContains($this->fileId . '.check.json.partial', $this->stored(), 'moved in place');
 
-        $record = $this->storage . '/' . AdHocRunFixtures::USER_ID . '/' . $this->fileId . '.check.json';
+        $record = $this->storage . '/' . AdHocRunFixtures::USER_ID . '/' . $this->fileId . self::CHECK_RECORD;
         file_put_contents($record, '{"che');
 
         $this->expectException(UnreadableCheckException::class);
@@ -294,7 +300,11 @@ final class AdHocCheckTest extends Unit
         $this->assertFalse($kept);
         $check = $this->files->findCheck(AdHocRunFixtures::USER_ID, $this->fileId);
         $this->assertSame([CheckState::Failed, self::UNEXPECTED], [$check?->state, $check->error]);
-        $this->assertSame([$this->fileId . '.check.json', $this->fileId . '.csv'], $this->stored(), 'no rows kept');
+        $this->assertSame(
+            [$this->fileId . self::CHECK_RECORD, $this->fileId . '.csv'],
+            $this->stored(),
+            'no rows kept'
+        );
     }
 
     public function testAFileWithoutRowsIsCheckedWithNothingToImport(): void
