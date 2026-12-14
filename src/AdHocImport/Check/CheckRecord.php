@@ -25,6 +25,7 @@ final readonly class CheckRecord
      * @param int|null $jobRunId the engine's job run; null for a check made in the request
      * @param string|null $error why it failed, as the user may read it
      * @param bool $started whether a worker took it: one delivered again took it before and died
+     * @param int|null $movedAt when its worker last got on, as a Unix time: taking it, or finishing a block
      */
     public function __construct(
         public string $checkId,
@@ -34,6 +35,7 @@ final readonly class CheckRecord
         public ?string $error = null,
         public ?CheckSummary $summary = null,
         public bool $started = false,
+        public ?int $movedAt = null,
     ) {
     }
 
@@ -51,11 +53,17 @@ final readonly class CheckRecord
             $jobRunId,
             $this->error,
             $this->summary,
-            $this->started
+            $this->started,
+            $this->movedAt
         );
     }
 
-    public function asStarted(): self
+    public function asStarted(int $time): self
+    {
+        return $this->movedOn($time, true);
+    }
+
+    public function movedOn(int $time, ?bool $started = null): self
     {
         return new self(
             $this->checkId,
@@ -64,8 +72,21 @@ final readonly class CheckRecord
             $this->jobRunId,
             $this->error,
             $this->summary,
-            true
+            $started ?? $this->started,
+            $time
         );
+    }
+
+    /**
+     * A check a worker took and has not got on with for this long: its worker died, and it is not delivered again
+     * before the transport's redelivery, often an hour later.
+     */
+    public function stalled(int $time, int $limit): bool
+    {
+        return $this->state === CheckState::Running
+            && $this->started
+            && $this->movedAt !== null
+            && $time - $this->movedAt >= $limit;
     }
 
     public function done(CheckSummary $summary): self
@@ -77,7 +98,8 @@ final readonly class CheckRecord
             $this->jobRunId,
             null,
             $summary,
-            $this->started
+            $this->started,
+            $this->movedAt
         );
     }
 
@@ -90,7 +112,8 @@ final readonly class CheckRecord
             $this->jobRunId,
             $error,
             null,
-            $this->started
+            $this->started,
+            $this->movedAt
         );
     }
 
@@ -111,7 +134,8 @@ final readonly class CheckRecord
             is_int($data['jobRunId'] ?? null) ? $data['jobRunId'] : null,
             is_string($data['error'] ?? null) ? $data['error'] : null,
             is_array($data['summary'] ?? null) ? CheckSummary::fromArray($data['summary']) : null,
-            ($data['started'] ?? false) === true
+            ($data['started'] ?? false) === true,
+            is_int($data['movedAt'] ?? null) ? $data['movedAt'] : null
         );
     }
 
@@ -128,6 +152,7 @@ final readonly class CheckRecord
             'error' => $this->error,
             'summary' => $this->summary?->toArray(),
             'started' => $this->started,
+            'movedAt' => $this->movedAt,
         ];
     }
 }

@@ -272,6 +272,31 @@ final class AdHocCheckTest extends Unit
         $this->assertSame('check-2', $this->files->findCheck(AdHocRunFixtures::USER_ID, $this->fileId)?->checkId);
     }
 
+    public function testACheckFailedAsStalledMeanwhileStaysFailedWhenItsWorkerComesBack(): void
+    {
+        $this->startCheck();
+
+        $kept = $this->runner($this->blocks([]))->run(
+            AdHocRunFixtures::user(),
+            $this->fileId,
+            self::CHECK_ID,
+            $this->settings(),
+            function (): bool {
+                $taken = $this->files->findCheck(AdHocRunFixtures::USER_ID, $this->fileId);
+                $this->assertTrue($taken?->started);
+                $this->assertEqualsWithDelta(time(), $taken->movedAt, 5, 'taking it tells it got on');
+                $this->files->failCheck(AdHocRunFixtures::USER_ID, $this->fileId, self::CHECK_ID, self::UNEXPECTED);
+
+                return true;
+            }
+        );
+
+        $this->assertFalse($kept);
+        $check = $this->files->findCheck(AdHocRunFixtures::USER_ID, $this->fileId);
+        $this->assertSame([CheckState::Failed, self::UNEXPECTED], [$check?->state, $check->error]);
+        $this->assertSame([$this->fileId . '.check.json', $this->fileId . '.csv'], $this->stored(), 'no rows kept');
+    }
+
     public function testAFileWithoutRowsIsCheckedWithNothingToImport(): void
     {
         $this->startCheck();

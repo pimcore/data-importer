@@ -218,6 +218,45 @@ final class AdHocCheckServiceTest extends Unit
         $this->assertSame(CheckStatus::Done->value, $service->status($this->fileId)->getState());
     }
 
+    public function testACheckWhoseWorkerStoppedGettingOnFailsAndItsWorkerCannotTakeThatBack(): void
+    {
+        $jobRun = new JobRun(AdHocRunFixtures::USER_ID);
+        $jobRun->setState(JobRunStates::RUNNING);
+        $jobRun->setContext(['processedRows' => 17000, 'totalRows' => 20000]);
+        $jobRuns = $this->createMock(JobRunRepositoryInterface::class);
+        $jobRuns->method('getJobRunById')->willReturn($jobRun);
+        $service = $this->service(self::FINGERPRINT, jobRuns: $jobRuns);
+        $taken = CheckRecord::running(self::CHECK_ID, 'a')->withJobRun(41);
+
+        $this->files->startCheck(AdHocRunFixtures::USER_ID, $this->fileId, $taken);
+        $this->assertSame(CheckStatus::Running->value, $service->status($this->fileId)->getState(), 'not taken yet');
+        $this->files->startCheck(AdHocRunFixtures::USER_ID, $this->fileId, $taken->asStarted(time() - 299));
+        $this->assertSame(CheckStatus::Running->value, $service->status($this->fileId)->getState(), 'got on lately');
+
+        $this->files->startCheck(AdHocRunFixtures::USER_ID, $this->fileId, $taken->asStarted(time() - 300));
+        $stalled = $service->status($this->fileId);
+
+        $this->assertSame(
+            [CheckStatus::Failed->value, 41, 'The check stopped unexpectedly.'],
+            [$stalled->getState(), $stalled->getJobRunId(), $stalled->getError()]
+        );
+        $this->assertFalse(
+            $this->files->checkMoved(AdHocRunFixtures::USER_ID, $this->fileId, self::CHECK_ID, time()),
+            'its worker, back late, stops at its next block'
+        );
+        $writer = $this->writtenCheck();
+        $writer->close();
+        $this->assertFalse($this->files->finishCheck(
+            AdHocRunFixtures::USER_ID,
+            $this->fileId,
+            $taken->done($writer->summary($this->plan([]))),
+            $writer->rowsPath,
+            $writer->rowsPath
+        ));
+        $this->assertFalse($this->files->failCheck(AdHocRunFixtures::USER_ID, $this->fileId, self::CHECK_ID, 'late'));
+        $this->assertSame('The check stopped unexpectedly.', $service->status($this->fileId)->getError());
+    }
+
     public function testTheRowsOfAFinishedCheckArePagedAndFilteredToTheErrors(): void
     {
         $this->finishCheck();

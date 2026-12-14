@@ -222,7 +222,9 @@ final class FileStore
             $userId,
             $fileId,
             $checkId,
-            static fn (CheckRecord $current): CheckRecord => $current->withJobRun($jobRunId)
+            static fn (CheckRecord $current): CheckRecord => $current->withJobRun($jobRunId),
+            // a worker quicker than the request may have ended it already
+            true
         );
     }
 
@@ -241,7 +243,7 @@ final class FileStore
             if ($current->started) {
                 return CheckClaim::ClaimedBefore;
             }
-            $this->writeCheck($userId, $fileId, $current->asStarted());
+            $this->writeCheck($userId, $fileId, $current->asStarted(time()));
 
             return CheckClaim::Claimed;
         } finally {
@@ -281,9 +283,23 @@ final class FileStore
                     $current->jobRunId,
                     null,
                     $summary,
-                    $current->started
+                    $current->started,
+                    $current->movedAt
                 );
             }
+        );
+    }
+
+    /**
+     * Tells the check's worker got on, unless the check is no longer the running one: replaced, or failed meanwhile.
+     */
+    public function checkMoved(int $userId, string $fileId, string $checkId, int $time): bool
+    {
+        return $this->replaceCheck(
+            $userId,
+            $fileId,
+            $checkId,
+            static fn (CheckRecord $current): CheckRecord => $current->movedOn($time)
         );
     }
 
@@ -380,16 +396,27 @@ final class FileStore
 
     /**
      * @param callable(CheckRecord): CheckRecord $replace
+     * @param bool $ended whether a check that ended is replaced too
      *
-     * @return bool false if the check is no longer the file's, or the upload is gone
+     * @return bool false if the check is no longer the file's, has ended, or the upload is gone
      */
-    private function replaceCheck(int $userId, string $fileId, string $checkId, callable $replace): bool
-    {
+    private function replaceCheck(
+        int $userId,
+        string $fileId,
+        string $checkId,
+        callable $replace,
+        bool $ended = false
+    ): bool {
         $lock = $this->lock($userId, $fileId);
 
         try {
             $current = $this->findCheck($userId, $fileId);
-            if ($current?->checkId !== $checkId || $this->findType($userId, $fileId) === null) {
+            // a check that ended stays as it ended: a worker that comes back late changes nothing
+            if (
+                $current?->checkId !== $checkId
+                || (!$ended && $current->state !== CheckState::Running)
+                || $this->findType($userId, $fileId) === null
+            ) {
                 return false;
             }
             $this->writeCheck($userId, $fileId, $replace($current));

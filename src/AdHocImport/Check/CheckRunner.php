@@ -36,7 +36,7 @@ final readonly class CheckRunner
     private const int BLOCK_SIZE = 500;
 
     // what failed is logged; the user and the job run are not shown internals
-    private const string UNEXPECTED = 'The check stopped unexpectedly.';
+    public const string UNEXPECTED = 'The check stopped unexpectedly.';
 
     public function __construct(
         private AdHocImportDryRunServiceInterface $dryRunService,
@@ -129,8 +129,8 @@ final readonly class CheckRunner
     }
 
     /**
-     * A later check of the file, or its deletion, stops this one as a cancel does; a record that cannot be read stops
-     * it as a failure.
+     * A later check of the file, its deletion, or the check failed as stalled meanwhile stops this one as a cancel
+     * does; a record that cannot be read stops it as a failure. Going on, it tells it got on.
      *
      * @param callable(int, int): bool $goOn
      */
@@ -142,7 +142,7 @@ final readonly class CheckRunner
         int $processed,
         int $total
     ): bool {
-        return $this->files->findCheck($user->getId(), $fileId)?->checkId === $checkId && $goOn($processed, $total);
+        return $this->files->checkMoved($user->getId(), $fileId, $checkId, time()) && $goOn($processed, $total);
     }
 
     private function fail(User $user, string $fileId, string $checkId, string $message): void
