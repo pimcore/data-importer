@@ -184,7 +184,32 @@ class AdHocFileStoreTest extends Unit
         $this->assertSame(FileType::Csv, $store->findType(self::USER_ID, $waiting), 'a run waiting for a decision');
         $this->assertSame(self::FAILED_ROWS, $store->readFailedRows(self::USER_ID, $waiting));
         $this->assertNull($store->findType(self::USER_ID, $ended), 'an ended run is abandoned like any file');
-        $this->assertNull($store->readFailedRows(self::USER_ID, $ended));
+        $this->assertSame(self::FAILED_ROWS, $store->readFailedRows(self::USER_ID, $ended), 'but for its result');
+    }
+
+    public function testTheDownloadsOfAnEndedRunLastAsLongAsItsRecord(): void
+    {
+        $runs = AdHocRunFixtures::memoryStore();
+        $store = AdHocCsvFiles::store($this->storage, $runs);
+        $ended = $this->storeFile($store);
+        $store->storeSkippedRows(self::USER_ID, $ended, self::SKIPPED_ROWS);
+        $store->storeFailedRows(self::USER_ID, $ended, self::FAILED_ROWS);
+        $runs->save(AdHocRunFixtures::run(['userId' => self::USER_ID, 'fileId' => $ended])->finished(1));
+        foreach (glob($this->storage . '/' . self::USER_ID . '/*') ?: [] as $file) {
+            touch($file, time() - 2 * 86400);
+        }
+
+        $this->storeFile($store);
+
+        $this->assertNull($store->findType(self::USER_ID, $ended), 'the upload is abandoned');
+        $this->assertSame(self::FAILED_ROWS, $store->readFailedRows(self::USER_ID, $ended));
+        $this->assertSame(self::SKIPPED_ROWS, $store->readSkippedRows(self::USER_ID, $ended));
+
+        $runs->delete(self::USER_ID, $ended);
+        $this->storeFile($store);
+
+        $this->assertNull($store->readFailedRows(self::USER_ID, $ended), 'its record expired, so did they');
+        $this->assertNull($store->readSkippedRows(self::USER_ID, $ended));
     }
 
     private function storeFile(FileStore $store): string

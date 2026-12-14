@@ -452,28 +452,44 @@ final class FileStore
         /** @var list<StorageAttributes> $items */
         $items = $this->pimcoreDataImporterAdHocStorage->listContents((string)$userId)->toArray();
         foreach ($items as $item) {
-            if ($item->isFile() && $item->lastModified() !== null && $item->lastModified() < $oldest
-                && !$this->inUse($userId, $item->path())) {
-                $this->removeWithItsSkippedRows($item->path());
+            if (!$item->isFile() || $item->lastModified() === null || $item->lastModified() >= $oldest) {
+                continue;
+            }
+
+            $run = $this->runOf($userId, $item->path());
+            if (!$this->inUse($run, $item->path())) {
+                $this->removeWithItsSkippedRows($item->path(), $run !== null);
             }
         }
     }
 
-    /**
-     * A run that has not ended still needs its files, however long it waits for a decision.
-     */
-    private function inUse(int $userId, string $path): bool
+    private function runOf(int $userId, string $path): ?RunRecord
     {
         $fileId = strstr(basename($path), '.', true);
-        $run = $fileId === false ? null : $this->runs?->find($userId, $fileId);
 
-        return $run !== null && $run->state !== RunRecord::DONE;
+        return $fileId === false ? null : $this->runs?->find($userId, $fileId);
+    }
+
+    /**
+     * A run that has not ended still needs its files, however long it waits for a decision; an ended one keeps what
+     * its result offers for download as long as its record lives.
+     */
+    private function inUse(?RunRecord $run, string $path): bool
+    {
+        return $run !== null && ($run->state !== RunRecord::DONE || $this->isRunOutput($path));
+    }
+
+    private function isRunOutput(string $path): bool
+    {
+        return str_ends_with($path, self::SKIPPED_ROWS_SUFFIX) || str_ends_with($path, self::FAILED_ROWS_SUFFIX);
     }
 
     /**
      * A later dry run makes the skipped rows younger than the upload they go with.
+     *
+     * @param bool $hasRun whether a run of the file still has its record, which offers the skipped rows
      */
-    private function removeWithItsSkippedRows(string $path): void
+    private function removeWithItsSkippedRows(string $path, bool $hasRun): void
     {
         $this->pimcoreDataImporterAdHocStorage->delete($path);
         $outputs = [
@@ -483,7 +499,8 @@ final class FileStore
             self::CHECK_ROWS_SUFFIX,
             self::PARTIAL_SUFFIX,
         ];
-        if (array_filter($outputs, static fn (string $suffix): bool => str_ends_with($path, $suffix)) === []) {
+        $isOutput = array_filter($outputs, static fn (string $suffix): bool => str_ends_with($path, $suffix)) !== [];
+        if (!$hasRun && !$isOutput) {
             $this->pimcoreDataImporterAdHocStorage->delete(
                 (string) preg_replace('/\.[^.\/]+$/', self::SKIPPED_ROWS_SUFFIX, $path)
             );
