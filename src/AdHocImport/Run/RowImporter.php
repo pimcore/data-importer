@@ -17,13 +17,13 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunMessages;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunPlan;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\FieldWriter;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\ImportPlan;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\LanguageRights;
 use Pimcore\Bundle\DataImporterBundle\Event\DataObject\PreSaveEvent;
 use Pimcore\Bundle\DataImporterBundle\Event\DataObject\ProcessElementExceptionEvent;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\MappingApplicationScope;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Matching\RowMatchOutcome;
 use Pimcore\Cache\RuntimeCache;
 use Pimcore\Model\DataObject\Concrete;
-use Pimcore\Model\DataObject\Service;
 use Pimcore\Model\Element\Service as ElementService;
 use Pimcore\Model\User;
 use Psr\Log\LoggerInterface;
@@ -191,14 +191,10 @@ final readonly class RowImporter
      */
     private function languageNotEditable(Concrete $object, array $writers, array $leftOut, User $user): ?string
     {
-        $editable = $user->isAdmin() ? null : Service::getLanguagePermissions($object, $user, 'lEdit');
-        if ($editable === null) {
-            return null;
-        }
-
+        $editable = LanguageRights::toEdit($object, $user);
         foreach ($writers as $position => $writer) {
             $language = $writer->field()->language;
-            if ($language !== null && !isset($editable[$language]) && !in_array($position, $leftOut, true)) {
+            if (!in_array($position, $leftOut, true) && !$editable->allows($language)) {
                 return $language;
             }
         }

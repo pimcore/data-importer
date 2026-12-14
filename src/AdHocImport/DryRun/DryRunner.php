@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun;
 
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FieldAccess;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\LanguageRights;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\StoreKey;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\ValueText;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\MappingApplicationScope;
@@ -141,9 +142,12 @@ final readonly class DryRunner
         $invalid = [];
         $leftOut = [];
         $stores = $storeCheck->stores($object);
+        // what the object holds in a language the user may not view is not told, before or after the row
+        $viewable = LanguageRights::toView($object, $plan->user);
         foreach ($plan->writers as $position => $writer) {
             $field = $writer->field();
-            $old = $isNew ? null : $this->read($object, $field, $plan->user);
+            $readable = $viewable->allows($field->language);
+            $old = $isNew || !$readable ? null : $this->read($object, $field, $plan->user);
             $error = $writer->write($object, $index, $row)
                 ?? (isset($finalWriters[$position]) ? $this->validate($object, $field) : null);
             if ($error !== null) {
@@ -158,7 +162,9 @@ final readonly class DryRunner
             }
             $values[$position] = [
                 'old' => $old,
-                'new' => $error === null ? $this->read($object, $field, $plan->user) : $writer->fileValue($row),
+                'new' => $error === null && $readable
+                    ? $this->read($object, $field, $plan->user)
+                    : $writer->fileValue($row),
             ];
         }
 
@@ -324,7 +330,12 @@ final readonly class DryRunner
             }
         }
 
-        return new StoreGroupCheck(array_keys($stores), Tool::getValidLanguages(), StoreGroupKeys::of(...));
+        // only a classification store needs the system's languages
+        return new StoreGroupCheck(
+            array_keys($stores),
+            $stores === [] ? [] : Tool::getValidLanguages(),
+            StoreGroupKeys::of(...)
+        );
     }
 
     private function read(Concrete $object, ImportField $field, User $user): ?string
