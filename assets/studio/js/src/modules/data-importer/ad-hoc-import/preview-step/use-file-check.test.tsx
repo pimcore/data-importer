@@ -352,6 +352,39 @@ describe('the background check of a file', () => {
     expect(result.current.phase).toEqual({ kind: 'done' })
   })
 
+  it('cancels a check whose start a newer one replaced before the server answered', async () => {
+    let answerFirst: (value: unknown) => void = () => {}
+    mockStartCheck
+      .mockReturnValueOnce(new Promise((resolve) => { answerFirst = resolve }))
+      .mockResolvedValueOnce({ data: { jobRunId: 42 } })
+    mockLoadStatus.mockResolvedValue({ data: status({ jobRunId: 42 }) })
+    const { result } = renderHook(() => useFileCheck())
+
+    act(() => { result.current.check('file-1', parameters) })
+    act(() => { result.current.check('file-1', { ...parameters, matchField: 'ean' }) })
+    await settle()
+    await act(async () => { answerFirst({ data: { jobRunId: 41 } }) })
+    await settle()
+
+    expect(mockAbortCheck).toHaveBeenCalledTimes(1)
+    expect(mockAbortCheck).toHaveBeenCalledWith({ jobRunId: 41 })
+    expect(result.current.phase).toMatchObject({ kind: 'running', jobRunId: 42 })
+  })
+
+  it('cancels a check whose start the server answers only after the run refused it', async () => {
+    let answer: (value: unknown) => void = () => {}
+    mockStartCheck.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+    const { result } = renderHook(() => useFileCheck())
+
+    act(() => { result.current.check('file-1', parameters) })
+    act(() => { result.current.forget() })
+    await act(async () => { answer({ data: { jobRunId: 43 } }) })
+    await settle()
+
+    expect(mockAbortCheck).toHaveBeenCalledWith({ jobRunId: 43 })
+    expect(result.current.phase).toEqual({ kind: 'idle' })
+  })
+
   it('stops asking once the dialog is gone', async () => {
     mockLoadStatus.mockResolvedValue({ data: status({}) })
     const { result, unmount } = renderHook(() => useFileCheck())

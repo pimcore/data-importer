@@ -51,7 +51,7 @@ export interface FileCheck {
 
 // a start waiting for the server's answer
 interface PendingStart {
-  // the dialog closed meanwhile: the check it starts is of no use
+  // the dialog closed, or the check was forgotten or replaced meanwhile: the check it starts is of no use
   dropped: boolean
 }
 
@@ -132,8 +132,17 @@ export const useFileCheck = (): FileCheck => {
     })
   }
 
+  // a start still waiting for its answer: the check it starts is of no use any more
+  const dropPendingStart = (): void => {
+    if (pendingStart.current !== null) {
+      pendingStart.current.dropped = true
+      pendingStart.current = null
+    }
+  }
+
   const start = (fileId: string, parameters: DryRunParameters): void => {
     stopPolling()
+    dropPendingStart()
     const current = ++generation.current
     checked.current = { fileId, parameters }
     jobRunId.current = null
@@ -230,7 +239,7 @@ export const useFileCheck = (): FileCheck => {
   const forget = (): void => {
     stopPolling()
     generation.current += 1
-    pendingStart.current = null
+    dropPendingStart()
     checked.current = null
     jobRunId.current = null
     changePhase({ kind: 'idle' })
@@ -242,8 +251,7 @@ export const useFileCheck = (): FileCheck => {
     stopPolling()
     generation.current += 1
     if (pendingStart.current !== null) {
-      pendingStart.current.dropped = true
-      pendingStart.current = null
+      dropPendingStart()
     } else if (going && jobRunId.current !== null) {
       void abortCheck({ jobRunId: jobRunId.current })
     }
