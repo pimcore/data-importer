@@ -20,6 +20,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\ImportField;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\ValueError;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileType;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\ImportPlan;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\RowRights;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RecordedRow;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RowFailure;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunMessages;
@@ -193,6 +194,11 @@ final class AdHocRunFixtures
         return new RunMessages(self::translator());
     }
 
+    public static function rowRights(): RowRights
+    {
+        return new RowRights(self::dryRunMessages(), self::runMessages());
+    }
+
     /**
      * Locks that let something happen in the moment a lock is taken, as another request would just before it.
      */
@@ -229,9 +235,17 @@ final class AdHocRunFixtures
         });
     }
 
-    public static function memoryStore(): RunStoreInterface
+    /**
+     * @param bool $streamedOnly whether reading a run's rows at once fails, as it must not on a large run's path
+     */
+    public static function memoryStore(bool $streamedOnly = false): RunStoreInterface
     {
-        return new class() implements RunStoreInterface {
+        return new class($streamedOnly) implements RunStoreInterface {
+            public function __construct(
+                private readonly bool $streamedOnly,
+            ) {
+            }
+
             /** @var array<string, RunRecord> */
             private array $runs = [];
 
@@ -277,10 +291,19 @@ final class AdHocRunFixtures
 
             public function recorded(RunRecord $run): array
             {
+                if ($this->streamedOnly) {
+                    throw new \LogicException('A run\'s rows are read one at a time.');
+                }
+
+                return iterator_to_array($this->eachRecorded($run), false);
+            }
+
+            public function eachRecorded(RunRecord $run): iterable
+            {
                 $rows = $this->recorded[$run->fileId] ?? [];
                 ksort($rows);
 
-                return array_values($rows);
+                yield from array_values($rows);
             }
 
             public function removeRecorded(RunRecord $run, array $rows): void

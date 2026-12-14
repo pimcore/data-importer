@@ -49,7 +49,8 @@ class AdHocRowImporterReferenceTest extends Unit
             AdHocRunFixtures::dryRunMessages(),
             AdHocRunFixtures::runMessages(),
             new EventDispatcher(),
-            new NullLogger()
+            new NullLogger(),
+            AdHocRunFixtures::rowRights()
         );
     }
 

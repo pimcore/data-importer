@@ -527,9 +527,10 @@ class AdHocImportRunServiceTest extends Unit
         ]));
 
         $csv = $this->service(checks: 0)->failedRows($this->fileId);
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
         $lines = array_map(
             static fn (string $line): array => str_getcsv($line, escape: ''),
-            array_values(array_filter(explode("\n", $csv)))
+            array_values(array_filter(explode("\n", substr($csv, 3))))
         );
 
         $this->assertSame(

@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun;
 
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FieldAccess;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\LanguageRights;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\RowRights;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\StoreKey;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\ValueText;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\MappingApplicationScope;
@@ -39,7 +41,7 @@ use Pimcore\Tool;
  *
  * @phpstan-import-type Refusal from StoreGroupCheck
  */
-final readonly class DryRunner
+final readonly class DryRunner // NOSONAR php:S1200 one row's whole check: match, rights, writes, values
 {
     // the objects a file changes in memory are dropped from the runtime cache now and then, so they stay few
     private const int ROWS_BETWEEN_CLEANUPS = 100;
@@ -47,15 +49,18 @@ final readonly class DryRunner
     public function __construct(
         private MappingApplicationScope $scope,
         private DryRunMessages $messages,
+        private RowRights $rights,
     ) {
     }
 
     /**
+     * @param (callable(): void)|null $rowChecked told after each row, for a caller that shows it is still at work
+     *
      * @return list<DryRunRow> in the order of the file
      */
-    public function run(DryRunPlan $plan): array
+    public function run(DryRunPlan $plan, ?callable $rowChecked = null): array
     {
-        return $this->scope->run(null, function () use ($plan): array {
+        return $this->scope->run(null, function () use ($plan, $rowChecked): array {
             $storeCheck = $this->storeCheck($plan);
             $finalWriters = $this->finalWriters($plan->writers);
             $results = [];
@@ -72,6 +77,9 @@ final readonly class DryRunner
                         $plan->firstRowNumber + $index
                     );
                     ++$index;
+                    if ($rowChecked !== null) {
+                        $rowChecked();
+                    }
                     if ($index % self::ROWS_BETWEEN_CLEANUPS === 0) {
                         \Pimcore::collectGarbage();
                     }
@@ -124,26 +132,24 @@ final readonly class DryRunner
             ), $rowNumber);
         }
 
-        // what an object the user may not see holds, or where it lies, is not told
-        if ($match->outcome === RowMatchOutcome::Existing && !$object->isAllowed('view', $plan->user)) {
-            return $this->errorRow(
-                $plan,
-                $match,
-                $row,
-                $this->messages->notViewable($plan->matchField, $match->matchValue, $plan->user),
-                $rowNumber
-            );
+        $isNew = $match->outcome === RowMatchOutcome::New;
+        // a row the run would refuse is refused here: what an object the user may not see holds is not told
+        $refusal = $this->rights->objectRefusal($object, $isNew, $plan, $plan->user, $match->matchValue);
+        if ($refusal !== null) {
+            return $this->errorRow($plan, $match, $row, $refusal, $rowNumber);
         }
 
-        $isNew = $match->outcome === RowMatchOutcome::New;
         $shownAt = array_flip($plan->shown);
         $values = [];
         $invalid = [];
         $leftOut = [];
         $stores = $storeCheck->stores($object);
+        // what the object holds in a language the user may not view is not told, before or after the row
+        $viewable = LanguageRights::toView($object, $plan->user);
         foreach ($plan->writers as $position => $writer) {
             $field = $writer->field();
-            $old = $isNew ? null : $this->read($object, $field, $plan->user);
+            $readable = $viewable->allows($field->language);
+            $old = $this->shownValue($object, $field, $plan->user, $readable && !$isNew);
             $error = $writer->write($object, $index, $row)
                 ?? (isset($finalWriters[$position]) ? $this->validate($object, $field) : null);
             if ($error !== null) {
@@ -158,7 +164,9 @@ final readonly class DryRunner
             }
             $values[$position] = [
                 'old' => $old,
-                'new' => $error === null ? $this->read($object, $field, $plan->user) : $writer->fileValue($row),
+                'new' => $error === null && $readable
+                    ? $this->read($object, $field, $plan->user)
+                    : $writer->fileValue($row),
             ];
         }
 
@@ -180,6 +188,11 @@ final readonly class DryRunner
         }
 
         $this->forget($object);
+
+        $refusal = $this->rights->languageRefusal($object, $isNew, $plan->writers, array_keys($leftOut), $plan->user);
+        if ($refusal !== null) {
+            return $this->errorRow($plan, $match, $row, $refusal, $rowNumber);
+        }
 
         return new DryRunRow(
             $rowNumber,
@@ -324,7 +337,20 @@ final readonly class DryRunner
             }
         }
 
-        return new StoreGroupCheck(array_keys($stores), Tool::getValidLanguages(), StoreGroupKeys::of(...));
+        // only a classification store needs the system's languages
+        return new StoreGroupCheck(
+            array_keys($stores),
+            $stores === [] ? [] : Tool::getValidLanguages(),
+            StoreGroupKeys::of(...)
+        );
+    }
+
+    /**
+     * What the object holds now, if the user may be told.
+     */
+    private function shownValue(Concrete $object, ImportField $field, User $user, bool $told): ?string
+    {
+        return $told ? $this->read($object, $field, $user) : null;
     }
 
     private function read(Concrete $object, ImportField $field, User $user): ?string

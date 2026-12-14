@@ -20,6 +20,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckHandler;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckMessage;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckRunner;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunner;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\WorkerMemory;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\MappingApplicationScope;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface;
 use Pimcore\Bundle\GenericExecutionEngineBundle\Agent\JobExecutionAgentInterface;
@@ -31,6 +32,7 @@ use Pimcore\Bundle\StaticResolverBundle\Models\User\UserResolverInterface;
 use Pimcore\Helper\LongRunningHelper;
 use Pimcore\Model\User;
 use Psr\Log\NullLogger;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 
@@ -85,10 +87,15 @@ final class AdHocCheckWorkerTest extends Unit
         $users->method('getById')->willReturn($user);
         $runner = new CheckRunner(
             $dryRun,
-            new DryRunner(new MappingApplicationScope(), AdHocRunFixtures::dryRunMessages()),
+            new DryRunner(
+                new MappingApplicationScope(),
+                AdHocRunFixtures::dryRunMessages(),
+                AdHocRunFixtures::rowRights()
+            ),
             AdHocCsvFiles::store(sys_get_temp_dir()),
-            new LongRunningHelper($this->createStub(ConnectionRegistry::class)),
-            new NullLogger()
+            new WorkerMemory(new LongRunningHelper($this->createStub(ConnectionRegistry::class))),
+            new NullLogger(),
+            new NativeClock()
         );
 
         $handler = new CheckHandler($runner, $users, new ActingUser(new TokenStorage()));

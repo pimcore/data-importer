@@ -29,6 +29,10 @@ final readonly class CheckProgress
     // what failed is logged; the user is not shown internals
     private const string ENDED_WITHOUT_RESULT = 'The check ended without a result.';
 
+    // a block of 500 rows took about 15 s against 23,000 objects matched by a field without an index: a worker
+    // silent for this long died, and its message is delivered again only after the transport's redelivery, an hour on
+    private const int STALLED_AFTER_SECONDS = 300;
+
     public function __construct(
         private FileStore $files,
         private CheckJobs $jobs,
@@ -60,6 +64,16 @@ final readonly class CheckProgress
             JobRunStates::CANCELLED => CheckStatus::Cancelled,
             default => CheckStatus::Failed,
         };
+        $stalled = $state === CheckStatus::Running && $check->stalled(time(), self::STALLED_AFTER_SECONDS)
+            ? $this->stalledCheck($user, $fileId, $check)
+            : null;
+        if ($stalled !== null && $stalled->checkId !== $check->checkId) {
+            // another tab started a new check meanwhile: that one's status
+            return $this->status($user, $fileId);
+        }
+        if ($stalled !== null) {
+            return $this->ended($stalled);
+        }
 
         return new AdHocImportCheckStatusResponse(
             $state->value,
@@ -81,6 +95,29 @@ final readonly class CheckProgress
         }
 
         return $check->failed(self::ENDED_WITHOUT_RESULT);
+    }
+
+    /**
+     * Fails a check its worker stopped getting on with, as the worker's message would once delivered again: kept, so
+     * the worker cannot overwrite it should it come back.
+     *
+     * @return CheckRecord|null null when its worker got on after all, just before the check was to fail; the new
+     *                          check when another replaced it meanwhile
+     */
+    private function stalledCheck(User $user, string $fileId, CheckRecord $check): ?CheckRecord
+    {
+        if ($this->files->failStalledCheck($user->getId(), $fileId, $check, CheckRunner::UNEXPECTED)) {
+            return $check->failed(CheckRunner::UNEXPECTED);
+        }
+
+        $now = $this->files->findCheck($user->getId(), $fileId)
+            ?? throw new NotFoundHttpException(sprintf('No check of file %s found', $fileId));
+        if ($now->checkId !== $check->checkId) {
+            return $now;
+        }
+
+        // it got on meanwhile, or ended just before
+        return $now->state === CheckState::Running ? null : $now;
     }
 
     private function ended(CheckRecord $check): AdHocImportCheckStatusResponse

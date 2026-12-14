@@ -222,7 +222,9 @@ final class FileStore
             $userId,
             $fileId,
             $checkId,
-            static fn (CheckRecord $current): CheckRecord => $current->withJobRun($jobRunId)
+            static fn (CheckRecord $current): CheckRecord => $current->withJobRun($jobRunId),
+            // a worker quicker than the request may have ended it already
+            true
         );
     }
 
@@ -241,7 +243,7 @@ final class FileStore
             if ($current->started) {
                 return CheckClaim::ClaimedBefore;
             }
-            $this->writeCheck($userId, $fileId, $current->asStarted());
+            $this->writeCheck($userId, $fileId, $current->asStarted(time()));
 
             return CheckClaim::Claimed;
         } finally {
@@ -281,9 +283,23 @@ final class FileStore
                     $current->jobRunId,
                     null,
                     $summary,
-                    $current->started
+                    $current->started,
+                    $current->movedAt
                 );
             }
+        );
+    }
+
+    /**
+     * Tells the check's worker got on, unless the check is no longer the running one: replaced, or failed meanwhile.
+     */
+    public function checkMoved(int $userId, string $fileId, string $checkId, int $time): bool
+    {
+        return $this->replaceCheck(
+            $userId,
+            $fileId,
+            $checkId,
+            static fn (CheckRecord $current): CheckRecord => $current->movedOn($time)
         );
     }
 
@@ -293,12 +309,33 @@ final class FileStore
             $userId,
             $fileId,
             $checkId,
-            function (CheckRecord $current) use ($userId, $fileId, $error): CheckRecord {
-                $this->pimcoreDataImporterAdHocStorage->delete($this->skippedRowsPath($userId, $fileId));
-
-                return $current->failed($error);
-            }
+            fn (CheckRecord $current): CheckRecord => $this->failedCheck($userId, $fileId, $current, $error)
         );
+    }
+
+    /**
+     * failCheck() for a check found stalled, only while it has not got on since it was found so: its worker tells it
+     * between the rows of a block.
+     *
+     * @param CheckRecord $seen the check as it was found stalled
+     */
+    public function failStalledCheck(int $userId, string $fileId, CheckRecord $seen, string $error): bool
+    {
+        return $this->replaceCheck(
+            $userId,
+            $fileId,
+            $seen->checkId,
+            fn (CheckRecord $current): ?CheckRecord => $current->movedAt === $seen->movedAt
+                ? $this->failedCheck($userId, $fileId, $current, $error)
+                : null
+        );
+    }
+
+    private function failedCheck(int $userId, string $fileId, CheckRecord $current, string $error): CheckRecord
+    {
+        $this->pimcoreDataImporterAdHocStorage->delete($this->skippedRowsPath($userId, $fileId));
+
+        return $current->failed($error);
     }
 
     /**
@@ -379,20 +416,35 @@ final class FileStore
     }
 
     /**
-     * @param callable(CheckRecord): CheckRecord $replace
+     * @param callable(CheckRecord): ?CheckRecord $replace null leaves the check as it is
+     * @param bool $ended whether a check that ended is replaced too
      *
-     * @return bool false if the check is no longer the file's, or the upload is gone
+     * @return bool false if the check is no longer the file's, has ended, was left as it is, or the upload is gone
      */
-    private function replaceCheck(int $userId, string $fileId, string $checkId, callable $replace): bool
-    {
+    private function replaceCheck(
+        int $userId,
+        string $fileId,
+        string $checkId,
+        callable $replace,
+        bool $ended = false
+    ): bool {
         $lock = $this->lock($userId, $fileId);
 
         try {
             $current = $this->findCheck($userId, $fileId);
-            if ($current?->checkId !== $checkId || $this->findType($userId, $fileId) === null) {
+            // a check that ended stays as it ended: a worker that comes back late changes nothing
+            if (
+                $current?->checkId !== $checkId
+                || (!$ended && $current->state !== CheckState::Running)
+                || $this->findType($userId, $fileId) === null
+            ) {
                 return false;
             }
-            $this->writeCheck($userId, $fileId, $replace($current));
+            $replaced = $replace($current);
+            if ($replaced === null) {
+                return false;
+            }
+            $this->writeCheck($userId, $fileId, $replaced);
 
             return true;
         } finally {
@@ -445,6 +497,21 @@ final class FileStore
         }
     }
 
+    /**
+     * Sweeps every user's folder: an abandoned upload must not wait for its user's next one.
+     */
+    public function removeAllAbandoned(): void
+    {
+        /** @var list<StorageAttributes> $folders */
+        $folders = $this->pimcoreDataImporterAdHocStorage->listContents('')->toArray();
+        foreach ($folders as $folder) {
+            $userId = basename($folder->path());
+            if ($folder->isDir() && ctype_digit($userId)) {
+                $this->removeAbandoned((int) $userId);
+            }
+        }
+    }
+
     private function removeAbandoned(int $userId): void
     {
         $oldest = time() - self::ABANDONED_AFTER_SECONDS;
@@ -452,28 +519,44 @@ final class FileStore
         /** @var list<StorageAttributes> $items */
         $items = $this->pimcoreDataImporterAdHocStorage->listContents((string)$userId)->toArray();
         foreach ($items as $item) {
-            if ($item->isFile() && $item->lastModified() !== null && $item->lastModified() < $oldest
-                && !$this->inUse($userId, $item->path())) {
-                $this->removeWithItsSkippedRows($item->path());
+            if (!$item->isFile() || $item->lastModified() === null || $item->lastModified() >= $oldest) {
+                continue;
+            }
+
+            $run = $this->runOf($userId, $item->path());
+            if (!$this->inUse($run, $item->path())) {
+                $this->removeWithItsSkippedRows($item->path(), $run !== null);
             }
         }
     }
 
-    /**
-     * A run that has not ended still needs its files, however long it waits for a decision.
-     */
-    private function inUse(int $userId, string $path): bool
+    private function runOf(int $userId, string $path): ?RunRecord
     {
         $fileId = strstr(basename($path), '.', true);
-        $run = $fileId === false ? null : $this->runs?->find($userId, $fileId);
 
-        return $run !== null && $run->state !== RunRecord::DONE;
+        return $fileId === false ? null : $this->runs?->find($userId, $fileId);
+    }
+
+    /**
+     * A run that has not ended still needs its files, however long it waits for a decision; an ended one keeps what
+     * its result offers for download as long as its record lives.
+     */
+    private function inUse(?RunRecord $run, string $path): bool
+    {
+        return $run !== null && ($run->state !== RunRecord::DONE || $this->isRunOutput($path));
+    }
+
+    private function isRunOutput(string $path): bool
+    {
+        return str_ends_with($path, self::SKIPPED_ROWS_SUFFIX) || str_ends_with($path, self::FAILED_ROWS_SUFFIX);
     }
 
     /**
      * A later dry run makes the skipped rows younger than the upload they go with.
+     *
+     * @param bool $hasRun whether a run of the file still has its record, which offers the skipped rows
      */
-    private function removeWithItsSkippedRows(string $path): void
+    private function removeWithItsSkippedRows(string $path, bool $hasRun): void
     {
         $this->pimcoreDataImporterAdHocStorage->delete($path);
         $outputs = [
@@ -483,7 +566,8 @@ final class FileStore
             self::CHECK_ROWS_SUFFIX,
             self::PARTIAL_SUFFIX,
         ];
-        if (array_filter($outputs, static fn (string $suffix): bool => str_ends_with($path, $suffix)) === []) {
+        $isOutput = array_filter($outputs, static fn (string $suffix): bool => str_ends_with($path, $suffix)) !== [];
+        if (!$hasRun && !$isOutput) {
             $this->pimcoreDataImporterAdHocStorage->delete(
                 (string) preg_replace('/\.[^.\/]+$/', self::SKIPPED_ROWS_SUFFIX, $path)
             );

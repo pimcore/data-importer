@@ -26,12 +26,14 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunner;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunRow;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileType;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\ImportPlan;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\WorkerMemory;
 use Pimcore\Bundle\DataImporterBundle\Exception\InvalidInputException;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\MappingApplicationScope;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface;
 use Pimcore\Bundle\StudioBackendBundle\Exception\Api\InvalidArgumentException;
 use Pimcore\Helper\LongRunningHelper;
 use Psr\Log\NullLogger;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 
 /**
@@ -40,6 +42,8 @@ use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 final class AdHocCheckTest extends Unit
 {
     use AdHocCheckFiles;
+
+    private const string CHECK_RECORD = '.check.json';
 
     private const string REFUSAL = 'Column sku is not in the file';
 
@@ -111,7 +115,11 @@ final class AdHocCheckTest extends Unit
         $current = $this->files->findCheck(AdHocRunFixtures::USER_ID, $this->fileId);
         $this->assertSame('check-2', $current?->checkId);
         $this->assertSame(CheckState::Running, $current->state);
-        $this->assertSame([$this->fileId . '.check.json', $this->fileId . '.csv'], $this->stored(), 'no rows left');
+        $this->assertSame(
+            [$this->fileId . self::CHECK_RECORD, $this->fileId . '.csv'],
+            $this->stored(),
+            'no rows left'
+        );
 
         $this->expectException(UnreadableCheckException::class);
         $this->files->checkRows(AdHocRunFixtures::USER_ID, $this->fileId, self::CHECK_ID);
@@ -133,7 +141,7 @@ final class AdHocCheckTest extends Unit
         $this->finishCheck();
         $this->assertNotContains($this->fileId . '.check.json.partial', $this->stored(), 'moved in place');
 
-        $record = $this->storage . '/' . AdHocRunFixtures::USER_ID . '/' . $this->fileId . '.check.json';
+        $record = $this->storage . '/' . AdHocRunFixtures::USER_ID . '/' . $this->fileId . self::CHECK_RECORD;
         file_put_contents($record, '{"che');
 
         $this->expectException(UnreadableCheckException::class);
@@ -271,6 +279,35 @@ final class AdHocCheckTest extends Unit
         $this->assertSame('check-2', $this->files->findCheck(AdHocRunFixtures::USER_ID, $this->fileId)?->checkId);
     }
 
+    public function testACheckFailedAsStalledMeanwhileStaysFailedWhenItsWorkerComesBack(): void
+    {
+        $this->startCheck();
+
+        $kept = $this->runner($this->blocks([]))->run(
+            AdHocRunFixtures::user(),
+            $this->fileId,
+            self::CHECK_ID,
+            $this->settings(),
+            function (): bool {
+                $taken = $this->files->findCheck(AdHocRunFixtures::USER_ID, $this->fileId);
+                $this->assertTrue($taken?->started);
+                $this->assertEqualsWithDelta(time(), $taken->movedAt, 5, 'taking it tells it got on');
+                $this->files->failCheck(AdHocRunFixtures::USER_ID, $this->fileId, self::CHECK_ID, self::UNEXPECTED);
+
+                return true;
+            }
+        );
+
+        $this->assertFalse($kept);
+        $check = $this->files->findCheck(AdHocRunFixtures::USER_ID, $this->fileId);
+        $this->assertSame([CheckState::Failed, self::UNEXPECTED], [$check?->state, $check->error]);
+        $this->assertSame(
+            [$this->fileId . self::CHECK_RECORD, $this->fileId . '.csv'],
+            $this->stored(),
+            'no rows kept'
+        );
+    }
+
     public function testAFileWithoutRowsIsCheckedWithNothingToImport(): void
     {
         $this->startCheck();
@@ -363,10 +400,15 @@ final class AdHocCheckTest extends Unit
 
         return new CheckRunner(
             $dryRun,
-            new DryRunner(new MappingApplicationScope(), AdHocRunFixtures::dryRunMessages()),
+            new DryRunner(
+                new MappingApplicationScope(),
+                AdHocRunFixtures::dryRunMessages(),
+                AdHocRunFixtures::rowRights()
+            ),
             $this->files,
-            new LongRunningHelper($this->createStub(ConnectionRegistry::class)),
-            new NullLogger()
+            new WorkerMemory(new LongRunningHelper($this->createStub(ConnectionRegistry::class))),
+            new NullLogger(),
+            new NativeClock()
         );
     }
 }

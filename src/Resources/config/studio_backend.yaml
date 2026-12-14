@@ -123,12 +123,21 @@ services:
     Pimcore\Bundle\DataImporterBundle\AdHocImport\CsvDelimiterDetector: ~
     Pimcore\Bundle\DataImporterBundle\AdHocImport\FileInspector: ~
     Pimcore\Bundle\DataImporterBundle\AdHocImport\FileStore: ~
+    Pimcore\Bundle\DataImporterBundle\AdHocImport\AbandonedFilesTask:
+        tags:
+            - { name: pimcore.maintenance.task, type: data_importer.ad_hoc_import_abandoned_files }
     Pimcore\Bundle\DataImporterBundle\AdHocImport\TransformationChain: ~
     Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunMessages: ~
     Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunner: ~
+    Pimcore\Bundle\DataImporterBundle\AdHocImport\RowRights: ~
     Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\ActingUser: ~
     Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckJobs: ~
     Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckProgress: ~
     Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\StoredRows: ~
     Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckRunner: ~
+    Pimcore\Bundle\DataImporterBundle\AdHocImport\WorkerMemory:
+        arguments:
+            # a debug kernel's profiler: absent otherwise
+            $queries: '@?doctrine.debug_data_holder'
+            $stopwatch: '@?debug.stopwatch'
     Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckHandler: ~

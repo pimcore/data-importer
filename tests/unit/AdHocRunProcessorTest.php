@@ -142,7 +142,8 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
                 AdHocRunFixtures::dryRunMessages(),
                 AdHocRunFixtures::runMessages(),
                 $events,
-                new NullLogger()
+                new NullLogger(),
+                AdHocRunFixtures::rowRights()
             ),
             $writer,
             AdHocRunFixtures::runMessages(),
@@ -613,6 +614,11 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
             public function recorded(RunRecord $run): array
             {
                 return $this->runs->recorded($run);
+            }
+
+            public function eachRecorded(RunRecord $run): iterable
+            {
+                return $this->runs->eachRecorded($run);
             }
 
             public function removeRecorded(RunRecord $run, array $rows): void

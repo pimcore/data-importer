@@ -30,6 +30,9 @@ import { ROW_ERROR_MARK, ROW_WARNING_MARK, useStyles } from './preview-step.styl
 // the board's proportions inside the dialog, so every column fits without a horizontal scroll
 const COLUMN_WIDTH = { row: 64, match: 120, action: 190, field: 160, rest: 240 }
 
+// while loading the grid shows empty placeholder rows; one id for all of them would leave them behind on the next page
+const rowId = (row: Partial<CheckRow>, index: number): string => row.row === undefined ? `loading-${index}` : String(row.row)
+
 // one line, cut off at the column's edge; the whole text on hover
 const CellText = ({ className, value }: { className: string, value: string }): React.JSX.Element => (
   <span
@@ -101,6 +104,7 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
     const { shown, folded } = foldedFields(summary.fields)
     const header = (field: CheckSummary['fields'][number]): string => field.language === null ? field.label : `${field.label} (${field.language})`
 
+    // the grid keeps a row's accessor values until the rows change, so what follows the error mode is worked out in the cell
     return [
       {
         id: 'row',
@@ -129,11 +133,10 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
       {
         id: 'action',
         header: t('data-importer.ad-hoc-import.preview.column.action'),
-        accessorFn: actionText,
-        cell: ({ getValue }) => (
+        cell: ({ row }) => (
           <CellText
             className={ styles.cell }
-            value={ getValue<string>() }
+            value={ actionText(row.original) }
           />
         ),
         size: COLUMN_WIDTH.action
@@ -156,11 +159,10 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
         header: folded.length === 0
           ? t('data-importer.ad-hoc-import.preview.column.message')
           : folded.map(header).join(FOLD_SEPARATOR),
-        accessorFn: (row) => rowTone(row, errorMode) === 'none'
-          ? folded.map((_, position) => cellText(row, shown.length + position)).join(FOLD_SEPARATOR)
-          : messageText(row),
-        cell: ({ getValue, row }) => {
-          const value = String(getValue())
+        cell: ({ row }) => {
+          const value = rowTone(row.original, errorMode) === 'none'
+            ? folded.map((_, position) => cellText(row.original, shown.length + position)).join(FOLD_SEPARATOR)
+            : messageText(row.original)
           const toneClass = {
             none: undefined,
             error: `${styles.error} ${ROW_ERROR_MARK}`,
@@ -233,7 +235,7 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
               data={ rows?.items ?? [] }
               docked
               isLoading={ isFetching }
-              setRowId={ (row: CheckRow) => String(row.row) }
+              setRowId={ rowId }
               size="small"
             />
           </div>
