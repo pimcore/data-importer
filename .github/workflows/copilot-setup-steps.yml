@@ -47,7 +47,7 @@ jobs:
         run: composer config audit.block-insecure false
 
       - name: "Install dependencies with Composer"
-        uses: "ramsey/composer-install@26d8a556604053a9612623447203a691f406fbe6" # v4
+        uses: "ramsey/composer-install@v4"
         # Pass the private-Packagist token via a step-scoped env var instead of
         # writing it to Composer's global auth.json. A global credential would
         # persist on the runner filesystem and remain readable by the Copilot
