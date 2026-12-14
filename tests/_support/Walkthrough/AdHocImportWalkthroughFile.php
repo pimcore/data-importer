@@ -39,16 +39,24 @@ final readonly class AdHocImportWalkthroughFile
 
     /**
      * @param list<string> $rows the lines of the file below its header
+     * @param (\Closure(): void)|null $beforeRun what changes between the check and the run
      *
      * @return array{string, AdHocImportRunResponse} the file and how its import started
      */
-    public function start(array $rows, string $errorMode, AdHocImportWalkthroughFixture $fixture): array
-    {
+    public function start(
+        array $rows,
+        string $errorMode,
+        AdHocImportWalkthroughFixture $fixture,
+        ?\Closure $beforeRun = null
+    ): array {
         $fileId = $this->upload(self::HEADER . implode("\n", $rows) . "\n", $fixture->folderId);
 
         $parameters = $this->parameters($errorMode, $fixture);
         // a run starts from the file's finished check, as Studio checks before it imports
         $this->checks->dryRun($fileId, $parameters->getSettings());
+        if ($beforeRun !== null) {
+            $beforeRun();
+        }
 
         return [$fileId, $this->service->start($fileId, $parameters)];
     }

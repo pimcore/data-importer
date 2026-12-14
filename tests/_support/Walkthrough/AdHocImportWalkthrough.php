@@ -114,7 +114,8 @@ final class AdHocImportWalkthrough
         $steps = [
             ['Rows with an error are left out, the others written', $this->leaveOutRowsWithErrors(...), false],
             ['A row goes in without the value that cannot be saved', $this->importWithoutInvalidValues(...), false],
-            ['A row the user may not write does not hold the others', $this->refusedRow(...), false],
+            ['The preview refuses a row the user may not write', $this->refusedInThePreview(...), false],
+            ['A row the user may no longer write does not hold the others', $this->refusedRow(...), false],
             ['An import nobody goes on with writes nothing', $this->discarded(...), true],
         ];
         if ($this->withUpdates) {
@@ -163,13 +164,17 @@ final class AdHocImportWalkthrough
      * Uploads the rows as a file, starts its import and works it off.
      *
      * @param list<string> $rows the lines of the file below its header
+     * @param (\Closure(): void)|null $beforeRun what changes between the check and the run
      *
      * @return array{string, AdHocImportRunResponse} the file and how its import started
      */
-    public function import(array $rows, string $errorMode = AdHocImportDryRunServiceInterface::SKIP_ROWS): array
-    {
+    public function import(
+        array $rows,
+        string $errorMode = AdHocImportDryRunServiceInterface::SKIP_ROWS,
+        ?\Closure $beforeRun = null
+    ): array {
         [$fileId, $started] = (new AdHocImportWalkthroughFile($this->uploads, $this->checks, $this->service))
-            ->start($rows, $errorMode, $this->fixture());
+            ->start($rows, $errorMode, $this->fixture(), $beforeRun);
         $this->throughBranch = $started->isThroughBranch();
         ($this->work)($fileId);
 
@@ -235,9 +240,24 @@ final class AdHocImportWalkthrough
         $this->service->discard($fileId);
     }
 
+    private function refusedInThePreview(): void
+    {
+        [$fileId, $started] = $this->import([
+            $this->row('W-6', 'Bench;Bank;1'),
+            $this->row(self::LOCKED_SKU, 'Changed;Gesperrt;1'),
+        ]);
+
+        $this->counts($started, ['total' => 1, 'skipped' => 1]);
+        $this->finished($fileId, ['created' => 1, 'updated' => 0, 'failed' => 0]);
+        $this->check($this->read($this->sku('W-6'))?->get('name') === 'Bench', 'the row that may be written is saved');
+        $this->check($this->readLocked()?->get('name') === 'Locked', 'the refused object is unchanged');
+
+        $this->service->discard($fileId);
+    }
+
     private function refusedRow(): void
     {
-        [$fileId] = $this->import([
+        [$fileId] = $this->importLockedAfterTheCheck([
             $this->row('W-4', 'Desk;Tisch;1'),
             $this->row(self::LOCKED_SKU, 'Changed;Gesperrt;1'),
         ]);
@@ -265,7 +285,7 @@ final class AdHocImportWalkthrough
 
     private function discarded(): void
     {
-        [$fileId] = $this->import([
+        [$fileId] = $this->importLockedAfterTheCheck([
             $this->row('W-5', 'Shelf;Regal;1'),
             $this->row(self::LOCKED_SKU, 'Changed;Gesperrt;1'),
         ]);
@@ -283,7 +303,21 @@ final class AdHocImportWalkthrough
         }
     }
 
-    private function updateExisting(): void
+    /**
+     * The check lets the locked row through, the run then refuses it.
+     *
+     * @param list<string> $rows
+     *
+     * @return array{string, AdHocImportRunResponse}
+     */
+    private function importLockedAfterTheCheck(array $rows): array
+    {
+        $this->fixture()->lockLanguages(false);
+
+        return $this->import($rows, beforeRun: fn () => $this->fixture()->lockLanguages(true));
+    }
+
+        private function updateExisting(): void
     {
         [$fileId] = $this->import([$this->row(self::UPDATED_SKU, 'After the import;Titel;5')]);
 

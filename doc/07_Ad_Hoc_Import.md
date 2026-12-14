@@ -17,7 +17,8 @@ an existing one for its mapping.
   installer creates it, and on an existing installation the bundle's migrations add it.
 - On the folder: the rights to create and save objects. Each row is checked again when it is written, with the rights
   the user has at that moment: saving or publishing an object that exists, creating one in the folder, and editing each
-  language of a localized field. A row the user may not write fails with its reason; the other rows are saved.
+  language of a localized field. The preview checks the same rights, so a row the user may not write is an error there
+  already; a row whose rights were taken away after the preview fails with its reason, and the other rows are saved.
 - Only objects the user may view can be matched, and only classes the user may create objects of can be chosen.
 
 The import writes as the user who started it, so the version history shows that user.

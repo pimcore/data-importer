@@ -35,7 +35,18 @@ final readonly class AdHocImportWalkthroughFixture
         public User $user,
         public int $folderId,
         public string $language,
+        private DataObject\Folder $folder,
+        private DataObject\Folder $locked,
     ) {
+    }
+
+    /**
+     * Rights can change between a file's check and its run: the run must refuse what the check let through.
+     */
+    public function lockLanguages(bool $locked): void
+    {
+        $this->user->setWorkspacesObject(self::workspaces($this->folder, $this->locked, $locked));
+        $this->user->save();
     }
 
     /**
@@ -61,13 +72,18 @@ final readonly class AdHocImportWalkthroughFixture
         $securityUser = new SecurityUser($user);
         $tokens->setToken(new UsernamePasswordToken($securityUser, 'pimcore_studio', $securityUser->getRoles()));
 
-        return new self($class, $user, (int) $folder->getId(), (string) (Tool::getValidLanguages()[0] ?? 'en'));
+        return new self(
+            $class,
+            $user,
+            (int) $folder->getId(),
+            (string) (Tool::getValidLanguages()[0] ?? 'en'),
+            $folder,
+            $locked
+        );
     }
 
     private static function createUser(string $run, DataObject\Folder $folder, DataObject\Folder $locked): User
     {
-        $rights = ['list' => true, 'view' => true, 'create' => true, 'save' => true, 'publish' => true];
-
         $user = new User();
         $user->setParentId(0);
         $user->setName('ad-hoc-walkthrough-' . $run);
@@ -75,13 +91,23 @@ final readonly class AdHocImportWalkthroughFixture
         $user->setAdmin(false);
         $user->setPermission('objects', true);
         $user->save();
-        $user->setWorkspacesObject([
-            self::workspace($folder, $rights),
-            self::workspace($locked, [...$rights, 'lEdit' => 'none']),
-        ]);
+        $user->setWorkspacesObject(self::workspaces($folder, $locked, true));
         $user->save();
 
         return $user;
+    }
+
+    /**
+     * @return list<ObjectWorkspace>
+     */
+    private static function workspaces(DataObject\Folder $folder, DataObject\Folder $locked, bool $languageLocked): array
+    {
+        $rights = ['list' => true, 'view' => true, 'create' => true, 'save' => true, 'publish' => true];
+
+        return [
+            self::workspace($folder, $rights),
+            self::workspace($locked, $languageLocked ? [...$rights, 'lEdit' => 'none'] : $rights),
+        ];
     }
 
     /**
