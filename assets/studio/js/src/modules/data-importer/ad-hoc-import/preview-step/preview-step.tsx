@@ -30,6 +30,9 @@ import { ROW_ERROR_MARK, ROW_WARNING_MARK, useStyles } from './preview-step.styl
 // the board's proportions inside the dialog, so every column fits without a horizontal scroll
 const COLUMN_WIDTH = { row: 64, match: 120, action: 190, field: 160, rest: 240 }
 
+// while loading the grid shows empty placeholder rows; one id for all of them would leave them behind on the next page
+const rowId = (row: Partial<CheckRow>, index: number): string => row.row === undefined ? `loading-${index}` : String(row.row)
+
 // one line, cut off at the column's edge; the whole text on hover
 const CellText = ({ className, value }: { className: string, value: string }): React.JSX.Element => (
   <span
@@ -233,7 +236,7 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
               data={ rows?.items ?? [] }
               docked
               isLoading={ isFetching }
-              setRowId={ (row: CheckRow) => String(row.row) }
+              setRowId={ rowId }
               size="small"
             />
           </div>
