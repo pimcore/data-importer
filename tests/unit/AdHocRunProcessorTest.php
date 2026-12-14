@@ -459,6 +459,35 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
         $this->assertFalse($run->isRunning());
     }
 
+    public function testARowAfterOneBeyondTheFileReadsTheFileAgain(): void
+    {
+        $fileId = $this->storedFile();
+        $this->storeRun($fileId, 3);
+        $user = AdHocRunFixtures::user();
+        $plan = AdHocRunFixtures::plan(
+            [
+                new RowMatch(RowMatchOutcome::Existing, 'SKU-1', $this->saved(11)),
+                new RowMatch(RowMatchOutcome::Existing, 'SKU-2', $this->saved(12)),
+            ],
+            [],
+            $user
+        );
+        $block = $this->block($plan, [['sku' => 'SKU-1', 'name' => 'Chair'], ['sku' => 'SKU-2', 'name' => 'Lamp']], 0);
+        $dryRun = $this->createMock(AdHocImportDryRunServiceInterface::class);
+        $dryRun->expects($this->exactly(2))->method('planForRun')->willReturnCallback(
+            static fn (): CheckBlocks => new CheckBlocks($plan, 2, '', new \ArrayIterator([0 => $block]))
+        );
+        $processor = $this->processor($plan, $user, 0, dryRun: $dryRun);
+
+        // a row the file does not have reads it to its end; a redelivered row comes after
+        foreach ([0, 5, 1] as $row) {
+            $processor->processRow($this->queue($fileId), AdHocRunFixtures::USER_ID, $this->item($row));
+        }
+
+        $run = $this->runs->find(AdHocRunFixtures::USER_ID, $fileId);
+        $this->assertSame([2, 1], [$run->updated, $run->failed]);
+    }
+
     /**
      * @param list<array<string, string>> $rows
      */

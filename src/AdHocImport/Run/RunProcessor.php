@@ -128,14 +128,14 @@ final class RunProcessor implements AdHocRowProcessorInterface // NOSONAR php:S1
 
     /**
      * The block holding the row, read on from the current one: a row before it, as after a restart of the run's
-     * rows, reads the file again from its start.
+     * rows, or any row once the file was read to its end, reads the file again from its start.
      *
      * @return array{ImportPlan, int}|null the block and the row's index in it; null if the file cannot give the row
      */
     private function blockOf(RunRecord $run, User $user, int $index): ?array
     {
         try {
-            $behind = $this->blocks !== null && $this->blocks->valid() && $index < $this->blocks->key();
+            $behind = $this->blocks !== null && (!$this->blocks->valid() || $index < $this->blocks->key());
             if ($this->planFileId !== $run->fileId || $behind) {
                 $this->planFile($run, $user);
             }
