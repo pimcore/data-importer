@@ -31,6 +31,8 @@ class ImportConfigProposalBuilderTest extends Unit
 
     private const string HTTP_SCHEMA = 'https://';
 
+    private const string LOCATION_STRATEGY = 'location strategy';
+
     private ImportConfigProposalBuilder $builder;
 
     protected function _before(): void
@@ -526,17 +528,17 @@ class ImportConfigProposalBuilderTest extends Unit
             ],
             'folders on create' => [
                 'createLocationStrategy',
-                'location strategy',
+                self::LOCATION_STRATEGY,
                 ['type' => 'findOrCreateFolder', 'settings' => ['dataSourceIndex' => ['folder']]],
             ],
             'folders on update' => [
                 'locationUpdateStrategy',
-                'location strategy',
+                self::LOCATION_STRATEGY,
                 ['type' => 'findOrCreateFolder', 'settings' => ['dataSourceIndex' => ['folder']]],
             ],
             'find parent' => [
                 'createLocationStrategy',
-                'location strategy',
+                self::LOCATION_STRATEGY,
                 ['type' => 'findParent', 'settings' => ['dataSourceIndex' => ['parent'], 'findStrategy' => 'id']],
             ],
             'publishing' => [
