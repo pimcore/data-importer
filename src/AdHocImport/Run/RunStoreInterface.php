@@ -46,6 +46,13 @@ interface RunStoreInterface
     public function recorded(RunRecord $run): array;
 
     /**
+     * recorded() one row at a time, for a run too large to hold its rows at once.
+     *
+     * @return iterable<RecordedRow> by their row
+     */
+    public function eachRecorded(RunRecord $run): iterable;
+
+    /**
      * @param list<int> $rows the rows' numbers
      */
     public function removeRecorded(RunRecord $run, array $rows): void;

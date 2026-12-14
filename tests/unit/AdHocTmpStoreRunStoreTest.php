@@ -153,6 +153,22 @@ class AdHocTmpStoreRunStoreTest extends Unit
         );
     }
 
+    public function testTheRowsInARunsBranchAreReadOneAtATimeInRowOrder(): void
+    {
+        foreach ([10, 9, 2] as $row) {
+            $this->store->addRecorded($this->run, $this->recordedRow($row));
+        }
+
+        $rows = $this->store->eachRecorded($this->run);
+
+        $this->assertInstanceOf(\Generator::class, $rows, 'a large run is not read at once');
+        $this->assertEquals(
+            [$this->recordedRow(2), $this->recordedRow(9), $this->recordedRow(10)],
+            iterator_to_array($rows, false),
+            'by the row number, not the text of the id'
+        );
+    }
+
     public function testTheRowsInARunsBranchLiveAsLongAsTheRunWaitingForADecisionAgain(): void
     {
         $this->store->addRecorded($this->run, $this->recordedRow(3));

@@ -24,6 +24,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunMessages;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunNotifier;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunRecord;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunStoreInterface;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\WorkerMemory;
 use Pimcore\Bundle\DataImporterBundle\Event\DataObject\PostSaveEvent;
 use Pimcore\Bundle\StaticResolverBundle\Models\DataObject\ConcreteObjectResolverInterface;
 use Pimcore\Bundle\StaticResolverBundle\Models\User\UserResolverInterface;
@@ -58,6 +59,9 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
     // a merge that writes nothing for this long is given up: a run must not show as running for good
     private const int STALLED_AFTER_SECONDS = 1800;
 
+    // a merge's rows are read and their objects loaded this many at a time: a large run must fit a worker's memory
+    private const int ROWS_BETWEEN_RELEASES = 200;
+
     public function __construct(
         private RunStoreInterface $runs,
         private FileStore $files,
@@ -69,6 +73,7 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
         private UserResolverInterface $users,
         private LockFactory $lockFactory,
         private LoggerInterface $logger,
+        private WorkerMemory $memory,
         private ?BranchServiceInterface $branches = null,
     ) {
     }
@@ -281,7 +286,7 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
         }
 
         $failures = $this->storedFailures($run);
-        foreach ($this->runs->recorded($run) as $row) {
+        foreach ($this->runs->eachRecorded($run) as $row) {
             if (isset($messages[$row->row])) {
                 $run = $run->failedAfterWrite($row->action);
                 $failures[] = $row->failure($messages[$row->row]);
@@ -298,27 +303,29 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
     private function merged(RunRecord $run, MergeStatus $status, User $user): RunRecord
     {
         [$messages, $notice] = $this->rowProblems($run, $status->problems, $user);
-        $saved = [];
-        foreach ([...$status->written, ...$status->leftOut] as $object) {
-            foreach (self::keysOf($object) as $key) {
-                $saved[$key] = true;
-            }
-        }
+        $saved = self::keyed([...$status->written, ...$status->leftOut]);
         // the total counts the objects that failed too: only when each is accounted for, the merge got to every one
-        $failed = [];
-        foreach ($status->problems as $problem) {
-            $keys = $problem->object === null ? [] : self::keysOf($problem->object);
-            if ($keys !== [] && array_intersect_key($saved, array_flip($keys)) === []) {
-                $failed[implode(' ', $keys)] = true;
-            }
-        }
-        $coveredAll = $status->total === count($status->written) + count($status->leftOut) + count($failed);
+        $coveredAll = $status->total === count($status->written) + count($status->leftOut)
+            + self::failedCount($status->problems, $saved);
+        $written = self::keyed($status->written);
+        $idsByToken = self::idsByToken($status);
 
         $failures = $this->storedFailures($run);
-        $written = [];
-        foreach ($this->runs->recorded($run) as $row) {
+        $updated = [];
+        $created = [];
+        $seen = 0;
+        foreach ($this->runs->eachRecorded($run) as $row) {
+            if (++$seen % self::ROWS_BETWEEN_RELEASES === 0) {
+                $this->memory->release();
+            }
             if (isset($saved[self::keyOf($row)]) || ($coveredAll && !isset($messages[$row->row]))) {
-                $written[] = $row;
+                if ($row->token === null) {
+                    $updated[(int) $row->objectId] = true;
+                } elseif (isset($idsByToken[$row->token])) {
+                    // only the merge gave a new object its id
+                    $created[$idsByToken[$row->token]] = true;
+                }
+                $this->afterSave($run, ($written[self::keyOf($row)] ?? null)?->id, $row);
 
                 continue;
             }
@@ -326,8 +333,7 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
             $failures[] = $row->failure($messages[$row->row] ?? $this->messages->mergeInterrupted($user));
         }
 
-        $run = $run->withObjects(...self::savedIds($status, $written));
-        $this->afterSave($run, $status->written, $written);
+        $run = $run->withObjects(array_keys($updated), array_keys($created));
 
         return $this->finish($run->withNotice($notice), $failures, $user);
     }
@@ -340,7 +346,7 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
     {
         $run = $run->withObjects([], []);
         $failures = $this->storedFailures($run);
-        foreach ($this->runs->recorded($run) as $row) {
+        foreach ($this->runs->eachRecorded($run) as $row) {
             $run = $run->failedAfterWrite($row->action);
             $failures[] = $row->failure($message);
         }
@@ -388,39 +394,27 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
     }
 
     /**
-     * The events of an import, for the objects the merge wrote: a listener's failure does not undo the merge.
+     * The events of an import for a row whose object the merge wrote: a listener's failure does not undo the merge.
      *
-     * @param list<ObjectRef> $written
-     * @param list<RecordedRow> $rows the rows whose object was saved
+     * @param int|null $objectId the object written; null for one the merge left out or named no id for
      */
-    private function afterSave(RunRecord $run, array $written, array $rows): void
+    private function afterSave(RunRecord $run, ?int $objectId, RecordedRow $row): void
     {
-        $rowsByKey = [];
-        foreach ($rows as $row) {
-            $rowsByKey[self::keyOf($row)][] = $row;
+        if ($objectId === null) {
+            return;
         }
 
-        foreach ($written as $ref) {
-            $rowsOfObject = [];
-            foreach (self::keysOf($ref) as $key) {
-                $rowsOfObject = [...$rowsOfObject, ...($rowsByKey[$key] ?? [])];
+        try {
+            $object = $this->objects->getById($objectId, ['force' => true]);
+            if ($object !== null) {
+                $this->eventDispatcher->dispatch(new PostSaveEvent(RowImporter::CONFIG_NAME, $row->data, $object));
             }
-            if ($rowsOfObject === [] || $ref->id === null) {
-                continue;
-            }
-
-            try {
-                $object = $this->objects->getById($ref->id, ['force' => true]);
-                foreach ($object === null ? [] : $rowsOfObject as $row) {
-                    $this->eventDispatcher->dispatch(new PostSaveEvent(RowImporter::CONFIG_NAME, $row->data, $object));
-                }
-            } catch (\Throwable $throwable) { // NOSONAR php:S2221 the object is saved, whatever a listener does after that
-                $this->log($run, sprintf(
-                    'a listener failed after object %d was saved: %s',
-                    $ref->id,
-                    $throwable->getMessage()
-                ));
-            }
+        } catch (\Throwable $throwable) { // NOSONAR php:S2221 the object is saved, whatever a listener does after that
+            $this->log($run, sprintf(
+                'a listener failed after object %d was saved: %s',
+                $objectId,
+                $throwable->getMessage()
+            ));
         }
     }
 
@@ -433,11 +427,7 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
      */
     private function rowProblems(RunRecord $run, array $problems, User $user): array
     {
-        $rowsByKey = [];
-        foreach ($this->runs->recorded($run) as $row) {
-            $rowsByKey[self::keyOf($row)][] = $row;
-        }
-
+        $rowsByKey = $this->problemRows($run, $problems);
         $messages = [];
         $notices = [];
         foreach ($problems as $problem) {
@@ -506,11 +496,68 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
     }
 
     /**
-     * @param list<RecordedRow> $rows the rows whose object was saved
+     * The rows a problem names, by their key: only those are held, not every row of the run.
      *
-     * @return array{0: list<int>, 1: list<int>} the objects updated, and those created, which only the merge gave an id
+     * @param list<MergeProblem> $problems
+     *
+     * @return array<string, list<RecordedRow>>
      */
-    private static function savedIds(MergeStatus $status, array $rows): array
+    private function problemRows(RunRecord $run, array $problems): array
+    {
+        $named = self::keyed(array_values(array_filter(array_map(
+            static fn (MergeProblem $problem): ?ObjectRef => $problem->object,
+            $problems
+        ))));
+        $rowsByKey = [];
+        foreach ($named === [] ? [] : $this->runs->eachRecorded($run) as $row) {
+            if (isset($named[self::keyOf($row)])) {
+                $rowsByKey[self::keyOf($row)][] = $row;
+            }
+        }
+
+        return $rowsByKey;
+    }
+
+    /**
+     * @param list<ObjectRef> $objects
+     *
+     * @return array<string, ObjectRef> each object by every key it is known by
+     */
+    private static function keyed(array $objects): array
+    {
+        $keyed = [];
+        foreach ($objects as $object) {
+            foreach (self::keysOf($object) as $key) {
+                $keyed[$key] = $object;
+            }
+        }
+
+        return $keyed;
+    }
+
+    /**
+     * The objects that failed and were neither written nor left out: the total counts them too.
+     *
+     * @param list<MergeProblem> $problems
+     * @param array<string, ObjectRef> $saved
+     */
+    private static function failedCount(array $problems, array $saved): int
+    {
+        $failed = [];
+        foreach ($problems as $problem) {
+            $keys = $problem->object === null ? [] : self::keysOf($problem->object);
+            if ($keys !== [] && array_intersect_key($saved, array_flip($keys)) === []) {
+                $failed[implode(' ', $keys)] = true;
+            }
+        }
+
+        return count($failed);
+    }
+
+    /**
+     * @return array<string, int> the id the merge gave each new object, by its token
+     */
+    private static function idsByToken(MergeStatus $status): array
     {
         $idsByToken = [];
         foreach ([...$status->written, ...$status->leftOut] as $object) {
@@ -519,17 +566,7 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
             }
         }
 
-        $updated = [];
-        $created = [];
-        foreach ($rows as $row) {
-            if ($row->token === null) {
-                $updated[(int) $row->objectId] = true;
-            } elseif (isset($idsByToken[$row->token])) {
-                $created[$idsByToken[$row->token]] = true;
-            }
-        }
-
-        return [array_keys($updated), array_keys($created)];
+        return $idsByToken;
     }
 
     private static function refOf(RecordedRow $row): ObjectRef

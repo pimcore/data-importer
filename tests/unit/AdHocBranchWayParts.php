@@ -27,6 +27,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunMessages;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunNotifier;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunProcessor;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunStoreInterface;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\WorkerMemory;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\MappingApplicationScope;
 use Pimcore\Bundle\DataImporterBundle\Queue\QueueService;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportCheckServiceInterface;
@@ -36,6 +37,7 @@ use Pimcore\Bundle\DataImporterBundle\Tests\UnitTester;
 use Pimcore\Bundle\StaticResolverBundle\Models\DataObject\ConcreteObjectResolver;
 use Pimcore\Bundle\StaticResolverBundle\Models\User\UserResolver;
 use Pimcore\Bundle\StudioBackendBundle\Security\Service\SecurityServiceInterface;
+use Pimcore\Helper\LongRunningHelper;
 use Psr\Log\NullLogger;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Lock\LockFactory;
@@ -84,6 +86,7 @@ final readonly class AdHocBranchWayParts
             new UserResolver(),
             new LockFactory(new InMemoryStore()),
             $logger,
+            new WorkerMemory($tester->grabService(LongRunningHelper::class)),
             $branches
         );
 

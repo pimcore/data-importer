@@ -289,6 +289,11 @@ final class AdHocRunFixtures
                 return array_values($rows);
             }
 
+            public function eachRecorded(RunRecord $run): iterable
+            {
+                yield from $this->recorded($run);
+            }
+
             public function removeRecorded(RunRecord $run, array $rows): void
             {
                 foreach ($rows as $row) {

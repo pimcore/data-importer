@@ -298,7 +298,7 @@ final class RunProcessor implements AdHocRowProcessorInterface // NOSONAR php:S1
     private function withRecordedRows(RunRecord $run, array $failures, string $message): array
     {
         $byRow = [];
-        foreach ($this->runs->recorded($run) as $row) {
+        foreach ($this->runs->eachRecorded($run) as $row) {
             $byRow[$row->row] = $row->failure($message);
         }
         foreach ($failures as $failure) {
