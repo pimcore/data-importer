@@ -22,6 +22,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\CsvDelimiterDetector;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileInspector;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileType;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\RefusalReason;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\FailedRowsCsv;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\SettingsInput;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Interpreter\CsvFileInterpreter;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Interpreter\InterpreterFactory;
@@ -785,6 +786,27 @@ class AdHocFileInspectorTest extends Unit
         $content = "a;b\n" . str_repeat($line, 20) . str_repeat('z', 70000);
 
         $this->assertSame(';', (new CsvDelimiterDetector())->detect($this->csv($content)));
+    }
+
+    public function testADownloadedFailedRowsFileIsReadAgainWithoutItsByteOrderMark(): void
+    {
+        $path = $this->csv(FailedRowsCsv::of(
+            ['Artikelnr', 'Bezeichnung'],
+            [['row' => 2, 'message' => 'Größe fehlt', 'values' => ['NH-1001', 'Übergröße']]],
+            'Zeile',
+            'Fehler'
+        ));
+
+        $inspection = $this->inspector()->inspect($path, FileType::Csv, new SettingsInput());
+
+        $this->assertStringStartsWith("\xEF\xBB\xBF", (string) file_get_contents($path), 'Excel reads it as UTF-8');
+        $this->assertNull($inspection->refusal);
+        $this->assertSame(',', $inspection->detectedDelimiter);
+        $this->assertSame(
+            ['Zeile', 'Artikelnr', 'Bezeichnung', 'Fehler'],
+            array_column($inspection->columns, 'dataIndex')
+        );
+        $this->assertSame([['2', 'NH-1001', 'Übergröße', 'Größe fehlt']], $inspection->firstRows);
     }
 
     private function inspector(int $maxCells = FileInspector::DEFAULT_MAX_CELLS): FileInspector

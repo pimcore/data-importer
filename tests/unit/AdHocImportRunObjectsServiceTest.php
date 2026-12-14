@@ -113,7 +113,8 @@ class AdHocImportRunObjectsServiceTest extends Unit
         $csv = $this->service()->objectsCsv(AdHocRunFixtures::FILE_ID, 'updated');
 
         $this->assertSame(
-            "data-importer.ad-hoc-import.check.column.id,data-importer.ad-hoc-import.check.column.path,Name,Price\n"
+            "\xEF\xBB\xBFdata-importer.ad-hoc-import.check.column.id,data-importer.ad-hoc-import.check.column.path,"
+            . "Name,Price\n"
             . "11,/Products/Outdoor/NH-1001,\"Trail jacket\",189.9\n"
             . "12,/Products/Outdoor/NH-1002,\"Rain pants\",\n",
             $csv

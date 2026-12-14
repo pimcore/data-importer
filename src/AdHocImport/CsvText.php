@@ -14,12 +14,15 @@ declare(strict_types=1);
 namespace Pimcore\Bundle\DataImporterBundle\AdHocImport;
 
 /**
- * Rows as the text of a CSV file.
+ * Rows as the text of a CSV file, marked as UTF-8.
  *
  * @internal
  */
 final class CsvText
 {
+    // Excel reads a CSV file without it in the system's code page and garbles every umlaut
+    private const string UTF8_BOM = "\xEF\xBB\xBF";
+
     /**
      * @param iterable<array<int, int|string|null>> $lines
      */
@@ -35,11 +38,14 @@ final class CsvText
     }
 
     /**
+     * Writes the whole file: the stream gets the byte order mark before the first line.
+     *
      * @param resource $stream
      * @param iterable<array<int, int|string|null>> $lines
      */
     public static function write($stream, iterable $lines): void
     {
+        fwrite($stream, self::UTF8_BOM);
         foreach ($lines as $line) {
             fputcsv($stream, $line, escape: '');
         }

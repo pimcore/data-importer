@@ -35,7 +35,11 @@ class AdHocImportDryRunControllersTest extends Unit
         $content = (string) ob_get_clean();
 
         $this->assertSame(200, $response->getStatusCode());
-        $this->assertSame("row,sku,error\n4,SKU-1,\"no \"\"match\"\"\"\n", $content);
+        $this->assertSame(
+            "\xEF\xBB\xBFrow,sku,error\n4,SKU-1,\"no \"\"match\"\"\"\n",
+            $content,
+            'marked as UTF-8 once'
+        );
         $this->assertSame('text/csv; charset=UTF-8', $response->headers->get('Content-Type'));
         $this->assertSame('attachment; filename=skipped-rows.csv', $response->headers->get('Content-Disposition'));
     }

@@ -1986,6 +1986,7 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
             $csv = CsvText::of($csv);
         }
 
+        $csv = str_starts_with($csv, "\xEF\xBB\xBF") ? substr($csv, 3) : $csv;
         $lines = array_filter(explode("\n", $csv), static fn (string $line): bool => $line !== '');
 
         return array_values(array_map(
