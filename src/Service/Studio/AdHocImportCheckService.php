@@ -16,6 +16,7 @@ namespace Pimcore\Bundle\DataImporterBundle\Service\Studio;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckJobs;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckProgress;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckRecord;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckRunner;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckState;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\StoredCheck;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\StoredRows;
@@ -72,7 +73,14 @@ final readonly class AdHocImportCheckService implements AdHocImportCheckServiceI
             throw new NotFoundHttpException(sprintf('File %s not found', $fileId));
         }
 
-        $jobRunId = $this->jobs->start($user, $fileId, $checkId, $parameters);
+        try {
+            $jobRunId = $this->jobs->start($user, $fileId, $checkId, $parameters);
+        } catch (\Throwable $throwable) {
+            // without its job the check would show running for good
+            $this->files->failCheck($user->getId(), $fileId, $checkId, CheckRunner::UNEXPECTED);
+
+            throw $throwable;
+        }
         $this->files->attachJobRun($user->getId(), $fileId, $checkId, $jobRunId);
 
         return new AdHocImportCheckStartResponse($jobRunId);

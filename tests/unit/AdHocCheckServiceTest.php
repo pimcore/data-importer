@@ -145,6 +145,26 @@ final class AdHocCheckServiceTest extends Unit
         $this->assertSame(self::FINGERPRINT, $check->fingerprint);
     }
 
+    public function testACheckWhoseJobCannotStartFailsInsteadOfRunningForGood(): void
+    {
+        $agent = $this->createMock(JobExecutionAgentInterface::class);
+        $agent->method('startJobExecution')->willThrowException(new \RuntimeException('transport down'));
+        $service = $this->service(self::FINGERPRINT, $agent);
+
+        try {
+            $service->start($this->fileId, $this->settings());
+            $this->fail('the request reports the job that did not start');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('transport down', $exception->getMessage());
+        }
+
+        $status = $service->status($this->fileId);
+        $this->assertSame(
+            [CheckStatus::Failed->value, 'The check stopped unexpectedly.'],
+            [$status->getState(), $status->getError()]
+        );
+    }
+
     public function testTheStateOfACheckGoesByItsRecordAndItsUsersJobRun(): void
     {
         $this->files->startCheck(
