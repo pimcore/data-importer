@@ -73,17 +73,33 @@ final readonly class AdHocImportCheckService implements AdHocImportCheckServiceI
             throw new NotFoundHttpException(sprintf('File %s not found', $fileId));
         }
 
+        $jobRunId = null;
+
         try {
             $jobRunId = $this->jobs->start($user, $fileId, $checkId, $parameters);
+            $this->files->attachJobRun($user->getId(), $fileId, $checkId, $jobRunId);
         } catch (\Throwable $throwable) {
-            // without its job the check would show running for good
-            $this->files->failCheck($user->getId(), $fileId, $checkId, CheckRunner::UNEXPECTED);
+            $this->startFailed($user, $fileId, $checkId, $jobRunId);
 
             throw $throwable;
         }
-        $this->files->attachJobRun($user->getId(), $fileId, $checkId, $jobRunId);
 
         return new AdHocImportCheckStartResponse($jobRunId);
+    }
+
+    /**
+     * Without its job the check would show running for good, and a job its check does not know runs for nothing.
+     */
+    private function startFailed(User $user, string $fileId, string $checkId, ?int $jobRunId): void
+    {
+        try {
+            if ($jobRunId !== null) {
+                $this->jobs->cancelRunning($user, $jobRunId);
+            }
+            $this->files->failCheck($user->getId(), $fileId, $checkId, CheckRunner::UNEXPECTED);
+        } catch (\Throwable) { // NOSONAR php:S2221 the request reports what stopped the start, not this
+            // the store that could not take the job cannot take the failure either
+        }
     }
 
     public function status(string $fileId): AdHocImportCheckStatusResponse

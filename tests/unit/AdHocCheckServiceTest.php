@@ -22,6 +22,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckRunner;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckState;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckStatus;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\StoredRows;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\UnreadableCheckException;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportCheckService;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface;
 use Pimcore\Bundle\GenericExecutionEngineBundle\Agent\JobExecutionAgentInterface;
@@ -184,6 +185,26 @@ final class AdHocCheckServiceTest extends Unit
             [CheckStatus::Failed->value, CheckRunner::UNEXPECTED],
             [$status->getState(), $status->getError()]
         );
+    }
+
+    public function testAJobItsCheckCannotTakeIsCancelled(): void
+    {
+        $started = $this->createMock(JobRun::class);
+        $started->method('getId')->willReturn(42);
+        $agent = $this->createMock(JobExecutionAgentInterface::class);
+        $agent->method('startJobExecution')->willReturnCallback(function () use ($started): JobRun {
+            file_put_contents($this->storage . '/' . AdHocRunFixtures::USER_ID . '/' . $this->fileId . '.check.json', '{');
+
+            return $started;
+        });
+        $agent->expects($this->once())->method('cancelJobRun')->with(42);
+        $queued = new JobRun(AdHocRunFixtures::USER_ID);
+        $queued->setState(JobRunStates::NOT_STARTED);
+        $jobRuns = $this->createMock(JobRunRepositoryInterface::class);
+        $jobRuns->method('getJobRunById')->willReturn($queued);
+
+        $this->expectException(UnreadableCheckException::class);
+        $this->service(self::FINGERPRINT, $agent, $jobRuns)->start($this->fileId, $this->settings());
     }
 
     public function testTheStateOfACheckGoesByItsRecordAndItsUsersJobRun(): void
