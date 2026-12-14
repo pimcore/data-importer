@@ -154,17 +154,6 @@ describe('the ad hoc import endpoints', () => {
     }])
   })
 
-  it('post the mapping to check every row of a file by', async () => {
-    const parameters = { folderId: 7, classId: 'CAR', matchBy: 'field' as const, matchColumn: '0', matchField: 'sku' }
-
-    await store.dispatch(api.endpoints.bundleDataImporterAdHocImportDryRun.initiate({
-      fileId: 'id-1',
-      bundleDataImporterAdHocImportDryRunParameters: parameters
-    }))
-
-    expect(sent).toEqual([{ url: `${FILE_URL}/id-1/dry-run`, method: 'POST', body: parameters }])
-  })
-
   it('start a check of a file in the background, ask after it, page its rows and load its summary', async () => {
     const parameters = { folderId: 7, classId: 'CAR', matchBy: 'field' as const, matchColumn: '0', matchField: 'sku' }
 
@@ -240,7 +229,6 @@ describe('the ad hoc import endpoints', () => {
     const storeKeys = api.endpoints.bundleDataImporterAdHocImportLoadClassificationStoreKeys.useQuery
     const configurations = api.endpoints.bundleDataImporterAdHocImportListConfigurations.useQuery
     const transformations = api.endpoints.bundleDataImporterAdHocImportPreviewTransformations.useMutation
-    const dryRun = api.endpoints.bundleDataImporterAdHocImportDryRun.useMutation
     const startRun = api.endpoints.bundleDataImporterAdHocImportStartRun.useMutation
     const loadRun = api.endpoints.bundleDataImporterAdHocImportLoadRun.useQuery
     const discardRun = api.endpoints.bundleDataImporterAdHocImportDiscardRun.useMutation
@@ -249,6 +237,7 @@ describe('the ad hoc import endpoints', () => {
     const checkSummary = api.endpoints.bundleDataImporterAdHocImportLoadCheckSummary.useQuery
 
     expect(generated.useBundleDataImporterAdHocImportUploadFileMutation).toBe(api.endpoints.bundleDataImporterAdHocImportUploadFile.useMutation)
+    expect('bundleDataImporterAdHocImportDryRun' in api.endpoints).toBe(false)
     expect(enhanced.useBundleDataImporterConnectionListQuery).toBe(api.endpoints.bundleDataImporterConnectionList.useQuery)
     for (const hooks of [generated, enhanced]) {
       expect(hooks.useBundleDataImporterAdHocImportInspectFileMutation).toBe(inspect)
@@ -258,7 +247,6 @@ describe('the ad hoc import endpoints', () => {
       expect(hooks.useBundleDataImporterAdHocImportLoadClassificationStoreKeysQuery).toBe(storeKeys)
       expect(hooks.useBundleDataImporterAdHocImportListConfigurationsQuery).toBe(configurations)
       expect(hooks.useBundleDataImporterAdHocImportPreviewTransformationsMutation).toBe(transformations)
-      expect(hooks.useBundleDataImporterAdHocImportDryRunMutation).toBe(dryRun)
       expect(hooks.useBundleDataImporterAdHocImportStartRunMutation).toBe(startRun)
       expect(hooks.useBundleDataImporterAdHocImportLoadRunQuery).toBe(loadRun)
       expect(hooks.useBundleDataImporterAdHocImportDiscardRunMutation).toBe(discardRun)

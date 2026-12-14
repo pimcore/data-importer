@@ -360,17 +360,6 @@ const injectedRtkApi = api
                 }),
                 invalidatesTags: ["Bundle Data Importer"],
             }),
-            bundleDataImporterAdHocImportDryRun: build.mutation<
-                BundleDataImporterAdHocImportDryRunApiResponse,
-                BundleDataImporterAdHocImportDryRunApiArg
-            >({
-                query: (queryArg) => ({
-                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/file/${queryArg.fileId}/dry-run`,
-                    method: "POST",
-                    body: queryArg.bundleDataImporterAdHocImportDryRunParameters,
-                }),
-                invalidatesTags: ["Bundle Data Importer"],
-            }),
             bundleDataImporterAdHocImportStartCheck: build.mutation<
                 BundleDataImporterAdHocImportStartCheckApiResponse,
                 BundleDataImporterAdHocImportStartCheckApiArg
@@ -766,13 +755,6 @@ export type BundleDataImporterAdHocImportListRunObjectsApiArg = {
     page?: number;
     /** Objects per page, at most 200 */
     pageSize?: number;
-};
-export type BundleDataImporterAdHocImportDryRunApiResponse =
-    /** status 200 Every row of the file with what its import would do */ BundleDataImporterAdHocImportDryRunResponse;
-export type BundleDataImporterAdHocImportDryRunApiArg = {
-    /** FileId of the file */
-    fileId: string;
-    bundleDataImporterAdHocImportDryRunParameters: BundleDataImporterAdHocImportDryRunParameters;
 };
 export type BundleDataImporterAdHocImportStartCheckApiResponse =
     /** status 200 The job run that checks the file */ BundleDataImporterAdHocImportCheckStartResponse;
@@ -1590,7 +1572,6 @@ export const {
     useBundleDataImporterAdHocImportLoadClassificationStoreKeysQuery,
     useBundleDataImporterAdHocImportListConfigurationsQuery,
     useBundleDataImporterAdHocImportPreviewTransformationsMutation,
-    useBundleDataImporterAdHocImportDryRunMutation,
     useBundleDataImporterAdHocImportStartCheckMutation,
     useBundleDataImporterAdHocImportLoadCheckStatusQuery,
     useBundleDataImporterAdHocImportListCheckRowsQuery,
