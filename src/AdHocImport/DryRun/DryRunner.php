@@ -41,7 +41,7 @@ use Pimcore\Tool;
  *
  * @phpstan-import-type Refusal from StoreGroupCheck
  */
-final readonly class DryRunner
+final readonly class DryRunner // NOSONAR php:S1200 one row's whole check: match, rights, writes, values
 {
     // the objects a file changes in memory are dropped from the runtime cache now and then, so they stay few
     private const int ROWS_BETWEEN_CLEANUPS = 100;
