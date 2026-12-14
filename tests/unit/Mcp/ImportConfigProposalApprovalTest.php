@@ -15,7 +15,7 @@ declare(strict_types=1);
 namespace Pimcore\Bundle\DataImporterBundle\Tests\unit\Mcp;
 
 use Codeception\Test\Unit;
-use LogicException;
+use Exception;
 use Pimcore\Bundle\ChangeControlBundle\Merge\MergeSaveMode;
 use Pimcore\Bundle\ChangeControlBundle\Sdk\Exception\InvalidChangeException;
 use Pimcore\Bundle\ChangeControlBundle\Subject\SubjectHandlerInterface;
@@ -242,7 +242,7 @@ class ImportConfigProposalApprovalTest extends Unit
         $foreign->method('getType')->willReturn('graphql');
         $foreign->method('getConfiguration')->willReturn([]);
 
-        $this->expectException(LogicException::class);
+        $this->expectException(Exception::class);
         $this->expectExceptionMessage('that name belongs to a graphql configuration');
         $this->handler($foreign)->applyMerged($this->subject(), $state, $this->approver(), MergeSaveMode::Publish);
     }

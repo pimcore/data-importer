@@ -13,6 +13,7 @@
 namespace Pimcore\Bundle\DataImporterBundle\Resolver\Publish;
 
 use Pimcore\Bundle\DataImporterBundle\Exception\InvalidConfigurationException;
+use Pimcore\Bundle\DataImporterBundle\Resolver\SourceColumn;
 use Pimcore\Model\Element\ElementInterface;
 
 /**
@@ -27,6 +28,8 @@ final class AttributeBasedStrategy implements PublishStrategyInterface
         if (($dsi = $settings['dataSourceIndex'] ?? null) === null) {
             throw new InvalidConfigurationException('Empty data source index.');
         }
+
+        SourceColumn::assertSingle($dsi, 'publishing strategy');
 
         $this->dataSourceIndex = $dsi;
     }
