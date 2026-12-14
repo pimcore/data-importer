@@ -135,4 +135,9 @@ services:
     Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckProgress: ~
     Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\StoredRows: ~
     Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckRunner: ~
+    Pimcore\Bundle\DataImporterBundle\AdHocImport\WorkerMemory:
+        arguments:
+            # a debug kernel's profiler: absent otherwise
+            $queries: '@?doctrine.debug_data_holder'
+            $stopwatch: '@?debug.stopwatch'
     Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckHandler: ~

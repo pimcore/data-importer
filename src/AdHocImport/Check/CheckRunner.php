@@ -15,9 +15,9 @@ namespace Pimcore\Bundle\DataImporterBundle\AdHocImport\Check;
 
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunner;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileStore;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\WorkerMemory;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportDryRunParameters;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface;
-use Pimcore\Helper\LongRunningHelper;
 use Pimcore\Model\User;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -42,7 +42,7 @@ final readonly class CheckRunner
         private AdHocImportDryRunServiceInterface $dryRunService,
         private DryRunner $dryRunner,
         private FileStore $files,
-        private LongRunningHelper $longRunningHelper,
+        private WorkerMemory $memory,
         private LoggerInterface $logger,
     ) {
     }
@@ -104,7 +104,7 @@ final readonly class CheckRunner
             foreach ($blocks->blocks as $block) {
                 $writer->add($block, $this->dryRunner->run($block->dryRun));
                 $processed += count($block->rows);
-                $this->longRunningHelper->cleanUp();
+                $this->memory->release();
                 if (!$this->goesOn($user, $fileId, $checkId, $goOn, $processed, $blocks->total)) {
                     return false;
                 }

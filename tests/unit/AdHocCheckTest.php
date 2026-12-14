@@ -26,6 +26,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunner;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunRow;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileType;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\ImportPlan;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\WorkerMemory;
 use Pimcore\Bundle\DataImporterBundle\Exception\InvalidInputException;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\MappingApplicationScope;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface;
@@ -369,7 +370,7 @@ final class AdHocCheckTest extends Unit
                 AdHocRunFixtures::rowRights()
             ),
             $this->files,
-            new LongRunningHelper($this->createStub(ConnectionRegistry::class)),
+            new WorkerMemory(new LongRunningHelper($this->createStub(ConnectionRegistry::class))),
             new NullLogger()
         );
     }

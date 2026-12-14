@@ -20,6 +20,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckHandler;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckMessage;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckRunner;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunner;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\WorkerMemory;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\MappingApplicationScope;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface;
 use Pimcore\Bundle\GenericExecutionEngineBundle\Agent\JobExecutionAgentInterface;
@@ -91,7 +92,7 @@ final class AdHocCheckWorkerTest extends Unit
                 AdHocRunFixtures::rowRights()
             ),
             AdHocCsvFiles::store(sys_get_temp_dir()),
-            new LongRunningHelper($this->createStub(ConnectionRegistry::class)),
+            new WorkerMemory(new LongRunningHelper($this->createStub(ConnectionRegistry::class))),
             new NullLogger()
         );
 
