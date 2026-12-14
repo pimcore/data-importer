@@ -15,10 +15,12 @@ declare(strict_types=1);
 namespace Pimcore\Bundle\DataImporterBundle\ChangeControl;
 
 use function array_diff;
-use function array_filter;
+use function array_key_exists;
 use function array_keys;
+use function array_values;
 use function explode;
 use function implode;
+use function in_array;
 use function is_array;
 use function is_string;
 use function sprintf;
@@ -37,12 +39,12 @@ final class ComponentSettingsCheck
 
     private const string PATH = 'path';
 
+    /** what findParent reads for the attribute find strategy only */
+    private const array ATTRIBUTE_SEARCH = ['attributeDataObjectClassId', 'attributeName', 'attributeLanguage'];
+
     /** location strategy type => the settings it reads; creating and updating offer the same */
     private const array LOCATION_STRATEGIES = [
-        'findParent' => [
-            self::COLUMN, 'findStrategy', 'fallbackPath', 'asVariant',
-            'attributeDataObjectClassId', 'attributeName', 'attributeLanguage',
-        ],
+        'findParent' => [self::COLUMN, 'findStrategy', 'fallbackPath', 'asVariant', ...self::ATTRIBUTE_SEARCH],
         'findOrCreateFolder' => [self::COLUMN, 'fallbackPath'],
         'staticPath' => [self::PATH],
         'noChange' => [],
@@ -112,15 +114,12 @@ final class ComponentSettingsCheck
                 continue;
             }
 
-            $read = $types[$type];
             // a key the installation stores already stays: the fold keeps it, the agent cannot drop it. A switched
             // loader or interpreter (no dot: not a resolver strategy) starts from the proposed settings alone
             $switched = !str_contains($where, '.') && $type !== ($before['type'] ?? null);
-            $stays = $switched ? [] : array_keys(self::at($before, 'settings'));
-            // at approval the merge writes null for a setting the switch removed: that is no setting anyone sends
-            $given = array_filter($settings, static fn (mixed $value): bool => $value !== null);
-            $unread = array_diff(array_keys($given), $read, $stays);
-            foreach ($unread as $key) {
+            $kept = self::at($before, 'settings');
+            $read = self::readWith($settings, $types[$type]);
+            foreach (self::unread($settings, $read, $kept, $switched) as $key) {
                 $problems[] = sprintf(
                     '%s.settings.%s: the "%s" %s does not read it. It reads%s.',
                     $where,
@@ -131,7 +130,8 @@ final class ComponentSettingsCheck
                 );
             }
 
-            if (is_array($settings[self::COLUMN] ?? null)) {
+            // a list the strategy never looks at, kept from the one it replaces, breaks no row
+            if (in_array(self::COLUMN, $read, true) && is_array($settings[self::COLUMN] ?? null)) {
                 $problems[] = sprintf(
                     '%s.settings.%s must name one source column, not a list: send the column itself. '
                     . 'Only the dataSourceIndex of a mapping entry is a list.',
@@ -142,6 +142,42 @@ final class ComponentSettingsCheck
         }
 
         return $problems;
+    }
+
+    /**
+     * @param array<string, mixed> $settings
+     * @param list<string>         $read what the type reads at all
+     *
+     * @return list<string> what it reads with these settings
+     */
+    private static function readWith(array $settings, array $read): array
+    {
+        // only findParent has a find strategy
+        if (!in_array('findStrategy', $read, true) || ($settings['findStrategy'] ?? null) === 'attribute') {
+            return $read;
+        }
+
+        return array_values(array_diff($read, self::ATTRIBUTE_SEARCH));
+    }
+
+    /**
+     * @param array<string, mixed> $settings
+     * @param list<string>         $read
+     * @param array<string, mixed> $stored
+     *
+     * @return list<int|string>
+     */
+    private static function unread(array $settings, array $read, array $stored, bool $switched): array
+    {
+        $unread = [];
+        foreach (array_diff(array_keys($settings), $read, $switched ? [] : array_keys($stored)) as $key) {
+            // at approval the merge writes null for a stored setting the switch removed: nobody sends that one
+            if ($settings[$key] !== null || !array_key_exists($key, $stored)) {
+                $unread[] = $key;
+            }
+        }
+
+        return $unread;
     }
 
     /**

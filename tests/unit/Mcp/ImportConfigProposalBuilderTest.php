@@ -659,6 +659,69 @@ class ImportConfigProposalBuilderTest extends Unit
         static::assertSame('xml', $state['interpreterConfig']['type']);
     }
 
+    public function testAnAttributeSettingAnotherFindStrategyIgnoresIsRefused(): void
+    {
+        $document = $this->complete();
+        $document['resolverConfig']['createLocationStrategy'] = [
+            'type' => 'findParent',
+            'settings' => ['dataSourceIndex' => 'parent', 'findStrategy' => 'id', 'attributeName' => 'name'],
+        ];
+
+        $this->expectException(ProposalRefusedException::class);
+        $this->expectExceptionMessage(
+            'resolverConfig.createLocationStrategy.settings.attributeName: the "findParent" location strategy '
+            . 'does not read it. It reads: dataSourceIndex, findStrategy, fallbackPath, asVariant.'
+        );
+        $this->builder->build('dealer-feed', $document, null);
+    }
+
+    public function testTheAttributeSettingsOfTheAttributeFindStrategyAreProposed(): void
+    {
+        $settings = [
+            'dataSourceIndex' => 'parent',
+            'findStrategy' => 'attribute',
+            'attributeDataObjectClassId' => 'CAR',
+            'attributeName' => 'name',
+            'attributeLanguage' => 'en',
+        ];
+        $document = $this->complete();
+        $document['resolverConfig']['createLocationStrategy'] = ['type' => 'findParent', 'settings' => $settings];
+
+        $state = $this->builder->build('dealer-feed', $document, null);
+
+        static::assertSame($settings, $state['resolverConfig']['createLocationStrategy']['settings']);
+    }
+
+    /** only the merge of a switch writes null on its own, and only for a key the installation stores */
+    public function testANewSettingNothingReadsIsRefusedWithoutAValueToo(): void
+    {
+        $document = $this->complete();
+        $document['interpreterConfig'] = ['type' => 'csv', 'settings' => ['firstRowHeader' => null]];
+
+        $this->expectException(ProposalRefusedException::class);
+        $this->expectExceptionMessage('interpreterConfig.settings.firstRowHeader: the "csv" interpreter');
+        $this->builder->build('dealer-feed', $document, null);
+    }
+
+    /** the kept list is harmless to a strategy that reads no column, and the agent cannot take it out */
+    public function testAStrategySwitchAwayFromAStoredColumnListIsProposed(): void
+    {
+        $stored = $this->complete();
+        $stored['resolverConfig']['createLocationStrategy'] = [
+            'type' => 'findOrCreateFolder',
+            'settings' => ['dataSourceIndex' => ['folder']],
+        ];
+        $switched = ['type' => 'staticPath', 'settings' => ['path' => '/import']];
+
+        $state = $this->builder->build(
+            'dealer-feed',
+            ['resolverConfig' => ['createLocationStrategy' => $switched]],
+            $this->stored($stored),
+        );
+
+        static::assertSame('staticPath', $state['resolverConfig']['createLocationStrategy']['type']);
+    }
+
     /** a third party's loader reads its own settings, which this bundle cannot know */
     public function testTheSettingsOfAnotherPackagesTypeAreNotJudged(): void
     {

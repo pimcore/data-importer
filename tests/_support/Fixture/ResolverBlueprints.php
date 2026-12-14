@@ -20,6 +20,7 @@ use Pimcore\Bundle\DataImporterBundle\Resolver\Load\AttributeStrategy;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Load\IdStrategy;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Load\NotLoadStrategy;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Location\FindOrCreateFolderStrategy;
+use Pimcore\Bundle\DataImporterBundle\Resolver\Location\FindParentStrategy;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Location\NoChangeStrategy;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Location\StaticPathStrategy;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Publish\AlwaysPublishStrategy;
@@ -50,6 +51,7 @@ final class ResolverBlueprints
                 'staticPath' => new StaticPathStrategy(),
                 'noChange' => new NoChangeStrategy(),
                 'findOrCreateFolder' => ImporterBlueprints::blueprint(FindOrCreateFolderStrategy::class),
+                'findParent' => new FindParentStrategy(new DataObjectLoader()),
             ],
             [
                 'alwaysPublish' => new AlwaysPublishStrategy(),
