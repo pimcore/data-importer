@@ -15,6 +15,7 @@ namespace Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun;
 
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FieldAccess;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\LanguageRights;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\RowRights;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\StoreKey;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\ValueText;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\MappingApplicationScope;
@@ -48,6 +49,7 @@ final readonly class DryRunner
     public function __construct(
         private MappingApplicationScope $scope,
         private DryRunMessages $messages,
+        private RowRights $rights,
     ) {
     }
 
@@ -125,18 +127,13 @@ final readonly class DryRunner
             ), $rowNumber);
         }
 
-        // what an object the user may not see holds, or where it lies, is not told
-        if ($match->outcome === RowMatchOutcome::Existing && !$object->isAllowed('view', $plan->user)) {
-            return $this->errorRow(
-                $plan,
-                $match,
-                $row,
-                $this->messages->notViewable($plan->matchField, $match->matchValue, $plan->user),
-                $rowNumber
-            );
+        $isNew = $match->outcome === RowMatchOutcome::New;
+        // a row the run would refuse is refused here: what an object the user may not see holds is not told
+        $refusal = $this->rights->objectRefusal($object, $isNew, $plan, $plan->user, $match->matchValue);
+        if ($refusal !== null) {
+            return $this->errorRow($plan, $match, $row, $refusal, $rowNumber);
         }
 
-        $isNew = $match->outcome === RowMatchOutcome::New;
         $shownAt = array_flip($plan->shown);
         $values = [];
         $invalid = [];
@@ -186,6 +183,11 @@ final readonly class DryRunner
         }
 
         $this->forget($object);
+
+        $refusal = $this->rights->languageRefusal($object, $isNew, $plan->writers, array_keys($leftOut), $plan->user);
+        if ($refusal !== null) {
+            return $this->errorRow($plan, $match, $row, $refusal, $rowNumber);
+        }
 
         return new DryRunRow(
             $rowNumber,

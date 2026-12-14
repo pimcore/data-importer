@@ -142,7 +142,8 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
                 AdHocRunFixtures::dryRunMessages(),
                 AdHocRunFixtures::runMessages(),
                 $events,
-                new NullLogger()
+                new NullLogger(),
+                AdHocRunFixtures::rowRights()
             ),
             $writer,
             AdHocRunFixtures::runMessages(),

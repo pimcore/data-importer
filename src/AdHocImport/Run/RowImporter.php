@@ -15,9 +15,8 @@ namespace Pimcore\Bundle\DataImporterBundle\AdHocImport\Run;
 
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunMessages;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunPlan;
-use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\FieldWriter;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\ImportPlan;
-use Pimcore\Bundle\DataImporterBundle\AdHocImport\LanguageRights;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\RowRights;
 use Pimcore\Bundle\DataImporterBundle\Event\DataObject\PreSaveEvent;
 use Pimcore\Bundle\DataImporterBundle\Event\DataObject\ProcessElementExceptionEvent;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\MappingApplicationScope;
@@ -47,6 +46,7 @@ final readonly class RowImporter
         private RunMessages $messages,
         private EventDispatcherInterface $eventDispatcher,
         private LoggerInterface $logger,
+        private RowRights $rights,
     ) {
     }
 
@@ -79,7 +79,7 @@ final readonly class RowImporter
         $action = $isNew ? 'create' : 'update';
 
         try {
-            $refusal = $this->rightsRefusal($object, $isNew, $dryRun, $user, $leftOut, $match->matchValue);
+            $refusal = $this->rights->refusal($object, $isNew, $dryRun, $user, $leftOut, $match->matchValue);
             if ($refusal !== null) {
                 return RowOutcome::failed($match->matchValue, $action, $refusal);
             }
@@ -102,7 +102,7 @@ final readonly class RowImporter
                 $user,
                 $rowNumber,
                 $match->matchValue,
-                $this->folderOf($object, $isNew),
+                RowRights::folderOf($object, $isNew),
                 $plan->cells($index),
                 $run
             ));
@@ -118,7 +118,7 @@ final readonly class RowImporter
             $message = $this->messages->writeFailure(
                 $throwable,
                 (string) $object->getKey(),
-                $this->folderOf($object, $isNew),
+                RowRights::folderOf($object, $isNew),
                 $user
             );
             $this->eventDispatcher->dispatch(new ProcessElementExceptionEvent(
@@ -137,69 +137,6 @@ final readonly class RowImporter
                 RuntimeCache::set(ElementService::getElementCacheTag('object', $object->getId()), null);
             }
         }
-    }
-
-    /**
-     * @param list<int> $leftOut
-     */
-    private function rightsRefusal(
-        Concrete $object,
-        bool $isNew,
-        DryRunPlan $plan,
-        User $user,
-        array $leftOut,
-        string $matchValue
-    ): ?string {
-        $folder = $this->folderOf($object, $isNew);
-        $refusal = $isNew
-            ? $this->createRefusal($object, $folder, $user)
-            : $this->changeRefusal($object, $folder, $plan, $user, $matchValue);
-        if ($refusal !== null) {
-            return $refusal;
-        }
-
-        $language = $this->languageNotEditable($object, $plan->writers, $leftOut, $user);
-
-        return $language === null ? null : $this->messages->mayNotEditLanguage($language, $folder, $user);
-    }
-
-    private function createRefusal(Concrete $object, string $folder, User $user): ?string
-    {
-        return $object->getParent()?->isAllowed('create', $user) ? null : $this->messages->mayNotCreate($folder, $user);
-    }
-
-    private function changeRefusal(
-        Concrete $object,
-        string $folder,
-        DryRunPlan $plan,
-        User $user,
-        string $matchValue
-    ): ?string {
-        if (!$object->isAllowed('view', $user)) {
-            return $this->dryRunMessages->notViewable($plan->matchField, $matchValue, $user);
-        }
-
-        // changing what is live needs publish, as saving it in Studio does
-        $right = $object->isPublished() ? 'publish' : 'save';
-
-        return $object->isAllowed($right, $user) ? null : $this->messages->mayNotSave($folder, $user);
-    }
-
-    /**
-     * @param list<FieldWriter> $writers
-     * @param list<int> $leftOut
-     */
-    private function languageNotEditable(Concrete $object, array $writers, array $leftOut, User $user): ?string
-    {
-        $editable = LanguageRights::toEdit($object, $user);
-        foreach ($writers as $position => $writer) {
-            $language = $writer->field()->language;
-            if (!in_array($position, $leftOut, true) && !$editable->allows($language)) {
-                return $language;
-            }
-        }
-
-        return null;
     }
 
     /**
@@ -235,13 +172,5 @@ final readonly class RowImporter
 
             return null;
         });
-    }
-
-    private function folderOf(Concrete $object, bool $isNew): string
-    {
-        // an object not saved yet has no path, only the folder it goes to
-        $path = $isNew ? $object->getParent()?->getRealFullPath() : $object->getRealPath();
-
-        return rtrim((string) $path, '/') ?: '/';
     }
 }

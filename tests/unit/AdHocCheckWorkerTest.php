@@ -85,7 +85,11 @@ final class AdHocCheckWorkerTest extends Unit
         $users->method('getById')->willReturn($user);
         $runner = new CheckRunner(
             $dryRun,
-            new DryRunner(new MappingApplicationScope(), AdHocRunFixtures::dryRunMessages()),
+            new DryRunner(
+                new MappingApplicationScope(),
+                AdHocRunFixtures::dryRunMessages(),
+                AdHocRunFixtures::rowRights()
+            ),
             AdHocCsvFiles::store(sys_get_temp_dir()),
             new LongRunningHelper($this->createStub(ConnectionRegistry::class)),
             new NullLogger()

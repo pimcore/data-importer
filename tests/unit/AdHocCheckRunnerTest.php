@@ -220,7 +220,8 @@ final class AdHocCheckRunnerTest extends Unit
             $dryRun,
             new DryRunner(
                 $this->tester->grabService(MappingApplicationScope::class),
-                AdHocRunFixtures::dryRunMessages()
+                AdHocRunFixtures::dryRunMessages(),
+                AdHocRunFixtures::rowRights()
             ),
             $this->files,
             $this->tester->grabService(LongRunningHelper::class),

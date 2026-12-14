@@ -290,7 +290,7 @@ class AdHocImportRunEndToEndTest extends Unit
     public function testANewObjectIsNotWrittenInALanguageTheWorkspaceDoesNotAllow(): void
     {
         $this->restrictUserToTheTarget(
-            ['list' => true, 'view' => true, 'create' => true, 'save' => true, 'lEdit' => 'en']
+            ['list' => true, 'view' => true, 'create' => true, 'save' => true, 'lEdit' => 'en,de']
         );
         $fileId = $this->uploadedFile();
         $service = $this->tester->grabService(AdHocImportRunServiceInterface::class);
@@ -300,6 +300,10 @@ class AdHocImportRunEndToEndTest extends Unit
             ['column' => 'name', 'field' => 'title', 'language' => 'de'],
         ]);
         $this->checkedStart($service, $fileId, $parameters);
+        // the check refuses such rows itself: the right goes after it
+        $this->restrictUserToTheTarget(
+            ['list' => true, 'view' => true, 'create' => true, 'save' => true, 'lEdit' => 'en']
+        );
         $this->drainQueue();
 
         $run = $service->status($fileId);

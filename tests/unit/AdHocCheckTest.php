@@ -363,7 +363,11 @@ final class AdHocCheckTest extends Unit
 
         return new CheckRunner(
             $dryRun,
-            new DryRunner(new MappingApplicationScope(), AdHocRunFixtures::dryRunMessages()),
+            new DryRunner(
+                new MappingApplicationScope(),
+                AdHocRunFixtures::dryRunMessages(),
+                AdHocRunFixtures::rowRights()
+            ),
             $this->files,
             new LongRunningHelper($this->createStub(ConnectionRegistry::class)),
             new NullLogger()

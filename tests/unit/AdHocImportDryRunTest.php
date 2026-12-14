@@ -26,6 +26,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileInspector;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileStore;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileType;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\ImportPlan;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\RowRights;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RowImporter;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RowWriterInterface;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\StoreKey;
@@ -271,7 +272,11 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         );
 
         $blocks = $service->checkInBlocks($fileId, $this->mappedHere(), $this->user, 2);
-        $runner = new DryRunner($this->tester->grabService(MappingApplicationScope::class), $this->messages());
+        $runner = new DryRunner(
+            $this->tester->grabService(MappingApplicationScope::class),
+            $this->messages(),
+            new RowRights($this->messages(), AdHocDryRunMessagesTest::englishRunMessages())
+        );
         $inBlocks = [];
         $offsets = [];
         foreach ($blocks->blocks as $offset => $block) {
@@ -999,7 +1004,7 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $hidden = $this->createObject(self::HIDDEN_FOLDER, 'SKU-HIDDEN', self::SECRET_NAME);
         $visible = $this->createObject(self::TARGET, 'SKU-3', 'Lamp');
         $user = $this->saveUserWithWorkspaces([
-            self::TARGET => ['list' => true, 'view' => true, 'create' => true, 'save' => true],
+            self::TARGET => ['list' => true, 'view' => true, 'create' => true, 'save' => true, 'publish' => true],
             self::HIDDEN_FOLDER => ['list' => false, 'view' => false],
         ]);
         $this->users[] = $user;
@@ -1037,7 +1042,7 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $visible = $this->createObject(self::TARGET, 'SKU-2');
         $this->createObject(self::TARGET, 'SKU-1', fields: ['related' => $hidden]);
         $user = $this->saveUserWithWorkspaces([
-            self::TARGET => ['list' => true, 'view' => true, 'create' => true, 'save' => true],
+            self::TARGET => ['list' => true, 'view' => true, 'create' => true, 'save' => true, 'publish' => true],
             self::HIDDEN_FOLDER => ['list' => false, 'view' => false],
         ]);
         $this->users[] = $user;
@@ -1245,7 +1250,8 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
             $this->messages(),
             AdHocRunFixtures::runMessages(),
             new EventDispatcher(),
-            new NullLogger()
+            new NullLogger(),
+            new RowRights($this->messages(), AdHocRunFixtures::runMessages())
         ))->import($plan, $user, 0, []);
 
         $this->assertStringContainsString('may-not-edit-language', (string) $outcome->message);
@@ -1416,7 +1422,7 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $this->createObject(self::ELSEWHERE, 'SKU-OUT', 'Elsewhere name');
         $this->createObject(self::CLOSED_FOLDER, 'SKU-CLOSED', self::CLOSED_NAME);
         $user = $this->saveUserWithWorkspaces([
-            self::TARGET => ['list' => true, 'view' => true, 'create' => true, 'save' => true],
+            self::TARGET => ['list' => true, 'view' => true, 'create' => true, 'save' => true, 'publish' => true],
             self::HIDDEN_FOLDER => ['list' => false, 'view' => false, 'create' => true, 'save' => true],
             self::ELSEWHERE => ['list' => true, 'view' => true],
         ]);
@@ -1471,7 +1477,7 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $ofOtherClass->set('name', 'Other name');
         $ofOtherClass->save();
         $user = $this->saveUserWithWorkspaces([
-            self::TARGET => ['list' => true, 'view' => true, 'create' => true, 'save' => true],
+            self::TARGET => ['list' => true, 'view' => true, 'create' => true, 'save' => true, 'publish' => true],
             self::HIDDEN_FOLDER => ['list' => false, 'view' => false, 'create' => true, 'save' => true],
         ]);
         $this->users[] = $user;
@@ -2103,7 +2109,11 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
             $this->tester->grabService(TransformationChain::class),
             $this->tester->grabService(MappingApplier::class),
             $this->tester->grabService(RowMatcherFactory::class),
-            new DryRunner($this->tester->grabService(MappingApplicationScope::class), $this->messages()),
+            new DryRunner(
+                $this->tester->grabService(MappingApplicationScope::class),
+                $this->messages(),
+                new RowRights($this->messages(), AdHocDryRunMessagesTest::englishRunMessages())
+            ),
             $this->messages()
         );
     }

@@ -129,6 +129,7 @@ services:
     Pimcore\Bundle\DataImporterBundle\AdHocImport\TransformationChain: ~
     Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunMessages: ~
     Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunner: ~
+    Pimcore\Bundle\DataImporterBundle\AdHocImport\RowRights: ~
     Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\ActingUser: ~
     Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckJobs: ~
     Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckProgress: ~

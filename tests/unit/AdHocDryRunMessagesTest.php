@@ -16,6 +16,7 @@ namespace Pimcore\Bundle\DataImporterBundle\Tests\unit;
 use Codeception\Test\Unit;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunMessages;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\ValueError;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunMessages;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Matching\RowMatch;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Matching\RowMatchOutcome;
 use Pimcore\Model\User;
@@ -126,6 +127,16 @@ class AdHocDryRunMessagesTest extends Unit
 
     public static function englishMessages(): DryRunMessages
     {
+        return new DryRunMessages(self::englishTranslator());
+    }
+
+    public static function englishRunMessages(): RunMessages
+    {
+        return new RunMessages(self::englishTranslator());
+    }
+
+    private static function englishTranslator(): Translator
+    {
         $translator = new Translator('en');
         $translator->addLoader('yaml', new YamlFileLoader());
         $translator->addResource(
@@ -135,6 +146,6 @@ class AdHocDryRunMessagesTest extends Unit
             'studio'
         );
 
-        return new DryRunMessages($translator);
+        return $translator;
     }
 }
