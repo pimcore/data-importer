@@ -114,6 +114,10 @@ the objects.
 
 - **Queue:** an ad hoc import runs through the Data Importer's queue, one row after the other, so
   [queue processing](./01_Installation/README.md#queue-processing) must be set up.
+- **Check:** the preview's check runs as a Generic Execution Engine job on the `pimcore_generic_execution_engine`
+  transport. Give that transport a worker of its own: on a worker that also consumes other transports, a check waits
+  until the messages of a large import or merge are done. A check whose worker stops, out of memory for one, fails
+  after five minutes without progress.
 - **Events:** the import fires the events of a normal import (`PostPreparationEvent`, `DataObject\PreSaveEvent`,
   `DataObject\PostSaveEvent`, `DataObject\ProcessElementExceptionEvent`), see [Events](./06_Extending/02_Events.md).
   For an ad hoc import their configuration name is an empty string. A `PreSaveEvent` listener that skips the element
