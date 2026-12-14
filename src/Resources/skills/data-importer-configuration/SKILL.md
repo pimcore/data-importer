@@ -42,6 +42,68 @@ unless the user asked for it to run; say so.
 | `executionConfig` | `scheduleType` and `cronDefinition`. |
 | `permissions` | who may use the configuration — `{user: [...], role: [...]}` (below). |
 
+## Settings per type
+
+`loaderConfig`, `interpreterConfig` and each resolver strategy are `{type, settings}`. Use exactly the keys
+listed for the type: the import ignores any other key. Credentials are entered by a person in the editor.
+
+| `loaderConfig.type` | `settings` |
+|---|---|
+| `asset` | `assetPath` |
+| `upload` | `uploadFilePath` (set when a person uploads the file in the editor) |
+| `http` | `schema`; a person enters `url` |
+| `sftp` | `port`, `remotePath`; a person enters `host`, `username`, `password` |
+| `push` | `ignoreNotEmptyQueue`; a person enters `apiKey` |
+| `sql` | `connection`, `select`, `from`, `where`, `groupBy` |
+
+| `interpreterConfig.type` | `settings` |
+|---|---|
+| `csv` | `skipFirstRow` (true when the first line is a header), `saveHeaderName`, `delimiter`, `enclosure`, `escape` |
+| `json` | `path` (JMESPath to the list of records, empty when the document is the list) |
+| `xlsx` | `skipFirstRow`, `sheetName` |
+| `xml` | `xpath` (selects the records), `schema` |
+| `sql` | `path` (leave it out) |
+
+| `resolverConfig.loadingStrategy.type` | `settings` |
+|---|---|
+| `id`, `path` | `dataSourceIndex` |
+| `attribute` | `dataSourceIndex`, `attributeName`, `language`, `includeUnpublished`, `path` |
+| `notLoad` | none |
+
+| `createLocationStrategy.type` and `locationUpdateStrategy.type` | `settings` |
+|---|---|
+| `staticPath` | `path` |
+| `findParent` | `dataSourceIndex`, `findStrategy` (`id`, `path` or `attribute`), `fallbackPath`, `asVariant` (`"on"`); for `attribute` also `attributeDataObjectClassId`, `attributeName`, `attributeLanguage` |
+| `findOrCreateFolder` | `dataSourceIndex`, `fallbackPath` |
+| `noChange`, `doNotCreate` | none |
+
+| `resolverConfig.publishingStrategy.type` | `settings` |
+|---|---|
+| `attributeBased` | `dataSourceIndex` |
+| `alwaysPublish`, `noChangePublishNew`, `noChangeUnpublishNew` | none |
+
+## Naming source columns
+
+A resolver's `dataSourceIndex` is **one column, not a list**. A mapping entry's `dataSourceIndex` is a list.
+How a column is named depends on the interpreter:
+
+- `csv`: the header name only when `skipFirstRow` **and** `saveHeaderName` are both `true`. Otherwise the
+  column number, starting at `0`.
+- `xlsx`: the column number, starting at `0`.
+- `json`, `xml`, `sql`: the name of the field in the record.
+
+A header row in a CSV file, loading objects by name:
+
+```yaml
+interpreterConfig:
+  type: csv
+  settings: { skipFirstRow: true, saveHeaderName: true, delimiter: ';' }
+resolverConfig:
+  loadingStrategy:
+    type: attribute
+    settings: { dataSourceIndex: name, attributeName: name }
+```
+
 ## Permissions
 
 `permissions` holds two lists, one of users and one of roles. Each entry names a principal and
@@ -83,7 +145,7 @@ mappingId: <uuid>                    # identity — see below
 - **Keep `mappingId`.** It is the row's identity. Preserve it on every row you are not
   changing; a row that loses its id reads as "removed, then a different one added", and the
   reviewer sees a change nobody made. Only a genuinely new row gets a new id.
-- **`dataSourceIndex` is a list**, even for one column.
+- **`dataSourceIndex` is a list** in a mapping entry, even for one column.
 - **Send `mappingConfig` as a plain list** — not wrapped in a key of its own, not keyed by index.
 - A target field must exist on the class the resolver writes to. Use the data-object tools to
   check a field name you are not certain of rather than inventing one.

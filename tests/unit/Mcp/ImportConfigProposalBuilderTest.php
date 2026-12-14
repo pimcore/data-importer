@@ -31,6 +31,8 @@ class ImportConfigProposalBuilderTest extends Unit
 
     private const string HTTP_SCHEMA = 'https://';
 
+    private const string LOCATION_STRATEGY = 'location strategy';
+
     private ImportConfigProposalBuilder $builder;
 
     protected function _before(): void
@@ -489,6 +491,118 @@ class ImportConfigProposalBuilderTest extends Unit
 
         static::assertSame('', $state['mappingConfig'][0]['label']);
         static::assertSame(['kept' => true], $state['vendorSection']);
+    }
+
+    /**
+     * every row of such an import fails: the resolver looks the column up by this value
+     *
+     * @dataProvider resolverColumnLists
+     */
+    public function testAResolverColumnSentAsAListIsRefused(
+        string $strategy,
+        string $component,
+        array $config,
+    ): void {
+        $document = $this->complete();
+        $document['resolverConfig'][$strategy] = $config;
+
+        $this->expectException(ProposalRefusedException::class);
+        $this->expectExceptionMessage(
+            'resolverConfig: The dataSourceIndex of the ' . $component . ' must name one source column, not a list'
+        );
+        $this->builder->build('dealer-feed', $document, null);
+    }
+
+    public static function resolverColumnLists(): array
+    {
+        return [
+            'loading by id' => [
+                'loadingStrategy',
+                'loading strategy',
+                ['type' => 'id', 'settings' => ['dataSourceIndex' => ['sku']]],
+            ],
+            'loading by attribute' => [
+                'loadingStrategy',
+                'loading strategy',
+                ['type' => 'attribute', 'settings' => ['dataSourceIndex' => [0], 'attributeName' => 'name']],
+            ],
+            'folders on create' => [
+                'createLocationStrategy',
+                self::LOCATION_STRATEGY,
+                ['type' => 'findOrCreateFolder', 'settings' => ['dataSourceIndex' => ['folder']]],
+            ],
+            'folders on update' => [
+                'locationUpdateStrategy',
+                self::LOCATION_STRATEGY,
+                ['type' => 'findOrCreateFolder', 'settings' => ['dataSourceIndex' => ['folder']]],
+            ],
+            'find parent' => [
+                'createLocationStrategy',
+                self::LOCATION_STRATEGY,
+                ['type' => 'findParent', 'settings' => ['dataSourceIndex' => ['parent'], 'findStrategy' => 'id']],
+            ],
+            'publishing' => [
+                'publishingStrategy',
+                'publishing strategy',
+                ['type' => 'attributeBased', 'settings' => ['dataSourceIndex' => ['live']]],
+            ],
+        ];
+    }
+
+    public function testAResolverColumnSentAsOneValueIsProposed(): void
+    {
+        $document = $this->complete();
+        $document['resolverConfig']['loadingStrategy'] = ['type' => 'id', 'settings' => ['dataSourceIndex' => '0']];
+
+        $state = $this->builder->build('dealer-feed', $document, null);
+
+        static::assertSame('0', $state['resolverConfig']['loadingStrategy']['settings']['dataSourceIndex']);
+    }
+
+    /** an amendment made in the review never met the propose tool */
+    public function testTheApprovalRefusesAResolverColumnSentAsAList(): void
+    {
+        $state = $this->complete();
+        $state['resolverConfig']['loadingStrategy'] = ['type' => 'id', 'settings' => ['dataSourceIndex' => ['0']]];
+
+        static::assertStringContainsString(
+            'loading strategy must name one source column',
+            implode("\n", $this->policy()->problems($state, true))
+        );
+    }
+
+    /** a section the proposal leaves alone is not judged, broken as it may be */
+    public function testAStoredColumnListNobodyTouchesDoesNotRefuseAChange(): void
+    {
+        $stored = $this->complete();
+        $stored['resolverConfig']['loadingStrategy'] = ['type' => 'id', 'settings' => ['dataSourceIndex' => ['0']]];
+
+        $state = $this->builder->build(
+            'dealer-feed',
+            ['interpreterConfig' => self::XML_INTERPRETER],
+            $this->stored($stored),
+        );
+
+        static::assertSame('xml', $state['interpreterConfig']['type']);
+    }
+
+    /** the kept list is harmless to a strategy that reads no column, and the agent cannot take it out */
+    public function testAStrategySwitchAwayFromAStoredColumnListIsProposed(): void
+    {
+        $stored = $this->complete();
+        $stored['resolverConfig']['createLocationStrategy'] = [
+            'type' => 'findOrCreateFolder',
+            'settings' => ['dataSourceIndex' => ['folder']],
+        ];
+        $switched = ['type' => 'staticPath', 'settings' => ['path' => '/import']];
+
+        $state = $this->builder->build(
+            'dealer-feed',
+            ['resolverConfig' => ['createLocationStrategy' => $switched]],
+            $this->stored($stored),
+        );
+
+        static::assertSame('staticPath', $state['resolverConfig']['createLocationStrategy']['type']);
     }
 
     /** @return array<string, mixed> */
