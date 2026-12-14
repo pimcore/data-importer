@@ -285,6 +285,44 @@ final class AdHocCheckServiceTest extends Unit
         );
     }
 
+    public function testACheckReplacedWhileItIsFoundStalledReportsTheNewCheck(): void
+    {
+        $jobRun = new JobRun(AdHocRunFixtures::USER_ID);
+        $jobRun->setState(JobRunStates::RUNNING);
+        $jobRuns = $this->createMock(JobRunRepositoryInterface::class);
+        $replaced = false;
+        // the status reads the stalled record, then the job run: another tab starts a new check in between
+        $jobRuns->method('getJobRunById')->willReturnCallback(function () use ($jobRun, &$replaced): JobRun {
+            if (!$replaced) {
+                $replaced = true;
+                $this->files->startCheck(
+                    AdHocRunFixtures::USER_ID,
+                    $this->fileId,
+                    CheckRecord::running('new-check', 'a')->withJobRun(42)
+                );
+            }
+
+            return $jobRun;
+        });
+        $this->files->startCheck(
+            AdHocRunFixtures::USER_ID,
+            $this->fileId,
+            CheckRecord::running(self::CHECK_ID, 'a')->withJobRun(41)->asStarted(time() - 300)
+        );
+
+        $status = $this->service(self::FINGERPRINT, jobRuns: $jobRuns)->status($this->fileId);
+
+        $this->assertSame(
+            [CheckStatus::Running->value, 42, null],
+            [$status->getState(), $status->getJobRunId(), $status->getError()]
+        );
+        $this->assertSame(
+            CheckState::Running,
+            $this->files->findCheck(AdHocRunFixtures::USER_ID, $this->fileId)?->state,
+            'the new check goes on'
+        );
+    }
+
     public function testTheRowsOfAFinishedCheckArePagedAndFilteredToTheErrors(): void
     {
         $this->finishCheck();

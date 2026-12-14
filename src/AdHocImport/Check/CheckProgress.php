@@ -67,6 +67,10 @@ final readonly class CheckProgress
         $stalled = $state === CheckStatus::Running && $check->stalled(time(), self::STALLED_AFTER_SECONDS)
             ? $this->stalledCheck($user, $fileId, $check)
             : null;
+        if ($stalled !== null && $stalled->checkId !== $check->checkId) {
+            // another tab started a new check meanwhile: that one's status
+            return $this->status($user, $fileId);
+        }
         if ($stalled !== null) {
             return $this->ended($stalled);
         }
@@ -97,7 +101,8 @@ final readonly class CheckProgress
      * Fails a check its worker stopped getting on with, as the worker's message would once delivered again: kept, so
      * the worker cannot overwrite it should it come back.
      *
-     * @return CheckRecord|null null when its worker got on after all, just before the check was to fail
+     * @return CheckRecord|null null when its worker got on after all, just before the check was to fail; the new
+     *                          check when another replaced it meanwhile
      */
     private function stalledCheck(User $user, string $fileId, CheckRecord $check): ?CheckRecord
     {
@@ -105,9 +110,10 @@ final readonly class CheckProgress
             return $check->failed(CheckRunner::UNEXPECTED);
         }
 
-        $now = $this->files->findCheck($user->getId(), $fileId);
-        if ($now?->checkId !== $check->checkId) {
-            return $check->failed(CheckRunner::UNEXPECTED);
+        $now = $this->files->findCheck($user->getId(), $fileId)
+            ?? throw new NotFoundHttpException(sprintf('No check of file %s found', $fileId));
+        if ($now->checkId !== $check->checkId) {
+            return $now;
         }
 
         // it got on meanwhile, or ended just before
