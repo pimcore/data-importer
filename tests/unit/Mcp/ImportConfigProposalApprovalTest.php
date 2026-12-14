@@ -16,7 +16,6 @@ namespace Pimcore\Bundle\DataImporterBundle\Tests\unit\Mcp;
 
 use Codeception\Test\Unit;
 use Exception;
-use Pimcore\Bundle\ChangeControlBundle\Merge\EditableDataMerge;
 use Pimcore\Bundle\ChangeControlBundle\Merge\MergeSaveMode;
 use Pimcore\Bundle\ChangeControlBundle\Sdk\Exception\InvalidChangeException;
 use Pimcore\Bundle\ChangeControlBundle\Subject\SubjectHandlerInterface;
@@ -184,54 +183,6 @@ class ImportConfigProposalApprovalTest extends Unit
             ['type' => 'http', 'settings' => ['schema' => self::HTTPS]],
             $this->saved[0]['loaderConfig']
         );
-    }
-
-    /**
-     * The merge writes null for every setting a switch removes, so the approval is handed keys of
-     * the previous type that nobody proposed.
-     *
-     * @param array<string, mixed> $component the stored section
-     * @param array<string, mixed> $switched what the agent proposes for it
-     * @param array<string, mixed> $saved the settings the approval saves
-     *
-     * @dataProvider switches
-     */
-    public function testASwitchIsApprovedAsTheMergeHandsItOver(
-        string $section,
-        array $component,
-        array $switched,
-        array $saved,
-    ): void {
-        $document = $this->sftp();
-        $document[$section] = $component;
-        $stored = $this->stored($document);
-        $state = $this->builder($stored)->build(self::NAME, [$section => $switched], $stored);
-        $handler = $this->handler($stored);
-        $merge = new EditableDataMerge($handler->shape($this->subject()));
-        $main = $handler->readState($this->subject());
-        $merged = $merge->deepOverlay($main, $merge->deltaOf($main, $state));
-
-        $handler->applyMerged($this->subject(), $merged, $this->approver(), MergeSaveMode::Publish);
-
-        static::assertSame($switched['type'], $this->saved[0][$section]['type']);
-        static::assertSame($saved, $this->saved[0][$section]['settings']);
-    }
-
-    /** @return iterable<string, array{string, array<string, mixed>, array<string, mixed>, array<string, mixed>}> */
-    public static function switches(): iterable
-    {
-        yield 'file format' => [
-            'interpreterConfig',
-            ['type' => 'csv', 'settings' => ['skipFirstRow' => true, 'delimiter' => ';']],
-            ['type' => 'xlsx', 'settings' => ['skipFirstRow' => true, 'sheetName' => 'Cars']],
-            ['skipFirstRow' => true, 'delimiter' => null, 'sheetName' => 'Cars'],
-        ];
-        yield 'loader' => [
-            'loaderConfig',
-            ['type' => 'asset', 'settings' => ['assetPath' => '/feeds/cars.csv']],
-            ['type' => 'push', 'settings' => ['ignoreNotEmptyQueue' => true]],
-            ['assetPath' => null, 'ignoreNotEmptyQueue' => true],
-        ];
     }
 
     public function testASwitchToPushSavesNoSftpCredentialAndNoApiKey(): void

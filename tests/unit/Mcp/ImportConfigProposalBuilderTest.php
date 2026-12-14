@@ -18,13 +18,11 @@ use Codeception\Test\Unit;
 use Pimcore\Bundle\DataHubBundle\Configuration;
 use Pimcore\Bundle\DataHubBundle\Proposal\StoredConfigurationsInterface;
 use Pimcore\Bundle\DataHubBundle\Service\Studio\ConfigurationServiceInterface;
-use Pimcore\Bundle\DataImporterBundle\ChangeControl\ComponentSettingsCheck;
 use Pimcore\Bundle\DataImporterBundle\ChangeControl\ImportConfigPolicy;
 use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\ImportConfigProposalBuilder;
 use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\ImportConfigVocabulary;
 use Pimcore\Bundle\DataImporterBundle\Mcp\Tool\ProposalRefusedException;
 use Pimcore\Bundle\DataImporterBundle\Tests\Fixture\ImportConfigCheckFixture;
-use ReflectionClass;
 
 class ImportConfigProposalBuilderTest extends Unit
 {
@@ -498,14 +496,17 @@ class ImportConfigProposalBuilderTest extends Unit
      *
      * @dataProvider resolverColumnLists
      */
-    public function testAResolverColumnSentAsAListIsRefused(string $strategy, array $component): void
-    {
+    public function testAResolverColumnSentAsAListIsRefused(
+        string $strategy,
+        string $component,
+        array $config,
+    ): void {
         $document = $this->complete();
-        $document['resolverConfig'][$strategy] = $component;
+        $document['resolverConfig'][$strategy] = $config;
 
         $this->expectException(ProposalRefusedException::class);
         $this->expectExceptionMessage(
-            'resolverConfig.' . $strategy . '.settings.dataSourceIndex must name one source column, not a list'
+            'resolverConfig: The dataSourceIndex of the ' . $component . ' must name one source column, not a list'
         );
         $this->builder->build('dealer-feed', $document, null);
     }
@@ -513,21 +514,34 @@ class ImportConfigProposalBuilderTest extends Unit
     public static function resolverColumnLists(): array
     {
         return [
-            'loading by id' => ['loadingStrategy', ['type' => 'id', 'settings' => ['dataSourceIndex' => ['sku']]]],
+            'loading by id' => [
+                'loadingStrategy',
+                'loading strategy',
+                ['type' => 'id', 'settings' => ['dataSourceIndex' => ['sku']]],
+            ],
             'loading by attribute' => [
                 'loadingStrategy',
+                'loading strategy',
                 ['type' => 'attribute', 'settings' => ['dataSourceIndex' => [0], 'attributeName' => 'name']],
             ],
             'folders on create' => [
                 'createLocationStrategy',
+                'location strategy',
                 ['type' => 'findOrCreateFolder', 'settings' => ['dataSourceIndex' => ['folder']]],
             ],
             'folders on update' => [
                 'locationUpdateStrategy',
+                'location strategy',
                 ['type' => 'findOrCreateFolder', 'settings' => ['dataSourceIndex' => ['folder']]],
+            ],
+            'find parent' => [
+                'createLocationStrategy',
+                'location strategy',
+                ['type' => 'findParent', 'settings' => ['dataSourceIndex' => ['parent'], 'findStrategy' => 'id']],
             ],
             'publishing' => [
                 'publishingStrategy',
+                'publishing strategy',
                 ['type' => 'attributeBased', 'settings' => ['dataSourceIndex' => ['live']]],
             ],
         ];
@@ -543,105 +557,16 @@ class ImportConfigProposalBuilderTest extends Unit
         static::assertSame('0', $state['resolverConfig']['loadingStrategy']['settings']['dataSourceIndex']);
     }
 
-    /** the importer drops such a setting silently, so the header row is imported as data */
-    public function testAnInterpreterSettingNothingReadsIsRefused(): void
-    {
-        $document = $this->complete();
-        $document['interpreterConfig'] = ['type' => 'csv', 'settings' => ['firstRowHeader' => true]];
-
-        $this->expectException(ProposalRefusedException::class);
-        $this->expectExceptionMessage(
-            'interpreterConfig.settings.firstRowHeader: the "csv" interpreter does not read it. '
-            . 'It reads: skipFirstRow, saveHeaderName, delimiter, enclosure, escape.'
-        );
-        $this->builder->build('dealer-feed', $document, null);
-    }
-
-    public function testALoaderSettingNothingReadsIsRefused(): void
-    {
-        $document = $this->complete();
-        $document['loaderConfig']['settings']['path'] = '/feeds/cars.json';
-
-        $this->expectException(ProposalRefusedException::class);
-        $this->expectExceptionMessage(
-            'loaderConfig.settings.path: the "asset" loader does not read it. It reads: assetPath.'
-        );
-        $this->builder->build('dealer-feed', $document, null);
-    }
-
-    public function testASettingOfAStrategyWithoutSettingsIsRefused(): void
-    {
-        $document = $this->complete();
-        $document['resolverConfig']['publishingStrategy'] = [
-            'type' => 'alwaysPublish',
-            'settings' => ['published' => true],
-        ];
-
-        $this->expectException(ProposalRefusedException::class);
-        $this->expectExceptionMessage(
-            'resolverConfig.publishingStrategy.settings.published: the "alwaysPublish" publishing strategy '
-            . 'does not read it. It reads no settings.'
-        );
-        $this->builder->build('dealer-feed', $document, null);
-    }
-
     /** an amendment made in the review never met the propose tool */
-    public function testTheApprovalRefusesASettingNothingReads(): void
+    public function testTheApprovalRefusesAResolverColumnSentAsAList(): void
     {
         $state = $this->complete();
-        $state['interpreterConfig'] = ['type' => 'csv', 'settings' => ['firstRowHeader' => true]];
+        $state['resolverConfig']['loadingStrategy'] = ['type' => 'id', 'settings' => ['dataSourceIndex' => ['0']]];
 
         static::assertStringContainsString(
-            'interpreterConfig.settings.firstRowHeader',
+            'loading strategy must name one source column',
             implode("\n", $this->policy()->problems($state, true))
         );
-    }
-
-    /** what the installation stores already is not the proposal's to refuse */
-    public function testAStoredSettingNothingReadsStaysThroughAChange(): void
-    {
-        $stored = $this->complete();
-        $stored['interpreterConfig'] = ['type' => 'csv', 'settings' => ['firstRowHeader' => true]];
-
-        $state = $this->builder->build(
-            'dealer-feed',
-            ['interpreterConfig' => ['type' => 'csv', 'settings' => ['delimiter' => ';']]],
-            $this->stored($stored),
-        );
-
-        static::assertSame(';', $state['interpreterConfig']['settings']['delimiter']);
-        static::assertTrue($state['interpreterConfig']['settings']['firstRowHeader']);
-    }
-
-    /** a switched loader or file format starts from the proposed settings, so a key of the old one is a new one */
-    public function testASettingOfThePreviousFileFormatSentWithTheNewOneIsRefused(): void
-    {
-        $stored = $this->complete();
-        $stored['interpreterConfig'] = ['type' => 'csv', 'settings' => ['saveHeaderName' => true]];
-        $switched = ['type' => 'xlsx', 'settings' => ['saveHeaderName' => true]];
-
-        $problems = ComponentSettingsCheck::problems(['interpreterConfig' => $switched], $stored);
-
-        static::assertCount(1, $problems);
-        static::assertStringContainsString('interpreterConfig.settings.saveHeaderName', $problems[0]);
-    }
-
-    /** the fold keeps the previous strategy's settings, which the agent cannot take out again */
-    public function testAStrategySwitchedKeepsTheStoredSettingsOfThePreviousOne(): void
-    {
-        $stored = $this->complete();
-        $stored['resolverConfig']['loadingStrategy'] = [
-            'type' => 'attribute',
-            'settings' => ['dataSourceIndex' => '0', 'attributeName' => 'name'],
-        ];
-
-        $state = $this->builder->build(
-            'dealer-feed',
-            ['resolverConfig' => ['loadingStrategy' => ['type' => 'id']]],
-            $this->stored($stored),
-        );
-
-        static::assertSame('id', $state['resolverConfig']['loadingStrategy']['type']);
     }
 
     /** a section the proposal leaves alone is not judged, broken as it may be */
@@ -657,50 +582,6 @@ class ImportConfigProposalBuilderTest extends Unit
         );
 
         static::assertSame('xml', $state['interpreterConfig']['type']);
-    }
-
-    public function testAnAttributeSettingAnotherFindStrategyIgnoresIsRefused(): void
-    {
-        $document = $this->complete();
-        $document['resolverConfig']['createLocationStrategy'] = [
-            'type' => 'findParent',
-            'settings' => ['dataSourceIndex' => 'parent', 'findStrategy' => 'id', 'attributeName' => 'name'],
-        ];
-
-        $this->expectException(ProposalRefusedException::class);
-        $this->expectExceptionMessage(
-            'resolverConfig.createLocationStrategy.settings.attributeName: the "findParent" location strategy '
-            . 'does not read it. It reads: dataSourceIndex, findStrategy, fallbackPath, asVariant.'
-        );
-        $this->builder->build('dealer-feed', $document, null);
-    }
-
-    public function testTheAttributeSettingsOfTheAttributeFindStrategyAreProposed(): void
-    {
-        $settings = [
-            'dataSourceIndex' => 'parent',
-            'findStrategy' => 'attribute',
-            'attributeDataObjectClassId' => 'CAR',
-            'attributeName' => 'name',
-            'attributeLanguage' => 'en',
-        ];
-        $document = $this->complete();
-        $document['resolverConfig']['createLocationStrategy'] = ['type' => 'findParent', 'settings' => $settings];
-
-        $state = $this->builder->build('dealer-feed', $document, null);
-
-        static::assertSame($settings, $state['resolverConfig']['createLocationStrategy']['settings']);
-    }
-
-    /** only the merge of a switch writes null on its own, and only for a key the installation stores */
-    public function testANewSettingNothingReadsIsRefusedWithoutAValueToo(): void
-    {
-        $document = $this->complete();
-        $document['interpreterConfig'] = ['type' => 'csv', 'settings' => ['firstRowHeader' => null]];
-
-        $this->expectException(ProposalRefusedException::class);
-        $this->expectExceptionMessage('interpreterConfig.settings.firstRowHeader: the "csv" interpreter');
-        $this->builder->build('dealer-feed', $document, null);
     }
 
     /** the kept list is harmless to a strategy that reads no column, and the agent cannot take it out */
@@ -720,71 +601,6 @@ class ImportConfigProposalBuilderTest extends Unit
         );
 
         static::assertSame('staticPath', $state['resolverConfig']['createLocationStrategy']['type']);
-    }
-
-    /** a third party's loader reads its own settings, which this bundle cannot know */
-    public function testTheSettingsOfAnotherPackagesTypeAreNotJudged(): void
-    {
-        $state = [
-            'loaderConfig' => ['type' => 'vendor.loader', 'settings' => ['anything' => 1]],
-        ];
-
-        static::assertSame([], ComponentSettingsCheck::problems($state, null));
-    }
-
-    /** the list the check refuses by must stay what the components themselves read */
-    public function testTheCheckedSettingsAreTheOnesTheComponentsRead(): void
-    {
-        $namespace = 'Pimcore\\Bundle\\DataImporterBundle\\';
-        $classes = [
-            'loaderConfig' => [$namespace . 'DataSource\\Loader\\', 'Loader'],
-            'interpreterConfig' => [$namespace . 'DataSource\\Interpreter\\', 'FileInterpreter'],
-            'resolverConfig.loadingStrategy' => [$namespace . 'Resolver\\Load\\', 'Strategy'],
-            'resolverConfig.createLocationStrategy' => [$namespace . 'Resolver\\Location\\', 'Strategy'],
-            'resolverConfig.locationUpdateStrategy' => [$namespace . 'Resolver\\Location\\', 'Strategy'],
-            'resolverConfig.publishingStrategy' => [$namespace . 'Resolver\\Publish\\', 'Strategy'],
-        ];
-        $checked = (new ReflectionClass(ComponentSettingsCheck::class))->getConstant('READ');
-
-        static::assertSame(array_keys($classes), array_keys($checked));
-        foreach ($checked as $path => $types) {
-            [$prefix, $suffix] = $classes[$path];
-            foreach ($types as $type => $settings) {
-                $read = self::settingsReadBy($prefix . ucfirst($type) . $suffix);
-                sort($read);
-                sort($settings);
-
-                static::assertSame($read, $settings, $path . ' ' . $type);
-            }
-        }
-    }
-
-    /** an agent writes settings it was told about, and the check refuses any other */
-    public function testTheSkillListsEveryTypeAndSettingTheCheckKnows(): void
-    {
-        $path = dirname(__DIR__, 3) . '/src/Resources/skills/data-importer-configuration/SKILL.md';
-        $skill = (string) file_get_contents($path);
-
-        foreach ((new ReflectionClass(ComponentSettingsCheck::class))->getConstant('READ') as $types) {
-            foreach ($types as $type => $settings) {
-                foreach ([$type, ...$settings] as $word) {
-                    static::assertStringContainsString('`' . $word . '`', $skill);
-                }
-            }
-        }
-    }
-
-    /** @return list<string> */
-    private static function settingsReadBy(string $class): array
-    {
-        $read = [];
-        for ($reflection = new ReflectionClass($class); $reflection; $reflection = $reflection->getParentClass()) {
-            $source = (string) file_get_contents((string) $reflection->getFileName());
-            preg_match_all('/\$settings\[\'(\w+)\'\]/u', $source, $keys);
-            $read = [...$read, ...$keys[1]];
-        }
-
-        return array_values(array_unique($read));
     }
 
     /** @return array<string, mixed> */

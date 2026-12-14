@@ -19,7 +19,6 @@ use Pimcore\Bundle\DataImporterBundle\Cleanup\DeleteStrategy;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Interpreter\CsvFileInterpreter;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Interpreter\InterpreterFactory;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Interpreter\JsonFileInterpreter;
-use Pimcore\Bundle\DataImporterBundle\DataSource\Interpreter\XlsxFileInterpreter;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Interpreter\XmlFileInterpreter;
 use Pimcore\Bundle\DataImporterBundle\Mapping\DataTarget\Classificationstore;
 use Pimcore\Bundle\DataImporterBundle\Mapping\DataTarget\Direct;
@@ -39,7 +38,6 @@ final class ImporterBlueprints
             'csv' => self::blueprint(CsvFileInterpreter::class),
             'json' => self::blueprint(JsonFileInterpreter::class),
             'xml' => self::blueprint(XmlFileInterpreter::class),
-            'xlsx' => self::blueprint(XlsxFileInterpreter::class),
         ]);
     }
 

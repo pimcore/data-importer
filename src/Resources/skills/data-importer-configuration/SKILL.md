@@ -45,7 +45,7 @@ unless the user asked for it to run; say so.
 ## Settings per type
 
 `loaderConfig`, `interpreterConfig` and each resolver strategy are `{type, settings}`. Use exactly the keys
-listed for the type: a key nothing reads is refused. Credentials are entered by a person in the editor.
+listed for the type: the import ignores any other key. Credentials are entered by a person in the editor.
 
 | `loaderConfig.type` | `settings` |
 |---|---|
