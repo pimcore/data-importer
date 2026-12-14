@@ -50,7 +50,10 @@ class PreparationPhpErrorTest extends Unit
             new ConfigurationPreparationService(),
             (new \ReflectionClass(ExecutionService::class))->newInstanceWithoutConstructor(),
             new EventDispatcher(),
-            new ImportStopper(new QueueService(), (new \ReflectionClass(DeltaChecker::class))->newInstanceWithoutConstructor())
+            new ImportStopper(
+                new QueueService(),
+                (new \ReflectionClass(DeltaChecker::class))->newInstanceWithoutConstructor()
+            )
         );
         $service->setLogger(new NullLogger());
 
