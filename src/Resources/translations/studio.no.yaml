@@ -390,6 +390,9 @@ data-importer.ad-hoc-import.mapping.dont-import: Ikke importer
 data-importer.ad-hoc-import.mapping.required-field: '{{field}} (påkrevd)'
 data-importer.ad-hoc-import.mapping.choose-field: Velg felt
 data-importer.ad-hoc-import.mapping.use-suggestion: 'Bruk {{field}}?'
+data-importer.ad-hoc-import.mapping.use-suggestion.lead: 'Bruk'
+data-importer.ad-hoc-import.mapping.use-suggestion.end: '?'
+data-importer.ad-hoc-import.mapping.change-field: 'Bytt felt'
 data-importer.ad-hoc-import.mapping.object-id: Objekt-ID
 data-importer.ad-hoc-import.mapping.match: Finner objektene
 data-importer.ad-hoc-import.mapping.auto: auto
@@ -416,6 +419,7 @@ data-importer.ad-hoc-import.mapping.auto-note.pending-one: 1 kolonne har et fors
 data-importer.ad-hoc-import.mapping.head.column: Kolonne i filen din
 data-importer.ad-hoc-import.mapping.head.field: Går inn i felt
 data-importer.ad-hoc-import.mapping.head.transformations: Transformasjoner
+data-importer.ad-hoc-import.mapping.head.stored-as: 'Lagres som'
 data-importer.ad-hoc-import.mapping.sample: 'f.eks. «{{value}}»'
 data-importer.ad-hoc-import.mapping.skip: Hopp over
 data-importer.ad-hoc-import.mapping.skip-column: 'Ikke importer {{column}}'
@@ -438,6 +442,8 @@ data-importer.ad-hoc-import.mapping.panel.remove-field: Fjern felt
 data-importer.ad-hoc-import.mapping.panel.next-column: Neste kolonne ›
 data-importer.ad-hoc-import.mapping.key-taken: En annen kolonne går allerede inn i denne nøkkelen
 data-importer.ad-hoc-import.configuration.list-title: Data Importer-konfigurasjoner
+data-importer.ad-hoc-import.configuration.list-title-class: 'Data Importer-konfigurasjoner for klassen {{class}}'
+data-importer.ad-hoc-import.configuration.open-in-data-hub: 'Åpne i Data Hub ↗'
 data-importer.ad-hoc-import.configuration.list-hint: Bare de du har lesetilgang til i Data Hub
 data-importer.ad-hoc-import.configuration.choose: Velg en konfigurasjon
 data-importer.ad-hoc-import.configuration.none: Det finnes ingen importkonfigurasjon for dataobjekter du kan bruke.
@@ -449,12 +455,37 @@ data-importer.ad-hoc-import.configuration.unusable.folder: den oppretter ikke ny
 data-importer.ad-hoc-import.configuration.unusable.folder-missing: mappen dens for nye objekter finnes ikke
 data-importer.ad-hoc-import.configuration.unusable.folder-not-allowed: du har ikke lov til å opprette objekter i mappen dens
 data-importer.ad-hoc-import.configuration.unusable.match-column: 'filen har ingen kolonne {{column}} å matche etter'
+data-importer.ad-hoc-import.configuration.unusable.format-csv: 'passer ikke til en CSV-fil'
+data-importer.ad-hoc-import.configuration.unusable.format-xlsx: 'passer ikke til en XLSX-fil'
 data-importer.ad-hoc-import.configuration.replaces: Brukes som den er, skrivebeskyttet; klassen, matchingen og mappen dens erstatter dem fra Fil.
 data-importer.ad-hoc-import.configuration.match-object-id: 'Objekt-ID fra kolonne {{column}}'
 data-importer.ad-hoc-import.configuration.match-field: '{{field}} fra kolonne {{column}}'
 data-importer.ad-hoc-import.configuration.match-field-language: '{{field}} ({{language}}) fra kolonne {{column}}'
 data-importer.ad-hoc-import.configuration.match-none: Hver rad oppretter et nytt objekt, med nøkkel fra kolonnen i Fil-steget
 data-importer.ad-hoc-import.configuration.missing-columns: 'Kolonner den leser som filen ikke har: {{columns}}'
+data-importer.ad-hoc-import.configuration.missing-columns-one: '1 kolonne som konfigurasjonen leser, mangler i denne filen: {{columns}}. Det feltet forblir som det er.'
+data-importer.ad-hoc-import.configuration.field-count: '{{count}} felt'
+data-importer.ad-hoc-import.configuration.field-count-one: '1 felt'
+data-importer.ad-hoc-import.configuration.schedule.manual: 'manuelt'
+data-importer.ad-hoc-import.configuration.schedule.cron: '{{cron}}'
+data-importer.ad-hoc-import.configuration.read-only: 'skrivebeskyttet'
+data-importer.ad-hoc-import.configuration.source: 'Kilde'
+data-importer.ad-hoc-import.configuration.source.sftp: 'SFTP'
+data-importer.ad-hoc-import.configuration.source.http: 'HTTP'
+data-importer.ad-hoc-import.configuration.source.asset: 'Asset'
+data-importer.ad-hoc-import.configuration.source.upload: 'Opplasting'
+data-importer.ad-hoc-import.configuration.source.push: 'Push'
+data-importer.ad-hoc-import.configuration.source.sql: 'SQL'
+data-importer.ad-hoc-import.configuration.source.this-upload: 'denne opplastingen: {{file}}'
+data-importer.ad-hoc-import.configuration.file-format: 'Filformat'
+data-importer.ad-hoc-import.configuration.format.sheet: 'ark «{{sheet}}»'
+data-importer.ad-hoc-import.configuration.format.header-row: 'overskriftsrad 1'
+data-importer.ad-hoc-import.configuration.format.matches: 'passer til filen'
+data-importer.ad-hoc-import.configuration.match-by: 'Match etter'
+data-importer.ad-hoc-import.configuration.new-objects-go-to: 'Nye objekter havner i'
+data-importer.ad-hoc-import.configuration.mapping: 'Tilordning'
+data-importer.ad-hoc-import.configuration.mapping-count: '{{count}} felt, {{transformed}} med transformasjoner'
+data-importer.ad-hoc-import.configuration.mapping-count-one: '1 felt, {{transformed}} med transformasjoner'
 data-importer.ad-hoc-import.mapping.transformations: Transformasjoner
 data-importer.ad-hoc-import.mapping.transform: Transformer…
 data-importer.ad-hoc-import.mapping.transformation-one: 1 transformasjon
@@ -464,6 +495,7 @@ data-importer.ad-hoc-import.mapping.needs-transformation: Trenger en transformas
 data-importer.ad-hoc-import.transformations.intro: Brukes ovenfra og ned på denne kolonnens verdi, før den automatiske konverteringen for felttypen.
 data-importer.ad-hoc-import.transformations.add: Legg til transformasjon
 data-importer.ad-hoc-import.transformations.remove: 'Fjern {{step}}'
+data-importer.ad-hoc-import.transformations.remove-short: 'Fjern'
 data-importer.ad-hoc-import.transformations.type.trim: Trim
 data-importer.ad-hoc-import.transformations.type.stringReplace: Erstatt tekst
 data-importer.ad-hoc-import.transformations.type.conditionalConversion: Tilordne verdier
@@ -491,12 +523,19 @@ data-importer.ad-hoc-import.transformations.conversion.date: Konvertert til en d
 data-importer.ad-hoc-import.transformations.conversion.asArray: Konvertert til en liste med én verdi for feltet.
 data-importer.ad-hoc-import.transformations.conversion.gallery: Konvertert til et galleri for feltet.
 data-importer.ad-hoc-import.transformations.conversion.boolean: Konvertert til ja eller nei for feltet.
+data-importer.ad-hoc-import.transformations.conversion-short.numeric: 'tall'
+data-importer.ad-hoc-import.transformations.conversion-short.date: 'dato'
+data-importer.ad-hoc-import.transformations.conversion-short.asArray: 'liste'
+data-importer.ad-hoc-import.transformations.conversion-short.gallery: 'galleri'
+data-importer.ad-hoc-import.transformations.conversion-short.boolean: 'ja / nei'
 data-importer.ad-hoc-import.transformations.empty: (tom)
 data-importer.ad-hoc-import.transformations.failed: Kan ikke konverteres
 data-importer.ad-hoc-import.check.object-id: Objekt-ID
 data-importer.ad-hoc-import.check.key: Nøkkel
 data-importer.ad-hoc-import.check.column.row: Rad
 data-importer.ad-hoc-import.check.column.error: Feil
+data-importer.ad-hoc-import.check.column.id: 'ID'
+data-importer.ad-hoc-import.check.column.path: 'Sti'
 data-importer.ad-hoc-import.check.empty-value: '{{field}} er tom'
 data-importer.ad-hoc-import.check.invalid-match-value: '{{field}} «{{value}}» er ingen verdi objekter kan matches etter'
 data-importer.ad-hoc-import.check.duplicate-in-file: '{{field}} {{value}} finnes to ganger i filen (rad {{row}})'
@@ -592,6 +631,17 @@ data-importer.ad-hoc-import.result.column.why: Hvorfor den ikke ble lagret
 data-importer.ad-hoc-import.result.download-failed: 'Last ned mislykkede rader ({{count}})'
 data-importer.ad-hoc-import.result.close: Lukk
 data-importer.ad-hoc-import.result.merged-as: 'Slått sammen som {{user}} · {{time}}'
+data-importer.ad-hoc-import.result.today: 'i dag {{time}}'
+data-importer.ad-hoc-import.result.show-list: 'Vis i en liste'
+data-importer.ad-hoc-import.saved-objects.title: 'Import · {{file}}'
+data-importer.ad-hoc-import.saved-objects.updated: '{{count}} oppdatert'
+data-importer.ad-hoc-import.saved-objects.created: '{{count}} opprettet'
+data-importer.ad-hoc-import.saved-objects.imported-by: 'Importert {{time}} av {{user}} · kolonner: feltene filen skrev'
+data-importer.ad-hoc-import.saved-objects.export: 'Eksporter CSV'
+data-importer.ad-hoc-import.saved-objects.filtered: 'Mappens tabell, filtrert på objektene i denne importen'
+data-importer.ad-hoc-import.saved-objects.modified: 'Endret'
+data-importer.ad-hoc-import.saved-objects.path: 'Sti'
+data-importer.ad-hoc-import.saved-objects.gone: 'Objektene i denne importen kan ikke lenger listes: importen ble lukket, eller den ble avsluttet for mer enn en uke siden.'
 data-importer.ad-hoc-import.run.branch.written: Skrevet inn i en gren
 data-importer.ad-hoc-import.run.branch.objects: '{{count}} objekter'
 data-importer.ad-hoc-import.run.branch.checking: 'Kontrollerer: rettigheter, nøkler, verdier'

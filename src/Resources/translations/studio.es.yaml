@@ -390,6 +390,9 @@ data-importer.ad-hoc-import.mapping.dont-import: No importar
 data-importer.ad-hoc-import.mapping.required-field: '{{field}} (obligatorio)'
 data-importer.ad-hoc-import.mapping.choose-field: Elegir campo
 data-importer.ad-hoc-import.mapping.use-suggestion: '¿Usar {{field}}?'
+data-importer.ad-hoc-import.mapping.use-suggestion.lead: '¿Usar'
+data-importer.ad-hoc-import.mapping.use-suggestion.end: '?'
+data-importer.ad-hoc-import.mapping.change-field: 'Cambiar campo'
 data-importer.ad-hoc-import.mapping.object-id: ID de objeto
 data-importer.ad-hoc-import.mapping.match: Identifica los objetos
 data-importer.ad-hoc-import.mapping.auto: auto
@@ -416,6 +419,7 @@ data-importer.ad-hoc-import.mapping.auto-note.pending-one: 1 columna tiene una s
 data-importer.ad-hoc-import.mapping.head.column: Columna de su archivo
 data-importer.ad-hoc-import.mapping.head.field: Va al campo
 data-importer.ad-hoc-import.mapping.head.transformations: Transformaciones
+data-importer.ad-hoc-import.mapping.head.stored-as: 'Guardado como'
 data-importer.ad-hoc-import.mapping.sample: 'p. ej. “{{value}}”'
 data-importer.ad-hoc-import.mapping.skip: Omitir
 data-importer.ad-hoc-import.mapping.skip-column: 'No importar {{column}}'
@@ -438,6 +442,8 @@ data-importer.ad-hoc-import.mapping.panel.remove-field: Quitar campo
 data-importer.ad-hoc-import.mapping.panel.next-column: Columna siguiente ›
 data-importer.ad-hoc-import.mapping.key-taken: Otra columna ya va a esta clave
 data-importer.ad-hoc-import.configuration.list-title: Configuraciones del Data Importer
+data-importer.ad-hoc-import.configuration.list-title-class: 'Configuraciones del Data Importer para la clase {{class}}'
+data-importer.ad-hoc-import.configuration.open-in-data-hub: 'Abrir en Data Hub ↗'
 data-importer.ad-hoc-import.configuration.list-hint: Solo las que puede leer en el Data Hub
 data-importer.ad-hoc-import.configuration.choose: Elija una configuración
 data-importer.ad-hoc-import.configuration.none: No hay ninguna configuración de importación de objetos de datos que pueda usar.
@@ -449,12 +455,37 @@ data-importer.ad-hoc-import.configuration.unusable.folder: no crea objetos nuevo
 data-importer.ad-hoc-import.configuration.unusable.folder-missing: su carpeta para objetos nuevos no existe
 data-importer.ad-hoc-import.configuration.unusable.folder-not-allowed: no puede crear objetos en su carpeta
 data-importer.ad-hoc-import.configuration.unusable.match-column: 'el archivo no tiene ninguna columna {{column}} por la que identificar'
+data-importer.ad-hoc-import.configuration.unusable.format-csv: 'no encaja con un archivo CSV'
+data-importer.ad-hoc-import.configuration.unusable.format-xlsx: 'no encaja con un archivo XLSX'
 data-importer.ad-hoc-import.configuration.replaces: Se usa tal cual, solo lectura; su clase, su identificación y su carpeta sustituyen a las de Archivo.
 data-importer.ad-hoc-import.configuration.match-object-id: 'ID de objeto de la columna {{column}}'
 data-importer.ad-hoc-import.configuration.match-field: '{{field}} de la columna {{column}}'
 data-importer.ad-hoc-import.configuration.match-field-language: '{{field}} ({{language}}) de la columna {{column}}'
 data-importer.ad-hoc-import.configuration.match-none: Cada fila crea un objeto nuevo, con la clave de la columna del paso Archivo
 data-importer.ad-hoc-import.configuration.missing-columns: 'Columnas que lee y que el archivo no tiene: {{columns}}'
+data-importer.ad-hoc-import.configuration.missing-columns-one: 'Falta en este archivo 1 columna que lee la configuración: {{columns}}. Ese campo se queda como está.'
+data-importer.ad-hoc-import.configuration.field-count: '{{count}} campos'
+data-importer.ad-hoc-import.configuration.field-count-one: '1 campo'
+data-importer.ad-hoc-import.configuration.schedule.manual: 'manual'
+data-importer.ad-hoc-import.configuration.schedule.cron: '{{cron}}'
+data-importer.ad-hoc-import.configuration.read-only: 'solo lectura'
+data-importer.ad-hoc-import.configuration.source: 'Origen'
+data-importer.ad-hoc-import.configuration.source.sftp: 'SFTP'
+data-importer.ad-hoc-import.configuration.source.http: 'HTTP'
+data-importer.ad-hoc-import.configuration.source.asset: 'Asset'
+data-importer.ad-hoc-import.configuration.source.upload: 'Carga'
+data-importer.ad-hoc-import.configuration.source.push: 'Push'
+data-importer.ad-hoc-import.configuration.source.sql: 'SQL'
+data-importer.ad-hoc-import.configuration.source.this-upload: 'esta carga: {{file}}'
+data-importer.ad-hoc-import.configuration.file-format: 'Formato de archivo'
+data-importer.ad-hoc-import.configuration.format.sheet: 'hoja «{{sheet}}»'
+data-importer.ad-hoc-import.configuration.format.header-row: 'fila de encabezado 1'
+data-importer.ad-hoc-import.configuration.format.matches: 'coincide con el archivo'
+data-importer.ad-hoc-import.configuration.match-by: 'Coincidir por'
+data-importer.ad-hoc-import.configuration.new-objects-go-to: 'Los objetos nuevos van a'
+data-importer.ad-hoc-import.configuration.mapping: 'Asignación'
+data-importer.ad-hoc-import.configuration.mapping-count: '{{count}} campos, {{transformed}} con transformaciones'
+data-importer.ad-hoc-import.configuration.mapping-count-one: '1 campo, {{transformed}} con transformaciones'
 data-importer.ad-hoc-import.mapping.transformations: Transformaciones
 data-importer.ad-hoc-import.mapping.transform: Transformar…
 data-importer.ad-hoc-import.mapping.transformation-one: 1 transformación
@@ -464,6 +495,7 @@ data-importer.ad-hoc-import.mapping.needs-transformation: Necesita una transform
 data-importer.ad-hoc-import.transformations.intro: Se aplican de arriba abajo al valor de esta columna, antes de la conversión automática al tipo del campo.
 data-importer.ad-hoc-import.transformations.add: Añadir transformación
 data-importer.ad-hoc-import.transformations.remove: 'Quitar {{step}}'
+data-importer.ad-hoc-import.transformations.remove-short: 'Quitar'
 data-importer.ad-hoc-import.transformations.type.trim: Recortar
 data-importer.ad-hoc-import.transformations.type.stringReplace: Reemplazar texto
 data-importer.ad-hoc-import.transformations.type.conditionalConversion: Asignar valores
@@ -491,12 +523,19 @@ data-importer.ad-hoc-import.transformations.conversion.date: Se convierte en una
 data-importer.ad-hoc-import.transformations.conversion.asArray: Se convierte en una lista de un valor para el campo.
 data-importer.ad-hoc-import.transformations.conversion.gallery: Se convierte en una galería para el campo.
 data-importer.ad-hoc-import.transformations.conversion.boolean: Se convierte en sí o no para el campo.
+data-importer.ad-hoc-import.transformations.conversion-short.numeric: 'número'
+data-importer.ad-hoc-import.transformations.conversion-short.date: 'fecha'
+data-importer.ad-hoc-import.transformations.conversion-short.asArray: 'lista'
+data-importer.ad-hoc-import.transformations.conversion-short.gallery: 'galería'
+data-importer.ad-hoc-import.transformations.conversion-short.boolean: 'sí / no'
 data-importer.ad-hoc-import.transformations.empty: (vacío)
 data-importer.ad-hoc-import.transformations.failed: No se puede convertir
 data-importer.ad-hoc-import.check.object-id: ID de objeto
 data-importer.ad-hoc-import.check.key: Clave
 data-importer.ad-hoc-import.check.column.row: Fila
 data-importer.ad-hoc-import.check.column.error: Error
+data-importer.ad-hoc-import.check.column.id: 'ID'
+data-importer.ad-hoc-import.check.column.path: 'Ruta'
 data-importer.ad-hoc-import.check.empty-value: '{{field}} está vacío'
 data-importer.ad-hoc-import.check.invalid-match-value: '{{field}} “{{value}}” no es un valor por el que se puedan identificar objetos'
 data-importer.ad-hoc-import.check.duplicate-in-file: '{{field}} {{value}} aparece dos veces en el archivo (fila {{row}})'
@@ -592,6 +631,17 @@ data-importer.ad-hoc-import.result.column.why: Por qué no se guardó
 data-importer.ad-hoc-import.result.download-failed: 'Descargar filas fallidas ({{count}})'
 data-importer.ad-hoc-import.result.close: Cerrar
 data-importer.ad-hoc-import.result.merged-as: 'Fusionado como {{user}} · {{time}}'
+data-importer.ad-hoc-import.result.today: 'hoy {{time}}'
+data-importer.ad-hoc-import.result.show-list: 'Mostrar en una lista'
+data-importer.ad-hoc-import.saved-objects.title: 'Importación · {{file}}'
+data-importer.ad-hoc-import.saved-objects.updated: '{{count}} actualizados'
+data-importer.ad-hoc-import.saved-objects.created: '{{count}} creados'
+data-importer.ad-hoc-import.saved-objects.imported-by: 'Importado {{time}} por {{user}} · columnas: los campos que escribió el archivo'
+data-importer.ad-hoc-import.saved-objects.export: 'Exportar CSV'
+data-importer.ad-hoc-import.saved-objects.filtered: 'La cuadrícula de la carpeta, filtrada a los objetos de esta importación'
+data-importer.ad-hoc-import.saved-objects.modified: 'Modificado'
+data-importer.ad-hoc-import.saved-objects.path: 'Ruta'
+data-importer.ad-hoc-import.saved-objects.gone: 'Los objetos de esta importación ya no se pueden listar: la importación se cerró o terminó hace más de una semana.'
 data-importer.ad-hoc-import.run.branch.written: Escrito en una rama
 data-importer.ad-hoc-import.run.branch.objects: '{{count}} objetos'
 data-importer.ad-hoc-import.run.branch.checking: 'Comprobando: permisos, claves, valores'
