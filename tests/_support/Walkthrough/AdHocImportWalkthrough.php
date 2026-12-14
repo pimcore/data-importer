@@ -30,6 +30,9 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
  */
 final class AdHocImportWalkthrough
 {
+    // the values a row tries to write into the object the user may not write
+    private const string LOCKED_VALUES = 'Changed;Gesperrt;1';
+
     public const string CLASS_NAME = 'AdHocImportWalkthrough';
 
     public const string ROOT = '/Ad hoc import walkthrough';
@@ -244,7 +247,7 @@ final class AdHocImportWalkthrough
     {
         [$fileId, $started] = $this->import([
             $this->row('W-6', 'Bench;Bank;1'),
-            $this->row(self::LOCKED_SKU, 'Changed;Gesperrt;1'),
+            $this->row(self::LOCKED_SKU, self::LOCKED_VALUES),
         ]);
 
         $this->counts($started, ['total' => 1, 'skipped' => 1]);
@@ -259,7 +262,7 @@ final class AdHocImportWalkthrough
     {
         [$fileId] = $this->importLockedAfterTheCheck([
             $this->row('W-4', 'Desk;Tisch;1'),
-            $this->row(self::LOCKED_SKU, 'Changed;Gesperrt;1'),
+            $this->row(self::LOCKED_SKU, self::LOCKED_VALUES),
         ]);
 
         if ($this->throughBranch) {
@@ -287,7 +290,7 @@ final class AdHocImportWalkthrough
     {
         [$fileId] = $this->importLockedAfterTheCheck([
             $this->row('W-5', 'Shelf;Regal;1'),
-            $this->row(self::LOCKED_SKU, 'Changed;Gesperrt;1'),
+            $this->row(self::LOCKED_SKU, self::LOCKED_VALUES),
         ]);
 
         $this->check($this->service->status($fileId)->getState() === 'decision', 'the import waits for the choice');

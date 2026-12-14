@@ -100,7 +100,11 @@ final readonly class AdHocImportWalkthroughFixture
     /**
      * @return list<ObjectWorkspace>
      */
-    private static function workspaces(DataObject\Folder $folder, DataObject\Folder $locked, bool $languageLocked): array
+    private static function workspaces(
+        DataObject\Folder $folder,
+        DataObject\Folder $locked,
+        bool $languageLocked
+    ): array
     {
         $rights = ['list' => true, 'view' => true, 'create' => true, 'save' => true, 'publish' => true];
 
