@@ -18,6 +18,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckHandler;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckJobs;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckProgress;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckRecord;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckState;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckStatus;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\StoredRows;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportCheckService;
@@ -255,6 +256,33 @@ final class AdHocCheckServiceTest extends Unit
         ));
         $this->assertFalse($this->files->failCheck(AdHocRunFixtures::USER_ID, $this->fileId, self::CHECK_ID, 'late'));
         $this->assertSame('The check stopped unexpectedly.', $service->status($this->fileId)->getError());
+    }
+
+    public function testAWorkerThatGetsOnWhileItsCheckIsFoundStalledKeepsItRunning(): void
+    {
+        $jobRun = new JobRun(AdHocRunFixtures::USER_ID);
+        $jobRun->setState(JobRunStates::RUNNING);
+        $jobRuns = $this->createMock(JobRunRepositoryInterface::class);
+        // the status reads the record, then the job run: the worker's heartbeat lands in between
+        $jobRuns->method('getJobRunById')->willReturnCallback(function () use ($jobRun): JobRun {
+            $this->files->checkMoved(AdHocRunFixtures::USER_ID, $this->fileId, self::CHECK_ID, time());
+
+            return $jobRun;
+        });
+        $this->files->startCheck(
+            AdHocRunFixtures::USER_ID,
+            $this->fileId,
+            CheckRecord::running(self::CHECK_ID, 'a')->withJobRun(41)->asStarted(time() - 300)
+        );
+
+        $status = $this->service(self::FINGERPRINT, jobRuns: $jobRuns)->status($this->fileId);
+
+        $this->assertSame([CheckStatus::Running->value, null], [$status->getState(), $status->getError()]);
+        $this->assertSame(
+            CheckState::Running,
+            $this->files->findCheck(AdHocRunFixtures::USER_ID, $this->fileId)?->state,
+            'the worker at work goes on'
+        );
     }
 
     public function testTheRowsOfAFinishedCheckArePagedAndFilteredToTheErrors(): void

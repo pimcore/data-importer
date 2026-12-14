@@ -309,12 +309,33 @@ final class FileStore
             $userId,
             $fileId,
             $checkId,
-            function (CheckRecord $current) use ($userId, $fileId, $error): CheckRecord {
-                $this->pimcoreDataImporterAdHocStorage->delete($this->skippedRowsPath($userId, $fileId));
-
-                return $current->failed($error);
-            }
+            fn (CheckRecord $current): CheckRecord => $this->failedCheck($userId, $fileId, $current, $error)
         );
+    }
+
+    /**
+     * failCheck() for a check found stalled, only while it has not got on since it was found so: its worker tells it
+     * between the rows of a block.
+     *
+     * @param CheckRecord $seen the check as it was found stalled
+     */
+    public function failStalledCheck(int $userId, string $fileId, CheckRecord $seen, string $error): bool
+    {
+        return $this->replaceCheck(
+            $userId,
+            $fileId,
+            $seen->checkId,
+            fn (CheckRecord $current): ?CheckRecord => $current->movedAt === $seen->movedAt
+                ? $this->failedCheck($userId, $fileId, $current, $error)
+                : null
+        );
+    }
+
+    private function failedCheck(int $userId, string $fileId, CheckRecord $current, string $error): CheckRecord
+    {
+        $this->pimcoreDataImporterAdHocStorage->delete($this->skippedRowsPath($userId, $fileId));
+
+        return $current->failed($error);
     }
 
     /**
@@ -395,10 +416,10 @@ final class FileStore
     }
 
     /**
-     * @param callable(CheckRecord): CheckRecord $replace
+     * @param callable(CheckRecord): ?CheckRecord $replace null leaves the check as it is
      * @param bool $ended whether a check that ended is replaced too
      *
-     * @return bool false if the check is no longer the file's, has ended, or the upload is gone
+     * @return bool false if the check is no longer the file's, has ended, was left as it is, or the upload is gone
      */
     private function replaceCheck(
         int $userId,
@@ -419,7 +440,11 @@ final class FileStore
             ) {
                 return false;
             }
-            $this->writeCheck($userId, $fileId, $replace($current));
+            $replaced = $replace($current);
+            if ($replaced === null) {
+                return false;
+            }
+            $this->writeCheck($userId, $fileId, $replaced);
 
             return true;
         } finally {
