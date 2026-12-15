@@ -117,6 +117,18 @@ describe('an import that saved every row', () => {
     expect(mockOpenElement).toHaveBeenCalledWith({ id: 7, type: 'data-object' })
   })
 
+  it('writes large counts as the language does', () => {
+    render(<ImportStep
+      fileId="file-1"
+      run={ run({ total: 20000, processed: 20000, updated: 17945, created: 1013, skipped: 1042 }) }
+      total={ 20000 }
+           />)
+
+    expect(screen.getByText('18,958')).toBeTruthy()
+    expect(within(screen.getByText('Skipped in the preview').parentElement!).getByText('1,042')).toBeTruthy()
+    expect(screen.getByText('1,013')).toBeTruthy()
+  })
+
   it('opens the updated objects in a list', () => {
     const onShowList = jest.fn()
     render(<ImportStep
@@ -297,6 +309,19 @@ describe('an import through a branch', () => {
     expect(within(screen.getByText('skipped in the preview').parentElement!).getByText('3')).toBeTruthy()
     expect(screen.getByRole('columnheader', { name: 'Why it cannot be saved' })).toBeTruthy()
     expect(screen.getByText('/Products/Outdoor already holds an object named NH-1090').className).toBe('error')
+  })
+
+  it('writes the large counts of a decision as the language does', () => {
+    render(<ImportStep
+      fileId="file-1"
+      run={ run({ state: 'decision', throughBranch: true, updated: 17945, created: 1013, failed: 1004, skipped: 1038 }) }
+      total={ 20000 }
+           />)
+
+    expect(screen.getByRole('alert').textContent).toContain('1,004 rows cannot be saved.')
+    expect(within(screen.getByText('ready to merge').parentElement!).getByText('18,958')).toBeTruthy()
+    expect(within(screen.getByText('cannot be saved').parentElement!).getByText('1,004')).toBeTruthy()
+    expect(within(screen.getByText('skipped in the preview').parentElement!).getByText('1,038')).toBeTruthy()
   })
 
   it('says which import waits when the dialog opened on it, and what concerns no row', () => {

@@ -289,7 +289,10 @@ final class AdHocCheckServiceTest extends Unit
         $jobRun->setContext(['processedRows' => 17000, 'totalRows' => 20000]);
         $jobRuns = $this->createMock(JobRunRepositoryInterface::class);
         $jobRuns->method('getJobRunById')->willReturn($jobRun);
-        $service = $this->service(self::FINGERPRINT, jobRuns: $jobRuns);
+        $agent = $this->createMock(JobExecutionAgentInterface::class);
+        // its job ends with it, not once its message comes back
+        $agent->expects($this->once())->method('cancelJobRun')->with(41);
+        $service = $this->service(self::FINGERPRINT, $agent, $jobRuns);
         $taken = CheckRecord::running(self::CHECK_ID, 'a')->withJobRun(41);
 
         $this->files->startCheck(AdHocRunFixtures::USER_ID, $this->fileId, $taken);
@@ -319,6 +322,25 @@ final class AdHocCheckServiceTest extends Unit
         ));
         $this->assertFalse($this->files->failCheck(AdHocRunFixtures::USER_ID, $this->fileId, self::CHECK_ID, 'late'));
         $this->assertSame(CheckRunner::UNEXPECTED, $service->status($this->fileId)->getError());
+    }
+
+    public function testAStalledCheckFailsEvenWhenItsJobCannotBeCancelled(): void
+    {
+        $jobRun = new JobRun(AdHocRunFixtures::USER_ID);
+        $jobRun->setState(JobRunStates::RUNNING);
+        $jobRuns = $this->createMock(JobRunRepositoryInterface::class);
+        $jobRuns->method('getJobRunById')->willReturn($jobRun);
+        $agent = $this->createMock(JobExecutionAgentInterface::class);
+        $agent->method('cancelJobRun')->willThrowException(new \RuntimeException('database gone'));
+        $taken = CheckRecord::running(self::CHECK_ID, 'a')->withJobRun(41)->asStarted(time() - 300);
+        $this->files->startCheck(AdHocRunFixtures::USER_ID, $this->fileId, $taken);
+
+        $stalled = $this->service(self::FINGERPRINT, $agent, $jobRuns)->status($this->fileId);
+
+        $this->assertSame(
+            [CheckStatus::Failed->value, CheckRunner::UNEXPECTED],
+            [$stalled->getState(), $stalled->getError()]
+        );
     }
 
     public function testACheckTakenBeforeItsJobWasRecordedFailsOnceItsWorkerStops(): void

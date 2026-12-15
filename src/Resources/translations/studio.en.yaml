@@ -557,7 +557,7 @@ data-importer.ad-hoc-import.preview.updated: will be updated
 data-importer.ad-hoc-import.preview.created: 'will be created in {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'rows with errors: skipped, downloadable afterwards'
 data-importer.ad-hoc-import.preview.with-errors.values: 'rows with errors: invalid values left out; rows that cannot be matched or saved are skipped'
-data-importer.ad-hoc-import.preview.checked: 'All {{count}} rows checked'
+data-importer.ad-hoc-import.preview.checked: 'All {{count, number}} rows checked'
 data-importer.ad-hoc-import.preview.old-new: '· old value → new value'
 data-importer.ad-hoc-import.preview.errors-only: Errors only
 data-importer.ad-hoc-import.preview.column.row: Row
@@ -569,11 +569,11 @@ data-importer.ad-hoc-import.preview.action.skipped: skipped
 data-importer.ad-hoc-import.preview.action.update-without: 'update, without {{fields}}'
 data-importer.ad-hoc-import.preview.action.create-without: 'create, without {{fields}}'
 data-importer.ad-hoc-import.preview.left-unchanged: '{{field}} “{{value}}” → left unchanged'
-data-importer.ad-hoc-import.preview.total: 'Total {{total}} items'
+data-importer.ad-hoc-import.preview.total: 'Total {{total, number}} items'
 data-importer.ad-hoc-import.preview.rows-with-errors: Rows with errors
 data-importer.ad-hoc-import.preview.error-mode.skip: Skip them
 data-importer.ad-hoc-import.preview.error-mode.values: Import them without the invalid values
-data-importer.ad-hoc-import.preview.import: 'Import {{count}} objects'
+data-importer.ad-hoc-import.preview.import: 'Import {{count, number}} objects'
 data-importer.ad-hoc-import.preview.failed: The file could not be checked.
 data-importer.ad-hoc-import.preview.check.running: 'Checking file…'
 data-importer.ad-hoc-import.preview.check.reading: 'Reading the file…'
@@ -591,8 +591,8 @@ data-importer.ad-hoc-import.preview.check.not-accepted: The check could not star
 data-importer.ad-hoc-import.preview.check.back-to-mapping: Back to mapping
 data-importer.ad-hoc-import.preview.check.file-gone: The file is no longer on the server. Upload it again.
 data-importer.ad-hoc-import.preview.check.start-over: Start over
-data-importer.ad-hoc-import.run.importing: 'Importing {{count}} objects'
-data-importer.ad-hoc-import.run.count-of: '{{done}} of {{total}}'
+data-importer.ad-hoc-import.run.importing: 'Importing {{count, number}} objects'
+data-importer.ad-hoc-import.run.count-of: '{{done, number}} of {{total, number}}'
 data-importer.ad-hoc-import.run.saving: Saving
 data-importer.ad-hoc-import.run.background: 'Runs in the background. You can close this window; Studio tells you when the import is done.'
 data-importer.ad-hoc-import.run.close-keep-running: 'Close, keep running'
@@ -617,8 +617,8 @@ data-importer.ad-hoc-import.result.skipped: Skipped in the preview
 data-importer.ad-hoc-import.result.open-folder: Open folder
 data-importer.ad-hoc-import.result.download-rows: Download rows
 data-importer.ad-hoc-import.result.history: Every object keeps its version history.
-data-importer.ad-hoc-import.result.not-saved_one: '{{count}} row was not saved.'
-data-importer.ad-hoc-import.result.not-saved_other: '{{count}} rows were not saved.'
+data-importer.ad-hoc-import.result.not-saved_one: '{{count, number}} row was not saved.'
+data-importer.ad-hoc-import.result.not-saved_other: '{{count, number}} rows were not saved.'
 data-importer.ad-hoc-import.result.others-saved: The others are saved, each with its version history.
 data-importer.ad-hoc-import.result.count.updated: updated
 data-importer.ad-hoc-import.result.count.created: 'created in {{folder}}'
@@ -627,14 +627,14 @@ data-importer.ad-hoc-import.result.count.skipped: skipped in the preview
 data-importer.ad-hoc-import.result.column.row: Row
 data-importer.ad-hoc-import.result.column.action: Action
 data-importer.ad-hoc-import.result.column.why: Why it was not saved
-data-importer.ad-hoc-import.result.download-failed: 'Download failed rows ({{count}})'
+data-importer.ad-hoc-import.result.download-failed: 'Download failed rows ({{count, number}})'
 data-importer.ad-hoc-import.result.close: Close
 data-importer.ad-hoc-import.result.merged-as: 'Merged as {{user}} · {{time}}'
 data-importer.ad-hoc-import.result.today: 'today {{time}}'
 data-importer.ad-hoc-import.result.show-list: Show in a list
 data-importer.ad-hoc-import.saved-objects.title: 'Import · {{file}}'
-data-importer.ad-hoc-import.saved-objects.updated: 'Updated {{count}}'
-data-importer.ad-hoc-import.saved-objects.created: 'Created {{count}}'
+data-importer.ad-hoc-import.saved-objects.updated: 'Updated {{count, number}}'
+data-importer.ad-hoc-import.saved-objects.created: 'Created {{count, number}}'
 data-importer.ad-hoc-import.saved-objects.imported-by: 'Imported {{time}} by {{user}} · columns: the fields the file wrote'
 data-importer.ad-hoc-import.saved-objects.export: Export CSV
 data-importer.ad-hoc-import.saved-objects.filtered: 'The grid of the folder, filtered to the objects of this import'
@@ -642,19 +642,19 @@ data-importer.ad-hoc-import.saved-objects.modified: Modified
 data-importer.ad-hoc-import.saved-objects.path: Path
 data-importer.ad-hoc-import.saved-objects.gone: 'This import''s objects can no longer be listed: the import was closed, or it ended more than a week ago.'
 data-importer.ad-hoc-import.run.branch.written: Written into a branch
-data-importer.ad-hoc-import.run.branch.objects: '{{count}} objects'
+data-importer.ad-hoc-import.run.branch.objects: '{{count, number}} objects'
 data-importer.ad-hoc-import.run.branch.checking: 'Checking: rights, keys, values'
 data-importer.ad-hoc-import.run.branch.merging: 'Merging as {{user}}'
-data-importer.ad-hoc-import.decision.cannot-be-saved_one: '{{count}} row cannot be saved.'
-data-importer.ad-hoc-import.decision.cannot-be-saved_other: '{{count}} rows cannot be saved.'
+data-importer.ad-hoc-import.decision.cannot-be-saved_one: '{{count, number}} row cannot be saved.'
+data-importer.ad-hoc-import.decision.cannot-be-saved_other: '{{count, number}} rows cannot be saved.'
 data-importer.ad-hoc-import.decision.nothing-merged: Nothing is merged yet; the other rows are ready in the branch.
 data-importer.ad-hoc-import.decision.count.ready: ready to merge
 data-importer.ad-hoc-import.decision.count.cannot-be-saved: cannot be saved
 data-importer.ad-hoc-import.decision.column.why: Why it cannot be saved
 data-importer.ad-hoc-import.decision.discard: Discard import
 data-importer.ad-hoc-import.decision.back-to-mapping: Back to mapping
-data-importer.ad-hoc-import.decision.merge_one: 'Merge {{count}} row, leave out {{failed}}'
-data-importer.ad-hoc-import.decision.merge_other: 'Merge {{count}} rows, leave out {{failed}}'
+data-importer.ad-hoc-import.decision.merge_one: 'Merge {{count, number}} row, leave out {{failed, number}}'
+data-importer.ad-hoc-import.decision.merge_other: 'Merge {{count, number}} rows, leave out {{failed, number}}'
 data-importer.ad-hoc-import.decision.waiting: 'An import of {{file}} into this folder is waiting for your decision.'
 data-importer.ad-hoc-import.merge.branch-name: 'Ad hoc import: {{file}} into {{folder}}'
 data-importer.ad-hoc-import.merge.object-gone: The object no longer exists

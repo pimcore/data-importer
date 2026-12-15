@@ -121,6 +121,8 @@ final readonly class CheckProgress
     private function stalledCheck(User $user, string $fileId, CheckRecord $check): ?CheckRecord
     {
         if ($this->files->failStalledCheck($user->getId(), $fileId, $check, CheckRunner::UNEXPECTED)) {
+            $this->endJobRun($user, $check);
+
             return $check->failed(CheckRunner::UNEXPECTED);
         }
 
@@ -132,6 +134,21 @@ final readonly class CheckProgress
 
         // it got on meanwhile, or ended just before
         return $now->state === CheckState::Running ? null : $now;
+    }
+
+    /**
+     * The job of a check failed as stalled would read as running until its message came back, up to an hour later.
+     */
+    private function endJobRun(User $user, CheckRecord $check): void
+    {
+        if ($check->jobRunId === null) {
+            return;
+        }
+
+        try {
+            $this->jobs->cancelRunning($user, $check->jobRunId);
+        } catch (\Throwable) { // NOSONAR php:S2221 the check has failed; its job ends once its message comes back
+        }
     }
 
     private function ended(CheckRecord $check): AdHocImportCheckStatusResponse

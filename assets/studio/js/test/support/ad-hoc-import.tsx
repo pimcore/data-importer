@@ -38,7 +38,9 @@ export const translate = (key: string, values: Record<string, unknown> = {}): st
     throw new Error(`No text for ${key} in the catalogue`)
   }
 
-  return text.replace(/{{(\w+)}}/g, (_, name: string) => String(values[name]))
+  // as i18next's built-in formatter: '{{count, number}}' writes the number as English does
+  return text.replace(/{{(\w+)(, number)?}}/g, (_, name: string, number?: string) =>
+    number !== undefined ? Number(values[name]).toLocaleString('en') : String(values[name]))
 }
 
 // class names are not under test; each style key becomes its own name

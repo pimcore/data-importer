@@ -558,7 +558,7 @@ data-importer.ad-hoc-import.preview.updated: seront mis à jour
 data-importer.ad-hoc-import.preview.created: 'seront créés dans {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'lignes avec erreurs: ignorées, téléchargeables ensuite'
 data-importer.ad-hoc-import.preview.with-errors.values: 'lignes avec erreurs: valeurs non valides omises; les lignes qui ne peuvent pas être identifiées ou enregistrées sont ignorées'
-data-importer.ad-hoc-import.preview.checked: 'Toutes les {{count}} lignes vérifiées'
+data-importer.ad-hoc-import.preview.checked: 'Toutes les {{count, number}} lignes vérifiées'
 data-importer.ad-hoc-import.preview.old-new: · ancienne valeur → nouvelle valeur
 data-importer.ad-hoc-import.preview.errors-only: Erreurs uniquement
 data-importer.ad-hoc-import.preview.column.row: Ligne
@@ -570,11 +570,11 @@ data-importer.ad-hoc-import.preview.action.skipped: ignorée
 data-importer.ad-hoc-import.preview.action.update-without: 'mettre à jour, sans {{fields}}'
 data-importer.ad-hoc-import.preview.action.create-without: 'créer, sans {{fields}}'
 data-importer.ad-hoc-import.preview.left-unchanged: '{{field}} « {{value}} » → laissé inchangé'
-data-importer.ad-hoc-import.preview.total: 'Total {{total}} éléments'
+data-importer.ad-hoc-import.preview.total: 'Total {{total, number}} éléments'
 data-importer.ad-hoc-import.preview.rows-with-errors: Lignes avec erreurs
 data-importer.ad-hoc-import.preview.error-mode.skip: Les ignorer
 data-importer.ad-hoc-import.preview.error-mode.values: Les importer sans les valeurs non valides
-data-importer.ad-hoc-import.preview.import: 'Importer {{count}} objets'
+data-importer.ad-hoc-import.preview.import: 'Importer {{count, number}} objets'
 data-importer.ad-hoc-import.preview.failed: Le fichier n'a pas pu être vérifié.
 data-importer.ad-hoc-import.preview.check.running: 'Vérification du fichier…'
 data-importer.ad-hoc-import.preview.check.reading: 'Lecture du fichier…'
@@ -592,8 +592,8 @@ data-importer.ad-hoc-import.preview.check.not-accepted: 'La vérification n''a p
 data-importer.ad-hoc-import.preview.check.back-to-mapping: Retour au Mapping
 data-importer.ad-hoc-import.preview.check.file-gone: 'Le fichier n''est plus sur le serveur. Téléversez-le à nouveau.'
 data-importer.ad-hoc-import.preview.check.start-over: Recommencer
-data-importer.ad-hoc-import.run.importing: 'Import de {{count}} objets en cours'
-data-importer.ad-hoc-import.run.count-of: '{{done}} sur {{total}}'
+data-importer.ad-hoc-import.run.importing: 'Import de {{count, number}} objets en cours'
+data-importer.ad-hoc-import.run.count-of: '{{done, number}} sur {{total, number}}'
 data-importer.ad-hoc-import.run.saving: Sauvegarde en cours
 data-importer.ad-hoc-import.run.background: S'exécute en arrière-plan. Vous pouvez fermer cette fenêtre; Studio vous avertit lorsque l'import est terminé.
 data-importer.ad-hoc-import.run.close-keep-running: Fermer, poursuivre l'exécution
@@ -618,8 +618,8 @@ data-importer.ad-hoc-import.result.skipped: Ignorés dans l'aperçu
 data-importer.ad-hoc-import.result.open-folder: Ouvrir le dossier
 data-importer.ad-hoc-import.result.download-rows: Télécharger les lignes
 data-importer.ad-hoc-import.result.history: Chaque objet conserve son historique des versions.
-data-importer.ad-hoc-import.result.not-saved_one: '{{count}} ligne n''a pas été enregistrée.'
-data-importer.ad-hoc-import.result.not-saved_other: '{{count}} lignes n''ont pas été enregistrées.'
+data-importer.ad-hoc-import.result.not-saved_one: '{{count, number}} ligne n''a pas été enregistrée.'
+data-importer.ad-hoc-import.result.not-saved_other: '{{count, number}} lignes n''ont pas été enregistrées.'
 data-importer.ad-hoc-import.result.others-saved: Les autres sont enregistrées, chacune avec son historique des versions.
 data-importer.ad-hoc-import.result.count.updated: mis à jour
 data-importer.ad-hoc-import.result.count.created: 'créés dans {{folder}}'
@@ -628,14 +628,14 @@ data-importer.ad-hoc-import.result.count.skipped: ignorés dans l'aperçu
 data-importer.ad-hoc-import.result.column.row: Ligne
 data-importer.ad-hoc-import.result.column.action: Action
 data-importer.ad-hoc-import.result.column.why: Pourquoi elle n'a pas été enregistrée
-data-importer.ad-hoc-import.result.download-failed: 'Télécharger les lignes en échec ({{count}})'
+data-importer.ad-hoc-import.result.download-failed: 'Télécharger les lignes en échec ({{count, number}})'
 data-importer.ad-hoc-import.result.close: Fermer
 data-importer.ad-hoc-import.result.merged-as: 'Fusionné en tant que {{user}} · {{time}}'
 data-importer.ad-hoc-import.result.today: 'aujourd''hui {{time}}'
 data-importer.ad-hoc-import.result.show-list: 'Afficher dans une liste'
 data-importer.ad-hoc-import.saved-objects.title: 'Import · {{file}}'
-data-importer.ad-hoc-import.saved-objects.updated: '{{count}} mis à jour'
-data-importer.ad-hoc-import.saved-objects.created: '{{count}} créés'
+data-importer.ad-hoc-import.saved-objects.updated: '{{count, number}} mis à jour'
+data-importer.ad-hoc-import.saved-objects.created: '{{count, number}} créés'
 data-importer.ad-hoc-import.saved-objects.imported-by: 'Importé {{time}} par {{user}} · colonnes : les champs écrits par le fichier'
 data-importer.ad-hoc-import.saved-objects.export: 'Exporter en CSV'
 data-importer.ad-hoc-import.saved-objects.filtered: 'La grille du dossier, filtrée sur les objets de cet import'
@@ -643,19 +643,19 @@ data-importer.ad-hoc-import.saved-objects.modified: 'Modifié'
 data-importer.ad-hoc-import.saved-objects.path: 'Chemin'
 data-importer.ad-hoc-import.saved-objects.gone: 'Les objets de cet import ne peuvent plus être listés : l''import a été fermé ou s''est terminé il y a plus d''une semaine.'
 data-importer.ad-hoc-import.run.branch.written: Écrit dans une branche
-data-importer.ad-hoc-import.run.branch.objects: '{{count}} objets'
+data-importer.ad-hoc-import.run.branch.objects: '{{count, number}} objets'
 data-importer.ad-hoc-import.run.branch.checking: 'Vérification: droits, clés, valeurs'
 data-importer.ad-hoc-import.run.branch.merging: 'Fusion en tant que {{user}}'
-data-importer.ad-hoc-import.decision.cannot-be-saved_one: '{{count}} ligne ne peut pas être enregistrée.'
-data-importer.ad-hoc-import.decision.cannot-be-saved_other: '{{count}} lignes ne peuvent pas être enregistrées.'
+data-importer.ad-hoc-import.decision.cannot-be-saved_one: '{{count, number}} ligne ne peut pas être enregistrée.'
+data-importer.ad-hoc-import.decision.cannot-be-saved_other: '{{count, number}} lignes ne peuvent pas être enregistrées.'
 data-importer.ad-hoc-import.decision.nothing-merged: Rien n'est encore fusionné; les autres lignes sont prêtes dans la branche.
 data-importer.ad-hoc-import.decision.count.ready: prêtes à fusionner
 data-importer.ad-hoc-import.decision.count.cannot-be-saved: ne peuvent pas être enregistrées
 data-importer.ad-hoc-import.decision.column.why: Pourquoi elle ne peut pas être enregistrée
 data-importer.ad-hoc-import.decision.discard: Abandonner l'import
 data-importer.ad-hoc-import.decision.back-to-mapping: Retour au Mapping
-data-importer.ad-hoc-import.decision.merge_one: 'Fusionner {{count}} ligne, écarter {{failed}}'
-data-importer.ad-hoc-import.decision.merge_other: 'Fusionner {{count}} lignes, écarter {{failed}}'
+data-importer.ad-hoc-import.decision.merge_one: 'Fusionner {{count, number}} ligne, écarter {{failed, number}}'
+data-importer.ad-hoc-import.decision.merge_other: 'Fusionner {{count, number}} lignes, écarter {{failed, number}}'
 data-importer.ad-hoc-import.decision.waiting: 'Un import de {{file}} dans ce dossier attend votre décision.'
 data-importer.ad-hoc-import.merge.branch-name: 'Import ad hoc: {{file}} dans {{folder}}'
 data-importer.ad-hoc-import.merge.object-gone: L'objet n'existe plus

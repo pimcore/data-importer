@@ -558,7 +558,7 @@ data-importer.ad-hoc-import.preview.updated: worden bijgewerkt
 data-importer.ad-hoc-import.preview.created: 'worden aangemaakt in {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'rijen met fouten: overgeslagen, achteraf te downloaden'
 data-importer.ad-hoc-import.preview.with-errors.values: 'rijen met fouten: ongeldige waarden weggelaten; rijen die niet kunnen worden gematcht of opgeslagen, worden overgeslagen'
-data-importer.ad-hoc-import.preview.checked: 'Alle {{count}} rijen gecontroleerd'
+data-importer.ad-hoc-import.preview.checked: 'Alle {{count, number}} rijen gecontroleerd'
 data-importer.ad-hoc-import.preview.old-new: · oude waarde → nieuwe waarde
 data-importer.ad-hoc-import.preview.errors-only: Alleen fouten
 data-importer.ad-hoc-import.preview.column.row: Rij
@@ -570,11 +570,11 @@ data-importer.ad-hoc-import.preview.action.skipped: overgeslagen
 data-importer.ad-hoc-import.preview.action.update-without: 'bijwerken, zonder {{fields}}'
 data-importer.ad-hoc-import.preview.action.create-without: 'aanmaken, zonder {{fields}}'
 data-importer.ad-hoc-import.preview.left-unchanged: '{{field}} “{{value}}” → ongewijzigd gelaten'
-data-importer.ad-hoc-import.preview.total: 'Totaal {{total}} items'
+data-importer.ad-hoc-import.preview.total: 'Totaal {{total, number}} items'
 data-importer.ad-hoc-import.preview.rows-with-errors: Rijen met fouten
 data-importer.ad-hoc-import.preview.error-mode.skip: Overslaan
 data-importer.ad-hoc-import.preview.error-mode.values: Importeren zonder de ongeldige waarden
-data-importer.ad-hoc-import.preview.import: '{{count}} objecten importeren'
+data-importer.ad-hoc-import.preview.import: '{{count, number}} objecten importeren'
 data-importer.ad-hoc-import.preview.failed: Het bestand kon niet worden gecontroleerd.
 data-importer.ad-hoc-import.preview.check.running: 'Bestand wordt gecontroleerd…'
 data-importer.ad-hoc-import.preview.check.reading: 'Bestand wordt gelezen…'
@@ -592,8 +592,8 @@ data-importer.ad-hoc-import.preview.check.not-accepted: De controle kon met deze
 data-importer.ad-hoc-import.preview.check.back-to-mapping: Terug naar mapping
 data-importer.ad-hoc-import.preview.check.file-gone: Het bestand staat niet meer op de server. Upload het opnieuw.
 data-importer.ad-hoc-import.preview.check.start-over: Opnieuw beginnen
-data-importer.ad-hoc-import.run.importing: '{{count}} objecten importeren'
-data-importer.ad-hoc-import.run.count-of: '{{done}} van {{total}}'
+data-importer.ad-hoc-import.run.importing: '{{count, number}} objecten importeren'
+data-importer.ad-hoc-import.run.count-of: '{{done, number}} van {{total, number}}'
 data-importer.ad-hoc-import.run.saving: Opslaan
 data-importer.ad-hoc-import.run.background: Draait op de achtergrond. Je kunt dit venster sluiten; Studio laat je weten wanneer de import klaar is.
 data-importer.ad-hoc-import.run.close-keep-running: Sluiten, laten doorlopen
@@ -618,8 +618,8 @@ data-importer.ad-hoc-import.result.skipped: Overgeslagen in het voorbeeld
 data-importer.ad-hoc-import.result.open-folder: Map openen
 data-importer.ad-hoc-import.result.download-rows: Rijen downloaden
 data-importer.ad-hoc-import.result.history: Elk object behoudt zijn versiegeschiedenis.
-data-importer.ad-hoc-import.result.not-saved_one: '{{count}} rij is niet opgeslagen.'
-data-importer.ad-hoc-import.result.not-saved_other: '{{count}} rijen zijn niet opgeslagen.'
+data-importer.ad-hoc-import.result.not-saved_one: '{{count, number}} rij is niet opgeslagen.'
+data-importer.ad-hoc-import.result.not-saved_other: '{{count, number}} rijen zijn niet opgeslagen.'
 data-importer.ad-hoc-import.result.others-saved: De andere zijn opgeslagen, elk met zijn versiegeschiedenis.
 data-importer.ad-hoc-import.result.count.updated: bijgewerkt
 data-importer.ad-hoc-import.result.count.created: 'aangemaakt in {{folder}}'
@@ -628,14 +628,14 @@ data-importer.ad-hoc-import.result.count.skipped: overgeslagen in het voorbeeld
 data-importer.ad-hoc-import.result.column.row: Rij
 data-importer.ad-hoc-import.result.column.action: Actie
 data-importer.ad-hoc-import.result.column.why: Waarom het niet is opgeslagen
-data-importer.ad-hoc-import.result.download-failed: 'Mislukte rijen downloaden ({{count}})'
+data-importer.ad-hoc-import.result.download-failed: 'Mislukte rijen downloaden ({{count, number}})'
 data-importer.ad-hoc-import.result.close: Sluiten
 data-importer.ad-hoc-import.result.merged-as: 'Samengevoegd als {{user}} · {{time}}'
 data-importer.ad-hoc-import.result.today: 'vandaag {{time}}'
 data-importer.ad-hoc-import.result.show-list: 'In een lijst tonen'
 data-importer.ad-hoc-import.saved-objects.title: 'Import · {{file}}'
-data-importer.ad-hoc-import.saved-objects.updated: '{{count}} bijgewerkt'
-data-importer.ad-hoc-import.saved-objects.created: '{{count}} aangemaakt'
+data-importer.ad-hoc-import.saved-objects.updated: '{{count, number}} bijgewerkt'
+data-importer.ad-hoc-import.saved-objects.created: '{{count, number}} aangemaakt'
 data-importer.ad-hoc-import.saved-objects.imported-by: 'Geïmporteerd {{time}} door {{user}} · kolommen: de velden die het bestand schreef'
 data-importer.ad-hoc-import.saved-objects.export: 'CSV exporteren'
 data-importer.ad-hoc-import.saved-objects.filtered: 'Het raster van de map, gefilterd op de objecten van deze import'
@@ -643,19 +643,19 @@ data-importer.ad-hoc-import.saved-objects.modified: 'Gewijzigd'
 data-importer.ad-hoc-import.saved-objects.path: 'Pad'
 data-importer.ad-hoc-import.saved-objects.gone: 'De objecten van deze import kunnen niet meer worden getoond: de import is gesloten of meer dan een week geleden geëindigd.'
 data-importer.ad-hoc-import.run.branch.written: Naar een branch geschreven
-data-importer.ad-hoc-import.run.branch.objects: '{{count}} objecten'
+data-importer.ad-hoc-import.run.branch.objects: '{{count, number}} objecten'
 data-importer.ad-hoc-import.run.branch.checking: 'Controleren: rechten, sleutels, waarden'
 data-importer.ad-hoc-import.run.branch.merging: 'Samenvoegen als {{user}}'
-data-importer.ad-hoc-import.decision.cannot-be-saved_one: '{{count}} rij kan niet worden opgeslagen.'
-data-importer.ad-hoc-import.decision.cannot-be-saved_other: '{{count}} rijen kunnen niet worden opgeslagen.'
+data-importer.ad-hoc-import.decision.cannot-be-saved_one: '{{count, number}} rij kan niet worden opgeslagen.'
+data-importer.ad-hoc-import.decision.cannot-be-saved_other: '{{count, number}} rijen kunnen niet worden opgeslagen.'
 data-importer.ad-hoc-import.decision.nothing-merged: Er is nog niets samengevoegd; de andere rijen staan klaar in de branch.
 data-importer.ad-hoc-import.decision.count.ready: klaar om samen te voegen
 data-importer.ad-hoc-import.decision.count.cannot-be-saved: kunnen niet worden opgeslagen
 data-importer.ad-hoc-import.decision.column.why: Waarom het niet kan worden opgeslagen
 data-importer.ad-hoc-import.decision.discard: Import verwerpen
 data-importer.ad-hoc-import.decision.back-to-mapping: Terug naar mapping
-data-importer.ad-hoc-import.decision.merge_one: '{{count}} rij samenvoegen, {{failed}} weglaten'
-data-importer.ad-hoc-import.decision.merge_other: '{{count}} rijen samenvoegen, {{failed}} weglaten'
+data-importer.ad-hoc-import.decision.merge_one: '{{count, number}} rij samenvoegen, {{failed, number}} weglaten'
+data-importer.ad-hoc-import.decision.merge_other: '{{count, number}} rijen samenvoegen, {{failed, number}} weglaten'
 data-importer.ad-hoc-import.decision.waiting: 'Een import van {{file}} in deze map wacht op je beslissing.'
 data-importer.ad-hoc-import.merge.branch-name: 'Ad-hoc-import: {{file}} in {{folder}}'
 data-importer.ad-hoc-import.merge.object-gone: Het object bestaat niet meer

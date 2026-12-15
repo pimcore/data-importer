@@ -15,10 +15,12 @@ import { useStyles as usePreviewStyles } from '../preview-step/preview-step.styl
 import { FailuresTable, Notice, SummaryLine } from './failures-table'
 import { importedCount, type ImportRun } from './import-state'
 import { useStyles } from './import-step.styles'
+import { useFormatCount } from '../format-count'
 
 // nothing is merged yet: the rows that cannot be saved, for the user to choose how to go on
 export const Decision = ({ run, waitingFile }: { run: ImportRun, waitingFile?: string }): React.JSX.Element => {
   const { t } = useTranslation()
+  const formatCount = useFormatCount()
   const { styles } = useStyles()
   const { styles: previewStyles } = usePreviewStyles()
 
@@ -46,15 +48,15 @@ export const Decision = ({ run, waitingFile }: { run: ImportRun, waitingFile?: s
       />
       <div className={ previewStyles.counts }>
         <div className={ previewStyles.count }>
-          <span className={ previewStyles.number }>{ importedCount(run) }</span>
+          <span className={ previewStyles.number }>{ formatCount(importedCount(run)) }</span>
           <span className={ previewStyles.label }>{ t('data-importer.ad-hoc-import.decision.count.ready') }</span>
         </div>
         <div className={ `${previewStyles.count} ${styles.failedCount}` }>
-          <span className={ previewStyles.number }>{ run.failed }</span>
+          <span className={ previewStyles.number }>{ formatCount(run.failed) }</span>
           <span>{ t('data-importer.ad-hoc-import.decision.count.cannot-be-saved') }</span>
         </div>
         <div className={ previewStyles.count }>
-          <span className={ previewStyles.number }>{ run.skipped }</span>
+          <span className={ previewStyles.number }>{ formatCount(run.skipped) }</span>
           <span className={ previewStyles.label }>{ t('data-importer.ad-hoc-import.result.count.skipped') }</span>
         </div>
       </div>

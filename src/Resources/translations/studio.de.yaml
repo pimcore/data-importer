@@ -558,7 +558,7 @@ data-importer.ad-hoc-import.preview.updated: werden aktualisiert
 data-importer.ad-hoc-import.preview.created: 'werden in {{folder}} erstellt'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'Zeilen mit Fehlern: übersprungen, danach herunterladbar'
 data-importer.ad-hoc-import.preview.with-errors.values: 'Zeilen mit Fehlern: ungültige Werte ausgelassen; Zeilen, die nicht abgeglichen oder gespeichert werden können, werden übersprungen'
-data-importer.ad-hoc-import.preview.checked: 'Alle {{count}} Zeilen geprüft'
+data-importer.ad-hoc-import.preview.checked: 'Alle {{count, number}} Zeilen geprüft'
 data-importer.ad-hoc-import.preview.old-new: · alter Wert → neuer Wert
 data-importer.ad-hoc-import.preview.errors-only: Nur Fehler
 data-importer.ad-hoc-import.preview.column.row: Zeile
@@ -570,11 +570,11 @@ data-importer.ad-hoc-import.preview.action.skipped: übersprungen
 data-importer.ad-hoc-import.preview.action.update-without: 'aktualisieren, ohne {{fields}}'
 data-importer.ad-hoc-import.preview.action.create-without: 'erstellen, ohne {{fields}}'
 data-importer.ad-hoc-import.preview.left-unchanged: '{{field}} „{{value}}“ → unverändert gelassen'
-data-importer.ad-hoc-import.preview.total: 'Insgesamt {{total}} Einträge'
+data-importer.ad-hoc-import.preview.total: 'Insgesamt {{total, number}} Einträge'
 data-importer.ad-hoc-import.preview.rows-with-errors: Zeilen mit Fehlern
 data-importer.ad-hoc-import.preview.error-mode.skip: Überspringen
 data-importer.ad-hoc-import.preview.error-mode.values: Ohne die ungültigen Werte importieren
-data-importer.ad-hoc-import.preview.import: '{{count}} Objekte importieren'
+data-importer.ad-hoc-import.preview.import: '{{count, number}} Objekte importieren'
 data-importer.ad-hoc-import.preview.failed: Die Datei konnte nicht geprüft werden.
 data-importer.ad-hoc-import.preview.check.running: 'Datei wird geprüft …'
 data-importer.ad-hoc-import.preview.check.reading: 'Datei wird gelesen …'
@@ -592,8 +592,8 @@ data-importer.ad-hoc-import.preview.check.not-accepted: Die Prüfung konnte mit 
 data-importer.ad-hoc-import.preview.check.back-to-mapping: Zurück zum Mapping
 data-importer.ad-hoc-import.preview.check.file-gone: Die Datei ist nicht mehr auf dem Server. Laden Sie sie erneut hoch.
 data-importer.ad-hoc-import.preview.check.start-over: Neu beginnen
-data-importer.ad-hoc-import.run.importing: '{{count}} Objekte werden importiert'
-data-importer.ad-hoc-import.run.count-of: '{{done}} von {{total}}'
+data-importer.ad-hoc-import.run.importing: '{{count, number}} Objekte werden importiert'
+data-importer.ad-hoc-import.run.count-of: '{{done, number}} von {{total, number}}'
 data-importer.ad-hoc-import.run.saving: Speichert
 data-importer.ad-hoc-import.run.background: Läuft im Hintergrund. Sie können dieses Fenster schließen; Studio benachrichtigt Sie, wenn der Import abgeschlossen ist.
 data-importer.ad-hoc-import.run.close-keep-running: Schließen, weiterlaufen lassen
@@ -618,8 +618,8 @@ data-importer.ad-hoc-import.result.skipped: In der Vorschau übersprungen
 data-importer.ad-hoc-import.result.open-folder: Ordner öffnen
 data-importer.ad-hoc-import.result.download-rows: Zeilen herunterladen
 data-importer.ad-hoc-import.result.history: Jedes Objekt behält seine Versionshistorie.
-data-importer.ad-hoc-import.result.not-saved_one: '{{count}} Zeile wurde nicht gespeichert.'
-data-importer.ad-hoc-import.result.not-saved_other: '{{count}} Zeilen wurden nicht gespeichert.'
+data-importer.ad-hoc-import.result.not-saved_one: '{{count, number}} Zeile wurde nicht gespeichert.'
+data-importer.ad-hoc-import.result.not-saved_other: '{{count, number}} Zeilen wurden nicht gespeichert.'
 data-importer.ad-hoc-import.result.others-saved: Die übrigen sind gespeichert, jeweils mit ihrer Versionshistorie.
 data-importer.ad-hoc-import.result.count.updated: aktualisiert
 data-importer.ad-hoc-import.result.count.created: 'erstellt in {{folder}}'
@@ -628,14 +628,14 @@ data-importer.ad-hoc-import.result.count.skipped: in der Vorschau übersprungen
 data-importer.ad-hoc-import.result.column.row: Zeile
 data-importer.ad-hoc-import.result.column.action: Aktion
 data-importer.ad-hoc-import.result.column.why: Warum sie nicht gespeichert wurde
-data-importer.ad-hoc-import.result.download-failed: 'Fehlgeschlagene Zeilen herunterladen ({{count}})'
+data-importer.ad-hoc-import.result.download-failed: 'Fehlgeschlagene Zeilen herunterladen ({{count, number}})'
 data-importer.ad-hoc-import.result.close: Schließen
 data-importer.ad-hoc-import.result.merged-as: 'Zusammengeführt als {{user}} · {{time}}'
 data-importer.ad-hoc-import.result.today: 'heute {{time}}'
 data-importer.ad-hoc-import.result.show-list: 'In einer Liste anzeigen'
 data-importer.ad-hoc-import.saved-objects.title: 'Import · {{file}}'
-data-importer.ad-hoc-import.saved-objects.updated: '{{count}} aktualisiert'
-data-importer.ad-hoc-import.saved-objects.created: '{{count}} erstellt'
+data-importer.ad-hoc-import.saved-objects.updated: '{{count, number}} aktualisiert'
+data-importer.ad-hoc-import.saved-objects.created: '{{count, number}} erstellt'
 data-importer.ad-hoc-import.saved-objects.imported-by: 'Importiert {{time}} von {{user}} · Spalten: die Felder, die die Datei geschrieben hat'
 data-importer.ad-hoc-import.saved-objects.export: 'CSV exportieren'
 data-importer.ad-hoc-import.saved-objects.filtered: 'Die Tabelle des Ordners, gefiltert auf die Objekte dieses Imports'
@@ -643,19 +643,19 @@ data-importer.ad-hoc-import.saved-objects.modified: 'Geändert'
 data-importer.ad-hoc-import.saved-objects.path: 'Pfad'
 data-importer.ad-hoc-import.saved-objects.gone: 'Die Objekte dieses Imports lassen sich nicht mehr auflisten: Der Import wurde geschlossen oder endete vor mehr als einer Woche.'
 data-importer.ad-hoc-import.run.branch.written: In einen Branch geschrieben
-data-importer.ad-hoc-import.run.branch.objects: '{{count}} Objekte'
+data-importer.ad-hoc-import.run.branch.objects: '{{count, number}} Objekte'
 data-importer.ad-hoc-import.run.branch.checking: 'Prüfung: Rechte, Schlüssel, Werte'
 data-importer.ad-hoc-import.run.branch.merging: 'Zusammenführen als {{user}}'
-data-importer.ad-hoc-import.decision.cannot-be-saved_one: '{{count}} Zeile kann nicht gespeichert werden.'
-data-importer.ad-hoc-import.decision.cannot-be-saved_other: '{{count}} Zeilen können nicht gespeichert werden.'
+data-importer.ad-hoc-import.decision.cannot-be-saved_one: '{{count, number}} Zeile kann nicht gespeichert werden.'
+data-importer.ad-hoc-import.decision.cannot-be-saved_other: '{{count, number}} Zeilen können nicht gespeichert werden.'
 data-importer.ad-hoc-import.decision.nothing-merged: Noch ist nichts zusammengeführt; die übrigen Zeilen liegen bereit im Branch.
 data-importer.ad-hoc-import.decision.count.ready: bereit zum Zusammenführen
 data-importer.ad-hoc-import.decision.count.cannot-be-saved: können nicht gespeichert werden
 data-importer.ad-hoc-import.decision.column.why: Warum sie nicht gespeichert werden kann
 data-importer.ad-hoc-import.decision.discard: Import verwerfen
 data-importer.ad-hoc-import.decision.back-to-mapping: Zurück zum Mapping
-data-importer.ad-hoc-import.decision.merge_one: '{{count}} Zeile zusammenführen, {{failed}} auslassen'
-data-importer.ad-hoc-import.decision.merge_other: '{{count}} Zeilen zusammenführen, {{failed}} auslassen'
+data-importer.ad-hoc-import.decision.merge_one: '{{count, number}} Zeile zusammenführen, {{failed, number}} auslassen'
+data-importer.ad-hoc-import.decision.merge_other: '{{count, number}} Zeilen zusammenführen, {{failed, number}} auslassen'
 data-importer.ad-hoc-import.decision.waiting: 'Ein Import von {{file}} in diesen Ordner wartet auf Ihre Entscheidung.'
 data-importer.ad-hoc-import.merge.branch-name: 'Ad-hoc-Import: {{file}} in {{folder}}'
 data-importer.ad-hoc-import.merge.object-gone: Das Objekt existiert nicht mehr
