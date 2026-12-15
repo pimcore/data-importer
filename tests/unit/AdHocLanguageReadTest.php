@@ -42,13 +42,17 @@ use Pimcore\Model\User;
  */
 class AdHocLanguageReadTest extends Unit
 {
-    private bool $fallbacksWereOn = false;
+    private bool $fallbackValues;
+
+    // Pimcore's bootstrap turns fallback values on, a request's context may turn them off
+    protected function _before(): void
+    {
+        $this->fallbackValues = Localizedfield::doGetFallbackValues();
+    }
 
     protected function _after(): void
     {
-        if ($this->fallbacksWereOn) {
-            Localizedfield::setGetFallbackValues(false);
-        }
+        Localizedfield::setGetFallbackValues($this->fallbackValues);
     }
 
     public function testALanguageTheUserMayViewIsRead(): void
@@ -91,7 +95,6 @@ class AdHocLanguageReadTest extends Unit
     public function testAnEmptyValueIsReadFromItsFallbackLanguageWhichMustBeViewableToo(): void
     {
         Localizedfield::setGetFallbackValues(true);
-        $this->fallbacksWereOn = true;
         $references = new UserReferenceVisibility(
             AdHocRunFixtures::user(false),
             static fn (string $language): array => ['de_AT' => ['de'], 'de' => ['en']][$language] ?? []
@@ -118,6 +121,7 @@ class AdHocLanguageReadTest extends Unit
 
     public function testWithoutFallbackValuesOnlyTheLanguageItselfIsRead(): void
     {
+        Localizedfield::setGetFallbackValues(false);
         $references = new UserReferenceVisibility(
             AdHocRunFixtures::user(false),
             static fn (string $language): array => ['de_AT' => ['de']][$language] ?? []
