@@ -619,8 +619,8 @@ data-importer.ad-hoc-import.result.open-folder: Otwórz folder
 data-importer.ad-hoc-import.result.download-rows: Pobierz wiersze
 data-importer.ad-hoc-import.result.history: Każdy obiekt zachowuje historię wersji.
 data-importer.ad-hoc-import.result.not-saved_one: 'Niezapisany wiersz: {{count, number}}.'
-data-importer.ad-hoc-import.result.not-saved_few: 'Niezapisane wiersze: {{count}}.'
-data-importer.ad-hoc-import.result.not-saved_many: 'Niezapisane wiersze: {{count}}.'
+data-importer.ad-hoc-import.result.not-saved_few: 'Niezapisane wiersze: {{count, number}}.'
+data-importer.ad-hoc-import.result.not-saved_many: 'Niezapisane wiersze: {{count, number}}.'
 data-importer.ad-hoc-import.result.not-saved_other: 'Niezapisane wiersze: {{count, number}}.'
 data-importer.ad-hoc-import.result.others-saved: Pozostałe zostały zapisane, każdy z własną historią wersji.
 data-importer.ad-hoc-import.result.count.updated: zaktualizowane
@@ -649,8 +649,8 @@ data-importer.ad-hoc-import.run.branch.objects: 'Obiekty: {{count, number}}'
 data-importer.ad-hoc-import.run.branch.checking: 'Sprawdzanie: uprawnienia, klucze, wartości'
 data-importer.ad-hoc-import.run.branch.merging: 'Scalanie jako {{user}}'
 data-importer.ad-hoc-import.decision.cannot-be-saved_one: 'Wiersz, którego nie można zapisać: {{count, number}}.'
-data-importer.ad-hoc-import.decision.cannot-be-saved_few: 'Wiersze, których nie można zapisać: {{count}}.'
-data-importer.ad-hoc-import.decision.cannot-be-saved_many: 'Wiersze, których nie można zapisać: {{count}}.'
+data-importer.ad-hoc-import.decision.cannot-be-saved_few: 'Wiersze, których nie można zapisać: {{count, number}}.'
+data-importer.ad-hoc-import.decision.cannot-be-saved_many: 'Wiersze, których nie można zapisać: {{count, number}}.'
 data-importer.ad-hoc-import.decision.cannot-be-saved_other: 'Wiersze, których nie można zapisać: {{count, number}}.'
 data-importer.ad-hoc-import.decision.nothing-merged: Nic nie zostało jeszcze scalone; pozostałe wiersze są gotowe w gałęzi.
 data-importer.ad-hoc-import.decision.count.ready: gotowe do scalenia
@@ -659,8 +659,8 @@ data-importer.ad-hoc-import.decision.column.why: Dlaczego nie można zapisać
 data-importer.ad-hoc-import.decision.discard: Odrzuć import
 data-importer.ad-hoc-import.decision.back-to-mapping: Wróć do mapowania
 data-importer.ad-hoc-import.decision.merge_one: 'Scal gotowy wiersz ({{count, number}}), pomiń pozostałe ({{failed, number}})'
-data-importer.ad-hoc-import.decision.merge_few: 'Scal gotowe wiersze ({{count}}), pomiń pozostałe ({{failed}})'
-data-importer.ad-hoc-import.decision.merge_many: 'Scal gotowe wiersze ({{count}}), pomiń pozostałe ({{failed}})'
+data-importer.ad-hoc-import.decision.merge_few: 'Scal gotowe wiersze ({{count, number}}), pomiń pozostałe ({{failed, number}})'
+data-importer.ad-hoc-import.decision.merge_many: 'Scal gotowe wiersze ({{count, number}}), pomiń pozostałe ({{failed, number}})'
 data-importer.ad-hoc-import.decision.merge_other: 'Scal gotowe wiersze ({{count, number}}), pomiń pozostałe ({{failed, number}})'
 data-importer.ad-hoc-import.decision.waiting: 'Import pliku {{file}} do tego folderu czeka na Twoją decyzję.'
 data-importer.ad-hoc-import.merge.branch-name: 'Import ad hoc: {{file}} do {{folder}}'

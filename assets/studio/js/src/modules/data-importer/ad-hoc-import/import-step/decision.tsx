@@ -48,7 +48,7 @@ export const Decision = ({ run, waitingFile }: { run: ImportRun, waitingFile?: s
       />
       <div className={ previewStyles.counts }>
         <div className={ previewStyles.count }>
-          <span className={ previewStyles.number }>{ importedCount(run) }</span>
+          <span className={ previewStyles.number }>{ formatCount(importedCount(run)) }</span>
           <span className={ previewStyles.label }>{ t('data-importer.ad-hoc-import.decision.count.ready') }</span>
         </div>
         <div className={ `${previewStyles.count} ${styles.failedCount}` }>
