@@ -151,6 +151,9 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
   const latestMapping = useRef(0)
   // the tab closes with nothing of the import left to drop, or with its run kept for the list
   const released = useRef(false)
+  // a run asked for and not answered yet: true once the server took it
+  const [starting, setStarting] = useState(false)
+  const startingRun = useRef<Promise<boolean> | null>(null)
 
   const deleteStoredFile = (): void => {
     if (phase.kind === 'inspected' && phase.inspected.fileId !== undefined && phase.inspected.fileId !== null) {
@@ -303,7 +306,8 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
     }
 
     setStep(IMPORT_STEP)
-    void startRun({
+    setStarting(true)
+    startingRun.current = startRun({
       fileId,
       bundleDataImporterAdHocImportRunParameters: {
         settings: parametersOfFile(phase.inspected),
@@ -311,18 +315,20 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
         fileName: phase.file.name
       }
     }).then((result) => {
+      setStarting(false)
       if ('error' in result && result.error !== undefined) {
         setStep(2)
         // the server holds no finished check of these settings: said beside the preview, with a new check at hand
         if ('status' in result.error && result.error.status === 422) {
           setRunRefusal({ message: messageOf(result.error as RequestError) })
-          return
+          return false
         }
         trackError(new ApiError(result.error))
-        return
+        return false
       }
 
       setRunFileId(fileId)
+      return true
     })
   }
 
@@ -378,6 +384,20 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
       return
     }
     if (step === IMPORT_STEP) {
+      // a run still being started needs its file if the server takes it; a refused one leaves the file to nobody
+      const fileId = inspectedFileId()
+      if (runFileId === null && startingRun.current !== null && fileId !== null) {
+        void startingRun.current.then((started) => {
+          if (!started) {
+            void deleteFile({ fileId }).then((result) => {
+              if ('error' in result && result.error !== undefined) {
+                trackError(new ApiError(result.error))
+              }
+            })
+          }
+        })
+        return
+      }
       // a running import goes on, with its file; once it has ended, nothing of it is needed any more
       if (runFileId !== null && isDone(run)) {
         void discardRun({ fileId: runFileId }).then((result) => {
@@ -532,8 +552,8 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
         path: titlePath(target),
         interpolation: { escapeValue: false }
       })
-  // until the run starts, closing would drop the upload, the stored file or the check
-  const inProgress = step !== IMPORT_STEP && (phase.kind === 'uploading' || inspectedFileId() !== null)
+  // until the server took the run, closing would drop the upload, the stored file or the check
+  const inProgress = starting || (step !== IMPORT_STEP && (phase.kind === 'uploading' || inspectedFileId() !== null))
 
   const footer = (): React.JSX.Element => {
     if (step === 2) {

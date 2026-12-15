@@ -1670,6 +1670,44 @@ describe('the preview step', () => {
       expect(importTabState(TAB_ID).inProgress).toBe(false)
     })
 
+    describe('closed while the server has not answered the start', () => {
+      let answer: (result: unknown) => void = () => {}
+
+      const startUnanswered = async (): Promise<void> => {
+        mockStartRun.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+        await startImport()
+      }
+
+      it('stays in progress until the server took the run', async () => {
+        await startUnanswered()
+
+        expect(importTabState(TAB_ID).inProgress).toBe(true)
+
+        await act(async () => { answer({ data: {} }) })
+
+        expect(importTabState(TAB_ID).inProgress).toBe(false)
+      })
+
+      it('keeps the file for a run the server takes', async () => {
+        await startUnanswered()
+
+        closeTab()
+        await act(async () => { answer({ data: {} }) })
+
+        expect(mockDeleteFile).not.toHaveBeenCalled()
+      })
+
+      it('deletes the file once the server refuses the run', async () => {
+        await startUnanswered()
+
+        closeTab()
+        expect(mockDeleteFile).not.toHaveBeenCalled()
+        await act(async () => { answer({ error: { status: 500 } }) })
+
+        expect(mockDeleteFile).toHaveBeenCalledWith({ fileId: 'file-1' })
+      })
+    })
+
     it('goes on in the background when its tab is closed, keeping the file', async () => {
       mockLoadRun.mockReturnValue({ refetch: mockRefetchRun, data: runAnswer({}) })
       await startImport()
