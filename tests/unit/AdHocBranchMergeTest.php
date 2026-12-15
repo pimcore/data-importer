@@ -48,6 +48,8 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Lock\Key;
 use Symfony\Component\Lock\LockFactory;
+use Symfony\Component\Lock\PersistingStoreInterface;
+use Symfony\Component\Lock\SharedLockInterface;
 use Symfony\Component\Lock\Store\InMemoryStore;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -256,6 +258,69 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
             'columns' => ['SKU', 'Name'],
             'rows' => array_map(static fn (RowFailure $failure): array => $failure->toArray(), $failures),
         ]));
+    }
+
+    /**
+     * A lock store that counts how often a lock is extended; with a lifetime, every lock is taken for that long.
+     */
+    private function lockStore(?float $lifetime): InMemoryStore
+    {
+        $store = new class() extends InMemoryStore {
+            public int $extended = 0;
+
+            public function putOffExpiration(Key $key, float $ttl): void
+            {
+                // as a store whose locks expire, such as the database's
+                $key->reduceLifetime($ttl);
+                ++$this->extended;
+            }
+        };
+        $this->locks = new class($store, $lifetime) extends LockFactory {
+            public function __construct(PersistingStoreInterface $store, private ?float $lifetime)
+            {
+                parent::__construct($store);
+            }
+
+            public function createLock(
+                string $resource,
+                ?float $ttl = 300.0,
+                bool $autoRelease = true
+            ): SharedLockInterface {
+                return parent::createLock($resource, $this->lifetime ?? $ttl, $autoRelease);
+            }
+        };
+
+        return $store;
+    }
+
+    /**
+     * A merging run whose rows update objects 1002 onwards, and a merge that wrote every one of them.
+     */
+    private function recordRows(int $rows): void
+    {
+        $run = $this->branchRun(['state' => RunRecord::MERGING, 'total' => $rows, 'updated' => $rows, 'created' => 0]);
+        $this->runs->forgetRecorded($run);
+        for ($row = 2; $row < $rows + 2; ++$row) {
+            $sku = 'SKU-' . $row;
+            $this->runs->addRecorded(
+                $run,
+                new RecordedRow(
+                    $row,
+                    1000 + $row,
+                    null,
+                    $sku,
+                    'update',
+                    $sku,
+                    self::FOLDER,
+                    [$sku, 'Chair'],
+                    ['sku' => $sku]
+                )
+            );
+        }
+        $this->branches->statusAnswers = [MergeStatus::merged(
+            self::branch(),
+            array_map(static fn (int $row): ObjectRef => ObjectRef::of(1000 + $row), range(2, $rows + 1))
+        )];
     }
 
     /**
@@ -849,47 +914,53 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
         $this->assertLessThanOrEqual(200, max($this->cachedAtEvent), 'objects loaded 200 rows ago are let go');
     }
 
-    public function testALargeMergeKeepsItsFollowLockWhileItGoesThroughTheRows(): void
+    public function testAMergeExtendsItsFollowLockOnlyOnceItRunsShort(): void
     {
-        $store = new class() extends InMemoryStore {
-            public int $extended = 0;
-
-            public function putOffExpiration(Key $key, float $ttl): void
-            {
-                ++$this->extended;
-            }
-        };
-        $this->locks = new LockFactory($store);
-        $rows = 450;
-        $run = $this->branchRun(['state' => RunRecord::MERGING, 'total' => $rows, 'updated' => $rows, 'created' => 0]);
-        $this->runs->forgetRecorded($run);
-        for ($row = 2; $row < $rows + 2; ++$row) {
-            $sku = 'SKU-' . $row;
-            $this->runs->addRecorded(
-                $run,
-                new RecordedRow(
-                    $row,
-                    1000 + $row,
-                    null,
-                    $sku,
-                    'update',
-                    $sku,
-                    self::FOLDER,
-                    [$sku, 'Chair'],
-                    ['sku' => $sku]
-                )
-            );
-        }
-        $this->branches->statusAnswers = [MergeStatus::merged(
-            self::branch(),
-            array_map(static fn (int $row): ObjectRef => ObjectRef::of(1000 + $row), range(2, $rows + 1))
-        )];
+        $store = $this->lockStore(null);
+        $this->recordRows(450);
 
         $this->followInAWorker();
 
         $this->assertSame(RunRecord::DONE, $this->stored()->state);
-        // once as it is taken, then once per 200 rows: it never lapses while the rows are gone through
-        $this->assertSame(3, $store->extended);
+        $this->assertSame(1, $store->extended, 'taken, and not extended row by row while it has time left');
+    }
+
+    public function testAMergeWhoseRowsTakeLongKeepsItsFollowLock(): void
+    {
+        // a lock with less than half its time left at every row: as after rows that took long
+        $store = $this->lockStore(100.0);
+        $this->recordRows(450);
+
+        $this->followInAWorker();
+
+        $this->assertSame(RunRecord::DONE, $this->stored()->state);
+        $this->assertSame(1 + 450, $store->extended);
+    }
+
+    public function testARefusedMergeKeepsItsFollowLockWhileItGoesThroughTheRows(): void
+    {
+        $store = $this->lockStore(100.0);
+        $this->branchRun(['state' => RunRecord::MERGING]);
+        $this->branches->statusAnswers = [MergeStatus::refused(self::branch(), 3, [
+            new MergeProblem(ObjectRef::of(42), null, 'no', code: MergeProblemCode::NotAllowed),
+        ])];
+
+        $this->merge()->follow(AdHocRunFixtures::USER_ID, $this->fileId);
+
+        $this->assertSame(RunRecord::DECISION, $this->stored()->state);
+        $this->assertSame(1 + 3, $store->extended);
+    }
+
+    public function testAMergeWhoseStatusIsGoneKeepsItsFollowLockWhileItFailsTheRows(): void
+    {
+        $store = $this->lockStore(100.0);
+        $this->branchRun(['state' => RunRecord::MERGING]);
+        $this->branches->statusAnswers = [null];
+
+        $this->merge()->follow(AdHocRunFixtures::USER_ID, $this->fileId);
+
+        $this->assertSame(RunRecord::DONE, $this->stored()->state);
+        $this->assertSame(1 + 3, $store->extended);
     }
 
     public function testAMergeNoWorkerCanBeAskedToFollowStaysMergingForTheMaintenance(): void

@@ -60,6 +60,9 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
     // a merge that writes nothing for this long is given up: a run must not show as running for good
     private const int STALLED_AFTER_SECONDS = 1800;
 
+    // a follow's lock lasts this long; it is extended once less than half of it is left
+    private const float FOLLOW_LOCK_SECONDS = 300.0;
+
     // a merge's rows are read and their objects loaded this many at a time: a large run must fit a worker's memory
     private const int ROWS_BETWEEN_RELEASES = 200;
 
@@ -112,7 +115,10 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
     public function follow(int $userId, string $fileId): void
     {
         // a worker and the maintenance may both look: only one goes on with what the merge came to
-        $lock = $this->lockFactory->createLock(sprintf('data_importer_ad_hoc_merge_%d_%s', $userId, $fileId));
+        $lock = $this->lockFactory->createLock(
+            sprintf('data_importer_ad_hoc_merge_%d_%s', $userId, $fileId),
+            self::FOLLOW_LOCK_SECONDS
+        );
         if (!$lock->acquire()) {
             return;
         }
@@ -144,7 +150,7 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
             $user
         );
         if ($status === null) {
-            $this->failRemaining($run, $user, $this->messages->mergeInterrupted($user));
+            $this->failRemaining($run, $user, $this->messages->mergeInterrupted($user), $lock);
 
             return;
         }
@@ -252,20 +258,20 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
     private function apply(RunRecord $run, MergeStatus $status, User $user, ?LockInterface $following = null): RunRecord
     {
         return match ($status->state) {
-            MergeState::Running => $this->goingOn($run, $status, $user),
-            MergeState::Refused => $this->refused($run, $status, $user),
+            MergeState::Running => $this->goingOn($run, $status, $user, $following),
+            MergeState::Refused => $this->refused($run, $status, $user, $following),
             MergeState::Merged, MergeState::Partial => $this->merged($run, $status, $user, $following),
         };
     }
 
-    private function goingOn(RunRecord $run, MergeStatus $status, User $user): RunRecord
+    private function goingOn(RunRecord $run, MergeStatus $status, User $user, ?LockInterface $following): RunRecord
     {
         $now = time();
         $run = $run->merging($status->total, $status->done, $now);
         if ($run->stalled($now, self::STALLED_AFTER_SECONDS)) {
             $timedOut = $this->messages->mergeTimedOut($user);
 
-            return $this->failRemaining($run->withNotice($timedOut), $user, $timedOut);
+            return $this->failRemaining($run->withNotice($timedOut), $user, $timedOut, $following);
         }
 
         $this->runs->save($run);
@@ -285,7 +291,7 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
     /**
      * Nothing was written and the branch is open: the rows that cannot be saved wait for the user's decision.
      */
-    private function refused(RunRecord $run, MergeStatus $status, User $user): RunRecord
+    private function refused(RunRecord $run, MergeStatus $status, User $user, ?LockInterface $following): RunRecord
     {
         [$messages, $notice] = $this->rowProblems($run, $status->problems, $user);
         if ($messages === []) {
@@ -293,11 +299,12 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
             $notice ??= $this->messages->mergeProblem('other', null, $user);
             $this->closeBranchLogged($run, $user);
 
-            return $this->failRemaining($run->withNotice($notice), $user, $notice);
+            return $this->failRemaining($run->withNotice($notice), $user, $notice, $following);
         }
 
         $failures = $this->storedFailures($run);
         foreach ($this->runs->eachRecorded($run) as $row) {
+            self::keepFollowing($following);
             if (isset($messages[$row->row])) {
                 $run = $run->failedAfterWrite($row->action);
                 $failures[] = $row->failure($messages[$row->row]);
@@ -326,10 +333,9 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
         $created = [];
         $seen = 0;
         foreach ($this->runs->eachRecorded($run) as $row) {
+            self::keepFollowing($following);
             if (++$seen % self::ROWS_BETWEEN_RELEASES === 0) {
                 $this->memory->release();
-                // the lock would lapse during a long merge, and the maintenance would end the run a second time
-                $following?->refresh();
             }
             if (isset($saved[self::keyOf($row)]) || ($coveredAll && !isset($messages[$row->row]))) {
                 if ($row->token === null) {
@@ -352,14 +358,31 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
     }
 
     /**
+     * Without its lock the maintenance would take the follow up meanwhile and end the run a second time; the lock's
+     * own clock tells when to extend it, so rows that take long keep it as well as many quick ones.
+     */
+    private static function keepFollowing(?LockInterface $following): void
+    {
+        $left = $following?->getRemainingLifetime();
+        if ($left !== null && $left < self::FOLLOW_LOCK_SECONDS / 2) {
+            $following->refresh();
+        }
+    }
+
+    /**
      * Every row still in the branch fails with the same reason, and the run ends.
      * No merge wrote anything, so no object counts as saved by the run.
      */
-    private function failRemaining(RunRecord $run, User $user, string $message): RunRecord
-    {
+    private function failRemaining(
+        RunRecord $run,
+        User $user,
+        string $message,
+        ?LockInterface $following = null
+    ): RunRecord {
         $run = $run->withObjects([], []);
         $failures = $this->storedFailures($run);
         foreach ($this->runs->eachRecorded($run) as $row) {
+            self::keepFollowing($following);
             $run = $run->failedAfterWrite($row->action);
             $failures[] = $row->failure($message);
         }
