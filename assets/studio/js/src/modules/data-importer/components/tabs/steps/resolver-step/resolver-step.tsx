@@ -30,9 +30,11 @@ export interface ResolverStepProps {
   isActive: boolean
   // a host that derives Element Loading from its own data shows it read-only
   isElementLoadingLocked?: boolean
+  // limits the loading strategy's options to these types, e.g. ['attribute', 'id']
+  allowedLoadingStrategies?: readonly string[]
 }
 
-export const ResolverStep = ({ columnHeaderOptions, isActive, isElementLoadingLocked }: ResolverStepProps): React.JSX.Element => {
+export const ResolverStep = ({ columnHeaderOptions, isActive, isElementLoadingLocked, allowedLoadingStrategies }: ResolverStepProps): React.JSX.Element => {
   const { t } = useTranslation()
   const settings = useSettings()
 
@@ -76,6 +78,7 @@ export const ResolverStep = ({ columnHeaderOptions, isActive, isElementLoadingLo
         </DataImporterPanel>
 
         <LoadingPanel
+          allowedLoadingStrategies={ allowedLoadingStrategies }
           columnHeaderOptions={ columnHeaderOptions }
           // never false: an explicit false would make the fields editable in a read-only form
           disabled={ isElementLoadingLocked === true ? true : undefined }
