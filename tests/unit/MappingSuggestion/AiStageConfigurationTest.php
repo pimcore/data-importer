@@ -118,7 +118,7 @@ class AiStageConfigurationTest extends Unit
     }
 
     /**
-     * Mirrors the agent bundle's agents.paths node and the parameter its load() sets from it.
+     * Mirrors the agent bundle's skills.paths and agents.paths nodes and the parameter its load() sets from them.
      */
     private function agentExtension(): Extension
     {
@@ -133,6 +133,12 @@ class AiStageConfigurationTest extends Unit
                 $treeBuilder = new TreeBuilder('pimcore_agent');
                 $treeBuilder->getRootNode()
                     ->children()
+                        ->arrayNode('skills')
+                            ->addDefaultsIfNotSet()
+                            ->children()
+                                ->arrayNode('paths')->scalarPrototype()->end()->defaultValue([])->end()
+                            ->end()
+                        ->end()
                         ->arrayNode('agents')
                             ->addDefaultsIfNotSet()
                             ->children()

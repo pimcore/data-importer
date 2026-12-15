@@ -117,15 +117,15 @@ class PimcoreDataImporterExtensionTest extends Unit
     }
 
     /** an agent bundle released before the contributions node would reject the key */
-    public function testAnAgentBundleWithoutContributionsGetsTheSkillPathOnly(): void
+    public function testAnAgentBundleWithoutContributionsGetsThePathsOnly(): void
     {
         [$config] = $this->prepended(false)->getExtensionConfig('pimcore_agent');
 
         $this->assertArrayHasKey('skills', $config);
-        $this->assertArrayNotHasKey('agents', $config);
+        $this->assertArrayNotHasKey('contributions', $config['agents']);
     }
 
-    public function testAnAgentBundleWithoutAConfigurationTreeGetsTheSkillPathOnly(): void
+    public function testAnAgentBundleWithoutAConfigurationTreeGetsThePathsOnly(): void
     {
         $container = new ContainerBuilder();
         $container->setParameter('kernel.project_dir', '/app');
@@ -160,7 +160,7 @@ class PimcoreDataImporterExtensionTest extends Unit
 
         [$config] = $container->getExtensionConfig('pimcore_agent');
         $this->assertArrayHasKey('skills', $config);
-        $this->assertArrayNotHasKey('agents', $config);
+        $this->assertArrayNotHasKey('contributions', $config['agents']);
     }
 
     /** @param bool|null $contributions null: no agent bundle; else whether it takes contributions */

@@ -111,18 +111,22 @@ final class PimcoreDataImporterExtension extends Extension implements PrependExt
             $loader->load('doctrine_migrations.yml');
         }
 
-        // The Pimcore Agent Bundle reads agent skills from pimcore_agent.skills.paths.
-        // Contributing the path here, guarded on the extension being registered, keeps the
-        // integration optional: this bundle must not depend on the agent bundle.
+        // The Pimcore Agent Bundle reads agent skills from pimcore_agent.skills.paths and agents from
+        // pimcore_agent.agents.paths. Contributing them here, guarded on the extension being registered, keeps
+        // the integration optional: this bundle must not depend on the agent bundle.
         if ($container->hasExtension('pimcore_agent')) {
-            $agentConfig = ['skills' => ['paths' => [__DIR__ . '/../Resources/skills']]];
+            $agentConfig = [
+                'skills' => ['paths' => [__DIR__ . '/../Resources/skills']],
+                // the mapping suggestions' agent
+                'agents' => ['paths' => [dirname(__DIR__) . '/Resources/config/agents']],
+            ];
 
             // the Configuration agent takes its configuration kinds from the bundles that own them
             if (self::canPropose($container) && self::takesAgentContributions($container)) {
-                $agentConfig['agents'] = ['contributions' => ['configuration' => [
+                $agentConfig['agents']['contributions'] = ['configuration' => [
                     'pimcoreMcpServers' => ['pimcore-data-importer-read', 'pimcore-data-importer-propose'],
                     'skills' => ['data-importer-configuration'],
-                ]]];
+                ]];
             }
 
             $container->prependExtensionConfig('pimcore_agent', $agentConfig);
@@ -135,13 +139,6 @@ final class PimcoreDataImporterExtension extends Extension implements PrependExt
         if ($container->hasExtension('pimcore_generic_execution_engine')) {
             $container->prependExtensionConfig('pimcore_generic_execution_engine', [
                 'execution_context' => [CheckHandler::CONTEXT => ['error_handling' => 'continue_on_error']],
-            ]);
-        }
-
-        // the agent bundle is optional: with it, the mapping suggestions' agent is available
-        if ($container->hasExtension('pimcore_agent')) {
-            $container->prependExtensionConfig('pimcore_agent', [
-                'agents' => ['paths' => [dirname(__DIR__) . '/Resources/config/agents']],
             ]);
         }
     }
