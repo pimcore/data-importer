@@ -43,11 +43,18 @@ jest.mock('@pimcore/studio-ui-bundle/components', () => {
     Form,
     Space: Children,
     FormKit: { Panel: ({ children, title }: { children?: React.ReactNode, title?: string }) => <section aria-label={ title }>{ children }</section> },
-    Select: ({ disabled }: { disabled?: boolean }) => (
+    Select: ({ disabled, options }: { disabled?: boolean, options?: Array<{ value: string, label: string }> }) => (
       <select
         aria-label={ React.useContext(LabelContext) }
         disabled={ disabled ?? React.useContext(DisabledContext) }
-      />
+      >
+        { options?.map(({ value, label }) => (
+          <option
+            key={ value }
+            value={ value }
+          >{ label }</option>
+        )) }
+      </select>
     ),
     ManyToOneRelationPath: ({ disabled }: { disabled?: boolean }) => (
       <input
@@ -111,7 +118,7 @@ const attributeFields = [
 
 const loadingSettings = { dataSourceIndex: 'sku', attributeName: 'name' }
 
-const Host = ({ loadingStrategy, locked, form, formDisabled }: { loadingStrategy: string, locked?: boolean, form?: FormInstance, formDisabled?: boolean }): React.JSX.Element => (
+const Host = ({ loadingStrategy, locked, allowed, form, formDisabled }: { loadingStrategy: string, locked?: boolean, allowed?: readonly string[], form?: FormInstance, formDisabled?: boolean }): React.JSX.Element => (
   <Form
     disabled={ formDisabled }
     form={ form }
@@ -123,6 +130,7 @@ const Host = ({ loadingStrategy, locked, form, formDisabled }: { loadingStrategy
     } }
   >
     <ResolverStep
+      allowedLoadingStrategies={ allowed }
       columnHeaderOptions={ [{ value: 'sku', label: 'sku' }] }
       isActive
       isElementLoadingLocked={ locked }
@@ -131,6 +139,8 @@ const Host = ({ loadingStrategy, locked, form, formDisabled }: { loadingStrategy
 )
 
 const field = (name: string): HTMLInputElement | HTMLSelectElement => screen.getByLabelText<HTMLInputElement | HTMLSelectElement>(name, { exact: true })
+
+const strategyOptions = (): string[] => Array.from((field(loadingFields[0]) as HTMLSelectElement).options).map(option => option.value)
 
 afterEach(cleanup)
 
@@ -190,6 +200,37 @@ describe('ResolverStep', () => {
 
     expect(await screen.findByLabelText(attributeFields[3])).toBeTruthy()
     expect(result.current.getFieldsValue(true).resolverConfig.loadingStrategy).toEqual({ type: 'attribute', settings: loadingSettings })
+  })
+
+  it('offers every loading strategy without a limit', async () => {
+    render(<Host loadingStrategy="attribute" />)
+
+    expect(await screen.findByLabelText(attributeFields[3])).toBeTruthy()
+    expect(strategyOptions()).toEqual(['id', 'path', 'attribute'])
+  })
+
+  it('offers only the allowed loading strategies and keeps them editable', async () => {
+    render(<Host
+      allowed={ ['attribute', 'id'] }
+      loadingStrategy="attribute"
+           />)
+
+    expect(await screen.findByLabelText(attributeFields[3])).toBeTruthy()
+    expect(strategyOptions()).toEqual(['id', 'attribute'])
+    expect(attributeFields.map(name => field(name).disabled)).toEqual([false, false, false, false, false, false])
+  })
+
+  it('keeps a stored loading strategy outside the allowed ones in the form values', async () => {
+    const { result } = renderHook(() => Form.useForm()[0])
+    render(<Host
+      allowed={ ['attribute', 'id'] }
+      form={ result.current }
+      loadingStrategy="path"
+           />)
+
+    expect(await screen.findByLabelText(loadingFields[1])).toBeTruthy()
+    expect(strategyOptions()).toEqual(['id', 'attribute'])
+    expect(result.current.getFieldsValue(true).resolverConfig.loadingStrategy).toEqual({ type: 'path', settings: loadingSettings })
   })
 
   it('leaves the class editable under the lock', async () => {
