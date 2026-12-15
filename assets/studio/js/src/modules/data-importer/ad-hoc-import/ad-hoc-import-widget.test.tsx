@@ -11,7 +11,8 @@
 /* eslint-disable max-lines */
 import React from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { AdHocImportDialog } from './ad-hoc-import-dialog'
+import { AdHocImportWidget } from './ad-hoc-import-widget'
+import { importTabState } from './import-tab'
 import { type InspectedFile } from './file-step/file-step-state'
 import { UploadAborted, UploadFailed } from './file-step/upload-file'
 
@@ -68,10 +69,13 @@ jest.mock('../data-importer-api-slice-enhanced', () => ({
   useBundleDataImporterAdHocImportPreviewTransformationsMutation: () => [async () => await new Promise(() => {})]
 }))
 jest.mock('@pimcore/studio-ui-bundle/modules/element', () => ({ useElementHelper: () => ({ openElement: jest.fn() }) }))
-jest.mock('@pimcore/studio-ui-bundle/modules/widget-manager', () => ({ useWidgetManager: () => ({ openMainWidget: mockOpenMainWidget }) }))
+jest.mock('@pimcore/studio-ui-bundle/modules/widget-manager', () => ({
+  useWidgetManager: () => ({ openMainWidget: mockOpenMainWidget, closeWidget: (id: string) => mockCloseWidget(id) })
+}))
 
 const mockTrackError = jest.fn()
 const mockOpenMainWidget = jest.fn()
+const mockCloseWidget = jest.fn()
 const mockClasses = jest.fn()
 const mockUploadFile = jest.fn()
 const mockInspectFile = jest.fn()
@@ -140,16 +144,20 @@ interface Running {
   progress: (loaded: number, total: number) => void
 }
 
-const onClose = jest.fn()
+const TAB_ID = 'data-importer-ad-hoc-import-1'
+let unmountTab = (): void => {}
 
-const renderDialog = (folderPath = '/Products/Outdoor'): void => {
-  render(
-    <AdHocImportDialog
-      onClose={ onClose }
+const renderTab = (folderPath = '/Products/Outdoor'): void => {
+  unmountTab = render(
+    <AdHocImportWidget
+      tabId={ TAB_ID }
       target={ { folderId: 77, folderPath, folderLabel: 'Home' } }
     />
-  )
+  ).unmount
 }
+
+// Studio unmounts a tab's widget as the tab closes, from its title once confirmed where the import is in progress
+const closeTab = (): void => { unmountTab() }
 
 const dropFile = (name: string, size = 84000): Running => {
   const file = new File(['x'], name)
@@ -282,6 +290,7 @@ const chooseWhatToMatchBy = (): void => {
 }
 
 beforeEach(() => {
+  mockCloseWidget.mockImplementation(() => { closeTab() })
   mockClasses.mockReturnValue({ data: { items: [{ id: 'PROD', name: 'Product' }] }, isLoading: false })
   mockLoadMatchFields.mockReturnValue({
     currentData: { attributes: [{ key: 'sku', title: 'SKU' }, { key: 'name', title: 'Name', localized: true }] },
@@ -312,9 +321,9 @@ afterEach(() => {
 
 describe('the file step without a file', () => {
   it('names the folder and shows the first step, the drop zone and the objects panel', () => {
-    renderDialog()
+    renderTab()
 
-    expect(screen.getByRole('dialog', { name: 'Import file into Products / Outdoor' })).toBeTruthy()
+    expect(importTabState(TAB_ID)).toEqual({ inProgress: false, title: 'Import file into Products / Outdoor' })
     expect(screen.getByText('File', { selector: 'li' }).getAttribute('aria-current')).toBe('step')
     expect(screen.getByLabelText('drop zone')).toBeTruthy()
     expect(screen.getByRole('region', { name: 'Objects' })).toBeTruthy()
@@ -323,13 +332,13 @@ describe('the file step without a file', () => {
   })
 
   it('names the root folder by its label, as it has no path', () => {
-    renderDialog('/')
+    renderTab('/')
 
-    expect(screen.getByRole('dialog', { name: 'Import file into Home' })).toBeTruthy()
+    expect(importTabState(TAB_ID).title).toBe('Import file into Home')
   })
 
   it('has no column to choose yet and cannot go on', () => {
-    renderDialog()
+    renderTab()
 
     const column = screen.getByLabelText<HTMLSelectElement>('from column')
     expect(column.disabled).toBe(true)
@@ -338,7 +347,7 @@ describe('the file step without a file', () => {
   })
 
   it('takes the only class there is', () => {
-    renderDialog()
+    renderTab()
 
     expect(screen.getByLabelText<HTMLSelectElement>('Class').value).toBe('PROD')
   })
@@ -346,13 +355,13 @@ describe('the file step without a file', () => {
   it('leaves the choice among several classes', () => {
     mockClasses.mockReturnValue({ data: { items: [{ id: 'PROD', name: 'Product' }, { id: 'CAT', name: 'Category' }] }, isLoading: false })
 
-    renderDialog()
+    renderTab()
 
     expect(screen.getByLabelText<HTMLSelectElement>('Class').value).toBe('')
   })
 
   it('offers the fields of the chosen class, without localized ones', () => {
-    renderDialog()
+    renderTab()
 
     expect(mockLoadMatchFields).toHaveBeenLastCalledWith({ classId: 'PROD' }, { skip: false })
     const field = screen.getByLabelText<HTMLSelectElement>('Field')
@@ -363,14 +372,14 @@ describe('the file step without a file', () => {
   it('loads no fields before a class is chosen', () => {
     mockClasses.mockReturnValue({ data: { items: [] }, isLoading: false })
 
-    renderDialog()
+    renderTab()
 
     expect(mockLoadMatchFields).toHaveBeenLastCalledWith({ classId: '' }, { skip: true })
   })
 
   it('forgets the field when another class is chosen', () => {
     mockClasses.mockReturnValue({ data: { items: [{ id: 'PROD', name: 'Product' }, { id: 'CAT', name: 'Category' }] }, isLoading: false })
-    renderDialog()
+    renderTab()
     select('Class', 'PROD')
     select('Field', 'sku')
 
@@ -388,7 +397,7 @@ describe('while the fields of another class load', () => {
       isFetching: true
     })
 
-    renderDialog()
+    renderTab()
 
     expect(within(screen.getByLabelText('Field')).queryByText('SKU')).toBeNull()
   })
@@ -396,7 +405,7 @@ describe('while the fields of another class load', () => {
 
 describe('uploading', () => {
   it('posts to the folder and shows the progress, without the objects panel', () => {
-    renderDialog()
+    renderTab()
 
     const running = dropFile('northhike-autumn.xlsx')
     act(() => { running.progress(54000, 84000) })
@@ -411,7 +420,7 @@ describe('uploading', () => {
   })
 
   it('can be cancelled, which leaves nothing to delete', async () => {
-    renderDialog()
+    renderTab()
     const running = dropFile('prices.csv')
 
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Cancel upload' })) })
@@ -422,18 +431,18 @@ describe('uploading', () => {
     expect(screen.getByLabelText('drop zone')).toBeTruthy()
   })
 
-  it('is aborted when the dialog closes', async () => {
-    renderDialog()
+  it('is aborted when the tab closes', async () => {
+    renderTab()
     const running = dropFile('prices.csv')
 
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Cancel' })) })
 
     expect(running.abort).toHaveBeenCalled()
-    expect(onClose).toHaveBeenCalled()
+    expect(mockCloseWidget).toHaveBeenCalledWith(TAB_ID)
   })
 
-  it('is aborted when the dialog goes away', async () => {
-    renderDialog()
+  it('is aborted when the tab goes away', async () => {
+    renderTab()
     const running = dropFile('prices.csv')
 
     await act(async () => { cleanup() })
@@ -442,7 +451,7 @@ describe('uploading', () => {
   })
 
   it('ignores an answer that arrives after it was cancelled', async () => {
-    renderDialog()
+    renderTab()
     const running = dropFile('prices.csv')
     running.abort.mockImplementation(() => undefined)
 
@@ -454,7 +463,7 @@ describe('uploading', () => {
   })
 
   it('reports a refusal of the server and starts over', async () => {
-    renderDialog()
+    renderTab()
     const running = dropFile('prices.csv')
 
     await act(async () => { running.reject(new UploadFailed({ message: 'Access denied' })) })
@@ -464,7 +473,7 @@ describe('uploading', () => {
   })
 
   it('reports a broken connection and starts over', async () => {
-    renderDialog()
+    renderTab()
     const running = dropFile('prices.csv')
 
     await act(async () => { running.reject(new UploadFailed(null)) })
@@ -476,7 +485,7 @@ describe('uploading', () => {
 
 describe('a CSV the server read', () => {
   it('shows its numbers, its settings and its first rows', async () => {
-    renderDialog()
+    renderTab()
 
     await dropAndRead(csv)
 
@@ -492,7 +501,7 @@ describe('a CSV the server read', () => {
   })
 
   it('goes on once the class and what to match by are chosen', async () => {
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
     expect((nextButton() as HTMLButtonElement).disabled).toBe(true)
 
@@ -502,7 +511,7 @@ describe('a CSV the server read', () => {
   })
 
   it('matches by the object id with a column and no field', async () => {
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
 
     fireEvent.click(screen.getByRole('radio', { name: 'Object ID' }))
@@ -515,7 +524,7 @@ describe('a CSV the server read', () => {
   })
 
   it('cannot go on without rows', async () => {
-    renderDialog()
+    renderTab()
     await dropAndRead({ ...csv, rowCount: 0, firstRows: [] })
 
     chooseWhatToMatchBy()
@@ -524,7 +533,7 @@ describe('a CSV the server read', () => {
   })
 
   it('moves on to the mapping and back, keeping what was chosen', async () => {
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
     chooseWhatToMatchBy()
 
@@ -542,7 +551,7 @@ describe('a CSV the server read', () => {
   })
 
   it('keeps the chosen folder for new objects', async () => {
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
 
     fireEvent.change(screen.getByLabelText('folder'), { target: { value: '/Products/New' } })
@@ -554,7 +563,7 @@ describe('a CSV the server read', () => {
 describe('changing the settings', () => {
   it('reads the file again with them', async () => {
     mockInspectFile.mockResolvedValue({ data: { ...csv, delimiter: ',' } })
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
 
     await act(async () => { select('Delimiter', ',') })
@@ -568,7 +577,7 @@ describe('changing the settings', () => {
 
   it('reads again for an enclosure, an empty escape and the first row', async () => {
     mockInspectFile.mockResolvedValue({ data: csv })
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
 
     await act(async () => { fireEvent.change(screen.getByLabelText('Enclosure'), { target: { value: "'" } }) })
@@ -582,7 +591,7 @@ describe('changing the settings', () => {
   })
 
   it('does not read again while the enclosure is empty', async () => {
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
 
     await act(async () => { fireEvent.change(screen.getByLabelText('Enclosure'), { target: { value: '' } }) })
@@ -592,7 +601,7 @@ describe('changing the settings', () => {
   })
 
   it('shows the enclosure again when it is left empty', async () => {
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
 
     await act(async () => { fireEvent.change(screen.getByLabelText('Enclosure'), { target: { value: '' } }) })
@@ -605,7 +614,7 @@ describe('changing the settings', () => {
   it('keeps a change another one follows before the answer came, and shows what the server read', async () => {
     const answers: Array<(value: unknown) => void> = []
     mockInspectFile.mockImplementation(async () => await new Promise((resolve) => { answers.push(resolve) }))
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
 
     await act(async () => { fireEvent.change(screen.getByLabelText('Enclosure'), { target: { value: "'" } }) })
@@ -624,7 +633,7 @@ describe('changing the settings', () => {
 
   it('builds the next change on the answer, once it came', async () => {
     mockInspectFile.mockResolvedValue({ data: { ...csv, enclosure: '~' } })
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
 
     await act(async () => { fireEvent.change(screen.getByLabelText('Enclosure'), { target: { value: "'" } }) })
@@ -635,7 +644,7 @@ describe('changing the settings', () => {
 
   it('forgets a pending change with the file it was for', async () => {
     mockInspectFile.mockReturnValueOnce(new Promise(() => undefined))
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
     await act(async () => { fireEvent.change(screen.getByLabelText('Enclosure'), { target: { value: "'" } }) })
 
@@ -650,7 +659,7 @@ describe('changing the settings', () => {
   it('cannot go on while the file is being read', async () => {
     let answer: (value: unknown) => void = () => undefined
     mockInspectFile.mockReturnValue(new Promise((resolve) => { answer = resolve }))
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
     chooseWhatToMatchBy()
 
@@ -667,7 +676,7 @@ describe('changing the settings', () => {
   it('takes only the answer to the latest settings', async () => {
     const answers: Array<(value: unknown) => void> = []
     mockInspectFile.mockImplementation(async () => await new Promise((resolve) => { answers.push(resolve) }))
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
 
     await act(async () => { select('Delimiter', ',') })
@@ -681,7 +690,7 @@ describe('changing the settings', () => {
 
   it('forgets a matched column the file no longer has', async () => {
     mockInspectFile.mockResolvedValue({ data: { ...csv, hasHeaderRow: false, columns: [{ dataIndex: '0', label: '0' }], firstRows: [] } })
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
     chooseWhatToMatchBy()
 
@@ -693,7 +702,7 @@ describe('changing the settings', () => {
 
   it('keeps the settings of a file they make unreadable, so they can be changed back', async () => {
     mockInspectFile.mockResolvedValue({ data: { ...csv, refusal: 'unreadable', columns: [], firstRows: [] } })
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
 
     await act(async () => { select('Delimiter', ',') })
@@ -708,7 +717,7 @@ describe('changing the settings', () => {
   it('ignores an answer that arrives after the file was removed', async () => {
     let answer: (value: unknown) => void = () => undefined
     mockInspectFile.mockReturnValue(new Promise((resolve) => { answer = resolve }))
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
     await act(async () => { select('Delimiter', ',') })
 
@@ -720,7 +729,7 @@ describe('changing the settings', () => {
 
   it('starts over when the file is gone', async () => {
     mockInspectFile.mockResolvedValue({ error: { status: 404, data: {} } })
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
 
     await act(async () => { select('Delimiter', ',') })
@@ -732,7 +741,7 @@ describe('changing the settings', () => {
 
 describe('a read that fails while the file may still be there', () => {
   const failingRead = async (): Promise<void> => {
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
     mockInspectFile.mockResolvedValue({ error: { status: 500, data: {} } })
   }
@@ -751,7 +760,7 @@ describe('a read that fails while the file may still be there', () => {
   })
 
   it('keeps it after a broken connection as well', async () => {
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
     mockInspectFile.mockResolvedValue({ error: { status: 'FETCH_ERROR', error: 'offline' } })
 
@@ -784,7 +793,7 @@ describe('a read that fails while the file may still be there', () => {
     expect(settings.delimiter).toBe(';')
     expect(settings.enclosure).toBe('~')
 
-    fireEvent.click(screen.getByRole('button', { name: 'close dialog' }))
+    closeTab()
 
     expect(mockDeleteFile).toHaveBeenCalledWith({ fileId: 'file-1' })
   })
@@ -792,7 +801,7 @@ describe('a read that fails while the file may still be there', () => {
 
 describe('an XLSX the server read', () => {
   it('offers its sheets and says how many columns the first rows leave out', async () => {
-    renderDialog()
+    renderTab()
 
     await dropAndRead(xlsx, 'northhike-autumn.xlsx', 84000)
 
@@ -806,7 +815,7 @@ describe('an XLSX the server read', () => {
 
   it('shows the values of the first rows up to the left-out columns, whose own cell stays empty', async () => {
     const values = Array.from({ length: 14 }, (_, position) => `value ${position}`)
-    renderDialog()
+    renderTab()
 
     await dropAndRead({ ...xlsx, firstRows: [values] }, 'northhike-autumn.xlsx', 84000)
 
@@ -817,7 +826,7 @@ describe('an XLSX the server read', () => {
 
   it('reads the chosen sheet', async () => {
     mockInspectFile.mockResolvedValue({ data: { ...xlsx, sheetName: 'Prices' } })
-    renderDialog()
+    renderTab()
     await dropAndRead(xlsx, 'northhike-autumn.xlsx')
 
     await act(async () => { select('Sheet', 'Prices') })
@@ -828,7 +837,7 @@ describe('an XLSX the server read', () => {
 
   it('reads the first row with its switch', async () => {
     mockInspectFile.mockResolvedValue({ data: { ...xlsx, hasHeaderRow: false } })
-    renderDialog()
+    renderTab()
     await dropAndRead(xlsx, 'northhike-autumn.xlsx')
 
     await act(async () => { fireEvent.click(screen.getByLabelText('in the first row')) })
@@ -838,7 +847,7 @@ describe('an XLSX the server read', () => {
 
   describe('with a column chosen to match by', () => {
     const chooseFirstColumn = async (first: InspectedFile): Promise<void> => {
-      renderDialog()
+      renderTab()
       await dropAndRead(first, 'northhike-autumn.xlsx')
       select('Field', 'sku')
       select('from column', '0')
@@ -896,7 +905,7 @@ describe('an XLSX the server read', () => {
   })
 
   it('keeps the sheets of a workbook whose first sheet reaches too far', async () => {
-    renderDialog()
+    renderTab()
 
     await dropAndRead({ ...xlsx, refusal: 'too-many-cells', rowCount: 0, columns: [] }, 'catalogue.xlsx')
 
@@ -907,7 +916,7 @@ describe('an XLSX the server read', () => {
 
 describe('a refused file', () => {
   it('that reaches too far shows its size and offers nothing else', async () => {
-    renderDialog()
+    renderTab()
 
     await dropAndRead(refused({ type: 'xlsx', refusal: 'too-many-cells' }), 'northhike-full-catalogue.xlsx', 2100000)
 
@@ -920,7 +929,7 @@ describe('a refused file', () => {
   })
 
   it('that reaches too far says so and points to a configuration', async () => {
-    renderDialog()
+    renderTab()
     await dropAndRead(refused({ type: 'xlsx', refusal: 'too-many-cells' }), 'sparse.xlsx')
 
     expect(screen.getByRole('alert').textContent).toContain('This sheet reaches too far for an ad hoc import.')
@@ -928,7 +937,7 @@ describe('a refused file', () => {
   })
 
   it('that cannot be read names its type', async () => {
-    renderDialog()
+    renderTab()
 
     await dropAndRead(refused({ type: 'xlsx', refusal: 'unreadable' }), 'broken.xlsx', 2100000)
 
@@ -937,7 +946,7 @@ describe('a refused file', () => {
   })
 
   it('of another format the server found says which ones are taken', async () => {
-    renderDialog()
+    renderTab()
 
     await dropAndRead(refused({ type: null, refusal: 'wrong-format' }))
 
@@ -945,7 +954,7 @@ describe('a refused file', () => {
   })
 
   it('of another format is refused without uploading it', () => {
-    renderDialog()
+    renderTab()
 
     fireEvent.change(screen.getByLabelText('drop zone'), { target: { files: [new File(['x'], 'catalogue.pdf')] } })
 
@@ -955,7 +964,7 @@ describe('a refused file', () => {
   })
 
   it('can be removed without a delete, as nothing was kept, to try another', async () => {
-    renderDialog()
+    renderTab()
     await dropAndRead(refused({ type: 'xlsx', refusal: 'too-many-cells' }), 'big.xlsx')
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove file' }))
@@ -968,29 +977,38 @@ describe('a refused file', () => {
 
 describe('leaving', () => {
   it('removing the file deletes it and starts over', async () => {
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove file' }))
 
     expect(mockDeleteFile).toHaveBeenCalledWith({ fileId: 'file-1' })
     expect(screen.getByLabelText('drop zone')).toBeTruthy()
-    expect(onClose).not.toHaveBeenCalled()
+    expect(mockCloseWidget).not.toHaveBeenCalled()
   })
 
-  it.each([['Cancel'], ['close dialog']])('%s deletes the file and closes', async (name) => {
-    renderDialog()
+  it('Cancel closes the tab and deletes the file', async () => {
+    renderTab()
     await dropAndRead(csv)
 
-    fireEvent.click(screen.getByRole('button', { name }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(mockCloseWidget).toHaveBeenCalledWith(TAB_ID)
+    expect(mockDeleteFile).toHaveBeenCalledWith({ fileId: 'file-1' })
+  })
+
+  it('closing the tab deletes the file', async () => {
+    renderTab()
+    await dropAndRead(csv)
+
+    closeTab()
 
     expect(mockDeleteFile).toHaveBeenCalledWith({ fileId: 'file-1' })
-    expect(onClose).toHaveBeenCalled()
   })
 
   it('reports a file that could not be deleted', async () => {
     mockDeleteFile.mockResolvedValue({ error: { status: 500, data: {} } })
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -999,18 +1017,56 @@ describe('leaving', () => {
   })
 
   it('closing without a file deletes nothing', () => {
-    renderDialog()
+    renderTab()
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect(mockDeleteFile).not.toHaveBeenCalled()
-    expect(onClose).toHaveBeenCalled()
+    expect(mockCloseWidget).toHaveBeenCalledWith(TAB_ID)
+  })
+
+  // the tab's title asks before it closes while the import is in progress
+  it('is in progress from the upload on', async () => {
+    renderTab()
+    expect(importTabState(TAB_ID).inProgress).toBe(false)
+
+    const running = dropFile('prices.csv')
+    expect(importTabState(TAB_ID).inProgress).toBe(true)
+
+    await act(async () => { running.resolve(csv) })
+    expect(importTabState(TAB_ID).inProgress).toBe(true)
+  })
+
+  it('is not in progress with a file the server refused, which it does not keep', async () => {
+    renderTab()
+    await dropAndRead(refused({ type: null, refusal: 'wrong-format' }))
+
+    expect(importTabState(TAB_ID).inProgress).toBe(false)
+  })
+
+  it('is no longer in progress once the file is removed', async () => {
+    renderTab()
+    await dropAndRead(csv)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove file' }))
+
+    expect(importTabState(TAB_ID).inProgress).toBe(false)
+  })
+
+  it('aborts an upload as the tab closes', () => {
+    renderTab()
+    const running = dropFile('prices.csv')
+
+    closeTab()
+
+    expect(running.abort).toHaveBeenCalled()
+    expect(importTabState(TAB_ID)).toEqual({ inProgress: false })
   })
 })
 
 describe('the mapping step', () => {
   const toMapping = async (): Promise<void> => {
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
     chooseWhatToMatchBy()
     await act(async () => { fireEvent.click(nextButton()) })
@@ -1030,7 +1086,7 @@ describe('the mapping step', () => {
   it('names the file in the title from the mapping on', async () => {
     await toMapping()
 
-    expect(screen.getByRole('dialog', { name: 'Import prices.csv into Products / Outdoor' })).toBeTruthy()
+    expect(importTabState(TAB_ID).title).toBe('Import prices.csv into Products / Outdoor')
   })
 
   it('asks for the mapping of the class with the columns of the file and shows a row per column', async () => {
@@ -1050,7 +1106,7 @@ describe('the mapping step', () => {
   it('shows that it loads until the answer comes', async () => {
     let answer: (value: unknown) => void = () => {}
     mockLoadMapping.mockReturnValue(new Promise((resolve) => { answer = resolve }))
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
     chooseWhatToMatchBy()
     fireEvent.click(nextButton())
@@ -1121,7 +1177,7 @@ describe('the mapping step', () => {
     const sku = { dataIndex: '0', label: 'sku' }
     const name = { dataIndex: '1', label: 'name' }
     const toSheetMapping = async (first: InspectedFile): Promise<void> => {
-      renderDialog()
+      renderTab()
       await dropAndRead(first, 'northhike-autumn.xlsx')
       select('Field', 'sku')
       select('from column', '0')
@@ -1147,7 +1203,7 @@ describe('the mapping step', () => {
     it('makes a new mapping when the columns have no names, even for the same match column', async () => {
       const headerless = { ...xlsx, hasHeaderRow: false, columns: [{ dataIndex: '0', label: '0' }, { dataIndex: '1', label: '1' }] }
       mockInspectFile.mockResolvedValue({ data: { ...headerless, sheetName: 'Prices' } })
-      renderDialog()
+      renderTab()
       await dropAndRead(headerless, 'northhike-autumn.xlsx')
       select('Field', 'sku')
       select('from column', '0')
@@ -1167,7 +1223,7 @@ describe('the mapping step', () => {
   it('takes only the answer to the mapping asked for last', async () => {
     const answers: Array<(value: unknown) => void> = []
     mockLoadMapping.mockImplementation(async () => await new Promise((resolve) => { answers.push(resolve) }))
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
     chooseWhatToMatchBy()
     fireEvent.click(nextButton())
@@ -1200,7 +1256,7 @@ describe('the mapping step with a configuration', () => {
   }
 
   const toConfiguration = async (inspected: InspectedFile = csv): Promise<void> => {
-    renderDialog()
+    renderTab()
     await dropAndRead(inspected)
     chooseWhatToMatchBy()
     await act(async () => { fireEvent.click(nextButton()) })
@@ -1208,7 +1264,7 @@ describe('the mapping step with a configuration', () => {
   }
 
   it('loads the configurations only once they are to be used', async () => {
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
     chooseWhatToMatchBy()
     await act(async () => { fireEvent.click(nextButton()) })
@@ -1222,7 +1278,7 @@ describe('the mapping step with a configuration', () => {
   })
 
   it('names the preview as the next step on the mapping step', async () => {
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
     chooseWhatToMatchBy()
 
@@ -1312,7 +1368,7 @@ describe('the preview step', () => {
   }
 
   const toPreview = async (): Promise<void> => {
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
     chooseWhatToMatchBy()
     await act(async () => { fireEvent.click(nextButton()) })
@@ -1371,7 +1427,7 @@ describe('the preview step', () => {
   })
 
   it('checks with the chosen configuration instead of the columns mapped here', async () => {
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
     chooseWhatToMatchBy()
     await act(async () => { fireEvent.click(nextButton()) })
@@ -1534,7 +1590,7 @@ describe('the preview step', () => {
   it('goes on asking after a check left running on the way back and on, without starting it again', async () => {
     let answer: (value: unknown) => void = () => {}
     mockStartCheck.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
-    renderDialog()
+    renderTab()
     await dropAndRead(csv)
     chooseWhatToMatchBy()
     await act(async () => { fireEvent.click(nextButton()) })
@@ -1554,15 +1610,14 @@ describe('the preview step', () => {
     expect(screen.getByText('All 4 rows checked')).toBeTruthy()
   })
 
-  it('cancels a check still going when the dialog is closed', async () => {
+  it('cancels a check still going when the tab is closed', async () => {
     mockLoadCheckStatus.mockResolvedValue({ data: checkStatus({ state: 'running', processedRows: 10, totalRows: 6000 }) })
     await toPreview()
 
-    fireEvent.click(screen.getByLabelText('close dialog'))
+    closeTab()
 
     expect(mockAbortCheck).toHaveBeenCalledWith({ jobRunId: 41 })
     expect(mockDeleteFile).toHaveBeenCalledWith({ fileId: 'file-1' })
-    expect(onClose).toHaveBeenCalled()
   })
 
   describe('importing', () => {
@@ -1606,13 +1661,71 @@ describe('the preview step', () => {
       expect(screen.getByRole('button', { name: 'Close, keep running' })).toBeTruthy()
     })
 
-    it('goes on in the background when the dialog is closed, keeping the file', async () => {
+    it('is no longer in progress once the run started', async () => {
+      await toPreview()
+      expect(importTabState(TAB_ID).inProgress).toBe(true)
+
+      await act(async () => { fireEvent.click(importButton()) })
+
+      expect(importTabState(TAB_ID).inProgress).toBe(false)
+    })
+
+    describe('closed while the server has not answered the start', () => {
+      let answer: (result: unknown) => void = () => {}
+
+      const startUnanswered = async (): Promise<void> => {
+        mockStartRun.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+        await startImport()
+      }
+
+      it('stays in progress until the server took the run', async () => {
+        await startUnanswered()
+
+        expect(importTabState(TAB_ID).inProgress).toBe(true)
+
+        await act(async () => { answer({ data: {} }) })
+
+        expect(importTabState(TAB_ID).inProgress).toBe(false)
+      })
+
+      it('keeps the file for a run the server takes', async () => {
+        await startUnanswered()
+
+        closeTab()
+        await act(async () => { answer({ data: {} }) })
+
+        expect(mockDeleteFile).not.toHaveBeenCalled()
+      })
+
+      it('deletes the file once the server refuses the run', async () => {
+        await startUnanswered()
+
+        closeTab()
+        expect(mockDeleteFile).not.toHaveBeenCalled()
+        await act(async () => { answer({ error: { status: 500 } }) })
+
+        expect(mockDeleteFile).toHaveBeenCalledWith({ fileId: 'file-1' })
+      })
+    })
+
+    it('goes on in the background when its tab is closed, keeping the file', async () => {
+      mockLoadRun.mockReturnValue({ refetch: mockRefetchRun, data: runAnswer({}) })
+      await startImport()
+
+      closeTab()
+
+      expect(mockDeleteFile).not.toHaveBeenCalled()
+      expect(mockDiscardRun).not.toHaveBeenCalled()
+      expect(mockAbortCheck).not.toHaveBeenCalled()
+    })
+
+    it('goes on in the background on “Close, keep running”, keeping the file', async () => {
       mockLoadRun.mockReturnValue({ refetch: mockRefetchRun, data: runAnswer({}) })
       await startImport()
 
       fireEvent.click(screen.getByRole('button', { name: 'Close, keep running' }))
 
-      expect(onClose).toHaveBeenCalled()
+      expect(mockCloseWidget).toHaveBeenCalledWith(TAB_ID)
       expect(mockDeleteFile).not.toHaveBeenCalled()
       expect(mockDiscardRun).not.toHaveBeenCalled()
     })
@@ -1628,7 +1741,7 @@ describe('the preview step', () => {
 
       expect(mockDiscardRun).toHaveBeenCalledWith({ fileId: 'file-1' })
       expect(mockDeleteFile).not.toHaveBeenCalled()
-      expect(onClose).toHaveBeenCalled()
+      expect(mockCloseWidget).toHaveBeenCalledWith(TAB_ID)
     })
 
     it('opens the objects the run updated in a tab of their own, keeping the run for it', async () => {
@@ -1642,7 +1755,7 @@ describe('the preview step', () => {
         component: 'data-importer-ad-hoc-import-objects',
         config: expect.objectContaining({ label: 'Import · prices.csv', fileId: 'file-1', kind: 'updated', updated: 2 })
       }))
-      expect(onClose).toHaveBeenCalled()
+      expect(mockCloseWidget).toHaveBeenCalledWith(TAB_ID)
       expect(mockDiscardRun).not.toHaveBeenCalled()
     })
 
@@ -1654,7 +1767,7 @@ describe('the preview step', () => {
       await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Close' })) })
 
       expect(mockTrackError).toHaveBeenCalled()
-      expect(onClose).toHaveBeenCalled()
+      expect(mockCloseWidget).toHaveBeenCalledWith(TAB_ID)
     })
 
     it('offers the failed rows for download', async () => {
@@ -1759,7 +1872,7 @@ describe('the preview step', () => {
         await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Discard import' })) })
 
         expect(mockDiscardRun).toHaveBeenCalledWith({ fileId: 'file-1' })
-        expect(onClose).toHaveBeenCalled()
+        expect(mockCloseWidget).toHaveBeenCalledWith(TAB_ID)
         expect(mockDeleteFile).not.toHaveBeenCalled()
       })
 
@@ -1771,7 +1884,7 @@ describe('the preview step', () => {
         await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Discard import' })) })
 
         expect(mockTrackError).toHaveBeenCalled()
-        expect(onClose).not.toHaveBeenCalled()
+        expect(mockCloseWidget).not.toHaveBeenCalled()
       })
 
       it('stays on the decision when merging or going back fails', async () => {
@@ -1788,13 +1901,12 @@ describe('the preview step', () => {
         expect(screen.getByText('1 row cannot be saved.')).toBeTruthy()
       })
 
-      it('keeps the import waiting when the dialog is closed', async () => {
+      it('keeps the import waiting when the tab is closed', async () => {
         mockLoadRun.mockReturnValue({ refetch: mockRefetchRun, data: deciding() })
         await startImport()
 
-        fireEvent.click(screen.getByLabelText('close dialog'))
+        closeTab()
 
-        expect(onClose).toHaveBeenCalled()
         expect(mockDiscardRun).not.toHaveBeenCalled()
         expect(mockDeleteFile).not.toHaveBeenCalled()
       })
@@ -1806,7 +1918,7 @@ describe('the preview step', () => {
           data: fileId === 'waiting-1' ? deciding() : undefined
         }))
 
-        renderDialog()
+        renderTab()
 
         expect(mockListWaitingRuns).toHaveBeenCalledWith({ folderId: 77 }, { refetchOnMountOrArgChange: true })
         expect(screen.getByText('An import of autumn.xlsx into this folder is waiting for your decision.')).toBeTruthy()
@@ -1820,7 +1932,7 @@ describe('the preview step', () => {
           isFetching: true
         })
 
-        renderDialog()
+        renderTab()
 
         expect(mockListWaitingRuns).toHaveBeenCalledWith({ folderId: 77 }, { refetchOnMountOrArgChange: true })
         expect(mockLoadRun).not.toHaveBeenCalledWith({ fileId: 'waiting-1' }, expect.anything())

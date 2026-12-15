@@ -45,13 +45,11 @@ export interface FileCheck {
   pause: () => void
   // the run refused the check: the next visit of the preview checks again
   forget: () => void
-  // the dialog closes: a check still going is of no use any more
-  abandon: () => void
 }
 
 // a start waiting for the server's answer
 interface PendingStart {
-  // the dialog closed, or the check was forgotten or replaced meanwhile: the check it starts is of no use
+  // the tab closed, or the check was forgotten or replaced meanwhile: the check it starts is of no use
   dropped: boolean
 }
 
@@ -259,13 +257,8 @@ export const useFileCheck = (): FileCheck => {
     jobRunId.current = null
   }
 
-  const abandon = (): void => {
-    drop()
-    changePhase({ kind: 'idle' })
-  }
-
-  // nothing of the check outlives the dialog
+  // nothing of the check outlives the tab
   useEffect(() => () => { drop() }, [])
 
-  return { phase, check, retry, cancel, pause, forget, abandon }
+  return { phase, check, retry, cancel, pause, forget }
 }

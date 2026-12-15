@@ -9,30 +9,33 @@
  */
 
 import { AdHocImportModule } from '.'
-import { AdHocImportHost } from './ad-hoc-import-host'
+import type { Widget } from '@pimcore/studio-ui-bundle/modules/widget-manager'
+import { AdHocImportWidget } from './ad-hoc-import-widget'
 import { ImportObjectsWidget } from './import-objects/import-objects-widget'
+import { forgetImportTab, setImportTabState } from './import-tab'
+import { ImportTabTitle } from './import-tab-title'
 
 const mockContextMenu = { registerToSlot: jest.fn() }
-const mockComponents = { registerToSlot: jest.fn() }
 const mockWidgets = { registerWidget: jest.fn() }
+const mockGet = jest.fn()
 
 jest.mock('@pimcore/studio-ui-bundle', () => ({
   container: {
-    get: (id: string) => ({ 'context-menu': mockContextMenu, widgets: mockWidgets })[id] ?? mockComponents
+    get: (id: string) => mockGet(id)
   }
 }))
 jest.mock('@pimcore/studio-ui-bundle/app', () => ({
   serviceIds: {
     'App/ContextMenuRegistry/ContextMenuRegistry': 'context-menu',
-    'App/ComponentRegistry/ComponentRegistry': 'components',
-    widgetManager: 'widgets'
+    widgetManager: 'widgets',
+    widgetRestorerRegistry: 'widget-restorers'
   }
 }))
 jest.mock('@pimcore/studio-ui-bundle/modules/app', () => ({
-  contextMenuConfig: { dataObjectTree: { name: 'data-object.tree', priority: { addFolder: 120, rename: 200 } } },
-  componentConfig: { leftSidebar: { slot: { name: 'leftSidebar.slot' } } }
+  contextMenuConfig: { dataObjectTree: { name: 'data-object.tree', priority: { addFolder: 120, rename: 200 } } }
 }))
-jest.mock('./ad-hoc-import-host', () => ({ AdHocImportHost: () => null }))
+jest.mock('./ad-hoc-import-widget', () => ({ AdHocImportWidget: () => null }))
+jest.mock('./import-tab-title', () => ({ ImportTabTitle: () => null }))
 jest.mock('./import-objects/import-objects-widget', () => ({ ImportObjectsWidget: () => null }))
 jest.mock('./use-import-file-menu-item', () => ({
   useImportFileMenuItem: () => ({ key: 'importFile' }),
@@ -44,6 +47,16 @@ interface Entry { slot: string, name: string, priority: number, useMenuItem: (co
 const registeredEntries = (): Entry[] => mockContextMenu.registerToSlot.mock.calls
   .map(([slot, entry]: [string, Omit<Entry, 'slot'>]) => ({ slot, ...entry }))
   .sort((a: Entry, b: Entry) => a.priority - b.priority)
+
+beforeEach(() => {
+  mockGet.mockImplementation((id: string) => ({ 'context-menu': mockContextMenu, widgets: mockWidgets })[id])
+  mockWidgets.registerWidget.mockClear()
+})
+
+type TabNode = Parameters<NonNullable<Widget['isModified']>>[0]
+
+const registeredWidget = (name: string): Widget =>
+  mockWidgets.registerWidget.mock.calls.map(([widget]) => widget).find((widget: { name: string }) => widget.name === name)
 
 describe('AdHocImportModule', () => {
   it('adds the menu item to the data object tree between two dividers, after adding and before renaming', () => {
@@ -61,19 +74,30 @@ describe('AdHocImportModule', () => {
     expect(entries[2].priority).toBeLessThan(200)
   })
 
-  it('keeps the host of the dialog mounted', () => {
+  it('registers the import as a tab whose title asks before an import in progress is closed', () => {
     AdHocImportModule.onInit()
 
-    const [slot, entry] = mockComponents.registerToSlot.mock.calls[0]
-    expect(slot).toBe('leftSidebar.slot')
-    expect(entry.component).toBe(AdHocImportHost)
+    const widget = registeredWidget('data-importer-ad-hoc-import')
+    expect(widget.component).toBe(AdHocImportWidget)
+    expect(widget.titleComponent).toBe(ImportTabTitle)
+
+    const node = { getId: () => 'data-importer-ad-hoc-import-1' } as unknown as TabNode
+    expect(widget.isModified!(node)).toBe(false)
+    setImportTabState('data-importer-ad-hoc-import-1', { inProgress: true })
+    expect(widget.isModified!(node)).toBe(true)
+    forgetImportTab('data-importer-ad-hoc-import-1')
+  })
+
+  // Studio drops a tab no restorer supports from the saved layout and closes it on restore
+  it('registers no restorer, so a reload does not bring an import tab back', () => {
+    AdHocImportModule.onInit()
+
+    expect(mockGet).not.toHaveBeenCalledWith('widget-restorers')
   })
 
   it('registers the tab that lists the objects an import saved', () => {
     AdHocImportModule.onInit()
 
-    const [widget] = mockWidgets.registerWidget.mock.calls[0]
-    expect(widget.name).toBe('data-importer-ad-hoc-import-objects')
-    expect(widget.component).toBe(ImportObjectsWidget)
+    expect(registeredWidget('data-importer-ad-hoc-import-objects').component).toBe(ImportObjectsWidget)
   })
 })

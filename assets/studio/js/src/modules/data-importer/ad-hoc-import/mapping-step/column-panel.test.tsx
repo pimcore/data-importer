@@ -46,7 +46,7 @@ const answer = (given: Partial<TransformationAnswer> = {}): TransformationAnswer
 
 const onFits = jest.fn()
 
-const renderPanel = (given: Partial<ColumnPanelProps> = {}): void => {
+const renderPanel = (given: Partial<ColumnPanelProps> = {}, container?: HTMLElement): void => {
   render(
     <ColumnPanel
       fields={ [field] }
@@ -65,7 +65,8 @@ const renderPanel = (given: Partial<ColumnPanelProps> = {}): void => {
       source={ source }
       tab="transformations"
       { ...given }
-    />
+    />,
+    container === undefined ? undefined : { container }
   )
 }
 
@@ -195,6 +196,19 @@ describe('the side panel of a column', () => {
     fireEvent.keyDown(document.body, { key: 'Enter' })
 
     expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('keeps Escape for the tree and other tabs once it is in an import tab', () => {
+    const onClose = jest.fn()
+    const { container } = render(<div data-ad-hoc-import-tab />)
+    render(<button type="button">In the tree</button>)
+    renderPanel({ onClose }, container.firstElementChild as HTMLElement)
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'In the tree' }), { key: 'Escape' })
+    expect(onClose).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(screen.getByRole('complementary', { name: 'Column Bezeichnung' }), { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   it('describes one row at both ends of the chain, the first with a value', async () => {

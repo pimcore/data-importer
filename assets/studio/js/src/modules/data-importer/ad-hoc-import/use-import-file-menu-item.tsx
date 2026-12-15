@@ -14,8 +14,9 @@ import { Icon, useTreePermission, type ItemType, type TreeNodeProps } from '@pim
 import { isAllowed } from '@pimcore/studio-ui-bundle/modules/auth'
 import { checkElementPermission } from '@pimcore/studio-ui-bundle/modules/element'
 import { TreePermission } from '@pimcore/studio-ui-bundle/modules/perspectives'
+import { useWidgetManager } from '@pimcore/studio-ui-bundle/modules/widget-manager'
 import { BOLD } from './dialog-layout'
-import { openAdHocImport } from './dialog-store'
+import { adHocImportTab, titlePath, type AdHocImportTarget } from './import-tab'
 
 export const AD_HOC_IMPORT_PERMISSION = 'plugin_data_importer_ad_hoc_import'
 
@@ -72,6 +73,7 @@ const useCanImportFile = (node: TreeNodeProps): boolean => {
 export const useImportFileMenuItem = (node: TreeNodeProps): ItemType => {
   const { t } = useTranslation()
   const { styles } = useStyles()
+  const { openMainWidget } = useWidgetManager()
 
   return {
     label: <span className={ styles.label }>{t('data-importer.ad-hoc-import.menu-item')}</span>,
@@ -79,11 +81,15 @@ export const useImportFileMenuItem = (node: TreeNodeProps): ItemType => {
     icon: <Icon value="upload-import" />,
     hidden: !useCanImportFile(node),
     onClick: () => {
-      openAdHocImport({
+      const target: AdHocImportTarget = {
         folderId: Number.parseInt(node.id),
         folderPath: node.metaData?.dataObject?.fullPath ?? `/${node.label}`,
         folderLabel: node.label
-      })
+      }
+      openMainWidget(adHocImportTab(target, t('data-importer.ad-hoc-import.title', {
+        path: titlePath(target),
+        interpolation: { escapeValue: false }
+      })))
     }
   }
 }

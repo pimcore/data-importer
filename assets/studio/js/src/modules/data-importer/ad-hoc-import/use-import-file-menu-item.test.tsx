@@ -11,7 +11,6 @@
 import type { ReactElement } from 'react'
 import { act, render, renderHook, screen } from '@testing-library/react'
 import type { TreeNodeProps } from '@pimcore/studio-ui-bundle/components'
-import { closeAdHocImport, useAdHocImportTarget } from './dialog-store'
 import { useImportFileDivider, useImportFileMenuItem, AD_HOC_IMPORT_PERMISSION } from './use-import-file-menu-item'
 
 jest.mock('@pimcore/studio-ui-bundle/app', () => jest.requireActual<object>('../../../../test/support/ad-hoc-import'))
@@ -24,9 +23,11 @@ jest.mock('@pimcore/studio-ui-bundle/modules/element', () => ({
   checkElementPermission: (permissions: Record<string, boolean>, key: string) => permissions[key]
 }))
 jest.mock('@pimcore/studio-ui-bundle/modules/perspectives', () => ({ TreePermission: { AddObject: 'addObject' } }))
+jest.mock('@pimcore/studio-ui-bundle/modules/widget-manager', () => ({ useWidgetManager: () => ({ openMainWidget: mockOpenMainWidget }) }))
 
 let mockDeniedTreeAction: string | undefined
 const mockIsAllowed = jest.fn()
+const mockOpenMainWidget = jest.fn()
 
 const folder = (given: object = {}): TreeNodeProps => ({
   id: '77',
@@ -46,7 +47,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  act(() => { closeAdHocImport() })
+  mockOpenMainWidget.mockReset()
 })
 
 describe('the menu item', () => {
@@ -86,23 +87,41 @@ describe('the menu item', () => {
     expect(item(folder()).hidden).toBe(true)
   })
 
-  it('opens the dialog for the folder', () => {
-    const { result } = renderHook(() => useAdHocImportTarget())
-    expect(result.current).toBeNull()
-
+  it('opens the import of the folder in a main tab', () => {
     const menuItem = item(folder())
     act(() => { menuItem.onClick() })
 
-    expect(result.current).toEqual({ folderId: 77, folderPath: '/Products/Outdoor', folderLabel: 'Outdoor' })
+    expect(mockOpenMainWidget).toHaveBeenCalledTimes(1)
+    const [tab] = mockOpenMainWidget.mock.calls[0]
+    expect(tab).toEqual({
+      name: 'Import file into Products / Outdoor',
+      id: tab.config.tabId,
+      component: 'data-importer-ad-hoc-import',
+      config: {
+        label: 'Import file into Products / Outdoor',
+        icon: { type: 'name', value: 'upload-import' },
+        tabId: tab.config.tabId,
+        target: { folderId: 77, folderPath: '/Products/Outdoor', folderLabel: 'Outdoor' }
+      }
+    })
+  })
+
+  it('opens a tab of its own for every import, also into the same folder', () => {
+    const menuItem = item(folder())
+    act(() => { menuItem.onClick() })
+    act(() => { menuItem.onClick() })
+
+    const [[first], [second]] = mockOpenMainWidget.mock.calls
+    expect(first.id).not.toBe(second.id)
   })
 
   it('falls back to the label for a node without its object', () => {
-    const { result } = renderHook(() => useAdHocImportTarget())
-
     const menuItem = item(folder({ label: 'home', metaData: {} }))
     act(() => { menuItem.onClick() })
 
-    expect(result.current).toEqual({ folderId: 77, folderPath: '/home', folderLabel: 'home' })
+    const [tab] = mockOpenMainWidget.mock.calls[0]
+    expect(tab.config.target).toEqual({ folderId: 77, folderPath: '/home', folderLabel: 'home' })
+    expect(tab.name).toBe('Import file into home')
   })
 
   it('sets the entry off with a divider where it shows', () => {

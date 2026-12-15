@@ -38,7 +38,7 @@ const useStyles = createStyles(({ token, css }) => ({
 export interface MapWithSwitchProps {
   value: MapWith
   onChange: (mapWith: MapWith) => void
-  // a divider across the dialog below the row, where no band follows it
+  // a divider across the tab below the row, where no band follows it
   divided?: boolean
 }
 

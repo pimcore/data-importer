@@ -11,7 +11,7 @@
 // the design's bold; Studio's fontWeightStrong is 600
 export const BOLD = 700
 
-// the modal's content padding, which a line across the whole dialog spans
+// the import tab's side padding, which a line across the whole tab spans
 export const DIALOG_PADDING = 24
 
 // a panel's title, line and content share the dialog's left edge
