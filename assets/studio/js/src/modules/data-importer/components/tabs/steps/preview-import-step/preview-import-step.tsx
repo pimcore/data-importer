@@ -10,18 +10,17 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { createColumnHelper, type ColumnDef } from '@tanstack/react-table'
-import { Dropdown, DropdownButton, Box, Flex, Grid, IconButton, ImportModal, SearchInput, Form } from '@pimcore/studio-ui-bundle/components'
+import { Dropdown, DropdownButton, Box, Flex, Grid, IconButton, SearchInput, Form } from '@pimcore/studio-ui-bundle/components'
 import { useTranslation } from '@pimcore/studio-ui-bundle/app'
-import { getPrefix } from '@pimcore/studio-ui-bundle/api'
 import { ApiError, trackError } from '@pimcore/studio-ui-bundle/modules/app'
-import {
-  useBundleDataImporterConfigCopyPreviewMutation
-} from '../../../../data-importer-api-slice.gen'
-import { useBundleDataImporterConfigGetQuery } from '../../../../data-importer-api-slice-enhanced'
+import { isNotFoundError, withApiMessage } from '../../../../utils/api-error-message'
+import { useStoredConfigQuery } from '../../../../hooks/use-stored-config-query'
 import { transformFormToBackend, type BackendConfiguration } from '../../../../utils/transformers'
 import { type DataImporterFormValues } from '../../../../types'
 import { StepHeading } from '../step-heading/step-heading'
 import { usePreviewRecordQuery } from '../shared/use-preview-record-query'
+import { usePreviewDataActions } from '../shared/use-preview-data-actions'
+import { ConfigProvider } from 'antd'
 
 export interface PreviewImportStepProps {
   configName: string
@@ -37,11 +36,6 @@ interface PreviewRow {
   mapped?: boolean
 }
 
-const isNotFoundError = (error: unknown): boolean => {
-  if (typeof error !== 'object' || error === null) return false
-  return (error as { status?: unknown }).status === 404
-}
-
 const columnHelper = createColumnHelper<PreviewRow>()
 
 export const PreviewImportStep = ({ configName, isActive, onPreviewDataChange }: PreviewImportStepProps): React.JSX.Element => {
@@ -50,9 +44,8 @@ export const PreviewImportStep = ({ configName, isActive, onPreviewDataChange }:
 
   const [recordIndex, setRecordIndex] = useState(0)
   const [searchText, setSearchText] = useState('')
-  const [uploadModalOpen, setUploadModalOpen] = useState(false)
 
-  const { data: configData } = useBundleDataImporterConfigGetQuery({ name: configName })
+  const { data: configData } = useStoredConfigQuery(configName)
 
   const getBackendConfig = useCallback((): BackendConfiguration => {
     const formValues = form.getFieldsValue(true) as DataImporterFormValues
@@ -61,7 +54,6 @@ export const PreviewImportStep = ({ configName, isActive, onPreviewDataChange }:
     return transformFormToBackend(formValues, existingConfig)
   }, [form, configData])
 
-  const [copyPreview, { isLoading: isCopying, error: copyPreviewError }] = useBundleDataImporterConfigCopyPreviewMutation()
   const {
     dataPreview,
     currentRecordIndex,
@@ -82,13 +74,17 @@ export const PreviewImportStep = ({ configName, isActive, onPreviewDataChange }:
   useEffect(() => {
     if (previewError === undefined || previewError === null) return
     if (isNotFoundError(previewError)) return
-    trackError(new ApiError(previewError))
+    trackError(new ApiError(withApiMessage(previewError)))
   }, [previewError])
 
-  useEffect(() => {
-    if (copyPreviewError === undefined) return
-    trackError(new ApiError(copyPreviewError))
-  }, [copyPreviewError])
+  const { upload, copyFromSource, isCopying, uploadModal } = usePreviewDataActions({
+    configName,
+    getCurrentConfig: getBackendConfig,
+    onPreviewDataChange: () => {
+      fetchPreview(0, { forceRefetch: true })
+      onPreviewDataChange?.()
+    }
+  })
 
   const handlePrev = (): void => {
     const newIndex = Math.max(0, recordIndex - 1)
@@ -99,35 +95,17 @@ export const PreviewImportStep = ({ configName, isActive, onPreviewDataChange }:
     fetchPreview(recordIndex + 1)
   }
 
-  const handleCopyFromSource = async (): Promise<void> => {
-    const result = await copyPreview({
-      name: configName,
-      bundleDataImporterCopyPreviewParameters: {
-        currentConfig: getBackendConfig()
-      }
-    })
-
-    if ('error' in result) {
-      return
-    }
-
-    fetchPreview(0, { forceRefetch: true })
-    onPreviewDataChange?.()
-  }
-
   const dropdownItems = [
     {
       key: 'upload',
       label: t('data-importer.preview-import.upload-file'),
-      onClick: () => {
-        setUploadModalOpen(true)
-      }
+      onClick: upload
     },
     {
       key: 'copy',
       label: t('data-importer.preview-import.copy-from-source'),
       onClick: () => {
-        void handleCopyFromSource()
+        void copyFromSource()
       }
     }
   ]
@@ -181,30 +159,34 @@ export const PreviewImportStep = ({ configName, isActive, onPreviewDataChange }:
           >
             <StepHeading>{ t('data-importer.preview-import.title') }</StepHeading>
 
-            <Dropdown menu={ { items: dropdownItems } }>
-              <DropdownButton
-                disabled={ isWorking }
+            { /* provisioning and paging preview data reads the source, never the configuration:
+                 they stay live where the form is read-only, so a reviewer can look at the data */ }
+            <ConfigProvider componentDisabled={ false }>
+              <Dropdown menu={ { items: dropdownItems } }>
+                <DropdownButton
+                  disabled={ isWorking }
+                  type="default"
+                >
+                  { t('data-importer.preview-import.choose-preview-data') }
+                </DropdownButton>
+              </Dropdown>
+
+              <IconButton
+                disabled={ isWorking || recordIndex <= 0 }
+                icon={ { value: 'chevron-left' } }
+                onClick={ handlePrev }
+                tooltip={ { title: t('data-importer.preview-import.prev') } }
                 type="default"
-              >
-                { t('data-importer.preview-import.choose-preview-data') }
-              </DropdownButton>
-            </Dropdown>
+              />
 
-            <IconButton
-              disabled={ isWorking || recordIndex <= 0 }
-              icon={ { value: 'chevron-left' } }
-              onClick={ handlePrev }
-              tooltip={ { title: t('data-importer.preview-import.prev') } }
-              type="default"
-            />
-
-            <IconButton
-              disabled={ isWorking }
-              icon={ { value: 'chevron-right' } }
-              onClick={ handleNext }
-              tooltip={ { title: t('data-importer.preview-import.next') } }
-              type="default"
-            />
+              <IconButton
+                disabled={ isWorking }
+                icon={ { value: 'chevron-right' } }
+                onClick={ handleNext }
+                tooltip={ { title: t('data-importer.preview-import.next') } }
+                type="default"
+              />
+            </ConfigProvider>
           </Flex>
 
           <SearchInput
@@ -226,17 +208,7 @@ export const PreviewImportStep = ({ configName, isActive, onPreviewDataChange }:
         isLoading={ isWorking }
       />
 
-      <ImportModal
-        action={ `${getPrefix()}/bundle/data-importer/config/${configName}/upload-preview` }
-        onOpenChange={ (nextOpen) => { setUploadModalOpen(nextOpen) } }
-        onUploadSuccess={ () => {
-          setUploadModalOpen(false)
-          fetchPreview(0, { forceRefetch: true })
-          onPreviewDataChange?.()
-        } }
-        open={ uploadModalOpen }
-        title={ t('data-importer.preview-import.upload-file') }
-      />
+      { uploadModal }
     </>
   )
 }

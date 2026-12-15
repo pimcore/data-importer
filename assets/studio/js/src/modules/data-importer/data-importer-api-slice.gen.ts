@@ -22,7 +22,11 @@ const injectedRtkApi = api
             >({
                 query: (queryArg) => ({
                     url: `/pimcore-studio/api/bundle/data-importer/classificationstore/key-name`,
-                    params: { keyId: queryArg.keyId },
+                    params: {
+                        keyId: queryArg.keyId,
+                        classId: queryArg.classId,
+                        fieldName: queryArg.fieldName,
+                    },
                 }),
                 providesTags: ["Bundle Data Importer"],
             }),
@@ -117,6 +121,7 @@ const injectedRtkApi = api
             >({
                 query: (queryArg) => ({
                     url: `/pimcore-studio/api/bundle/data-importer/config/${queryArg.name}`,
+                    params: { maskCredentials: queryArg.maskCredentials },
                 }),
                 providesTags: ["Bundle Data Importer"],
             }),
@@ -489,8 +494,12 @@ export type BundleDataImporterClassificationstoreLoadAttributesApiArg = {
 export type BundleDataImporterClassificationstoreLoadKeyNameApiResponse =
     /** status 200 The resolved group name and key name, or the key ID as fallback */ BundleDataImporterClassificationStoreKeyNameResponse;
 export type BundleDataImporterClassificationstoreLoadKeyNameApiArg = {
-    /** The classification store key ID in group-key format (e.g., "1-5") */
+    /** The classification store key reference: "<GROUP_IDENTIFIER>:<KEY_IDENTIFIER>" or the integer pair "<GROUP_ID>-<KEY_ID>", optionally followed by "#<VARIANT>" */
     keyId: string;
+    /** The class of the mapping, which names the store an identifier reference is resolved in */
+    classId?: string;
+    /** The classification store field of the mapping */
+    fieldName?: string;
 };
 export type BundleDataImporterClassificationstoreLoadKeysApiResponse =
     /** status 200 Paginated list of classification store key-group relations with total count */ BundleDataImporterClassificationStoreKeysResponse;
@@ -553,6 +562,8 @@ export type BundleDataImporterConfigGetApiResponse =
 export type BundleDataImporterConfigGetApiArg = {
     /** Name of the configuration */
     name: string;
+    /** Mask the loader credentials, for a view that does not save the configuration */
+    maskCredentials?: boolean;
 };
 export type BundleDataImporterConfigSaveApiResponse =
     /** status 200 Successfully saved configuration with updated details */ BundleDataImporterConfigurationDetail;
@@ -612,6 +623,10 @@ export type BundleDataImporterConfigUploadPreviewApiArg = {
     body: {
         /** Preview data file to upload */
         file: Blob;
+        /** Change set under review (UUID): previews are kept apart and a proposed-only config is accepted */
+        previewScope?: string;
+        /** The context the change set is kept in, when its author keeps it in one */
+        previewContext?: string;
     };
 };
 export type BundleDataImporterConnectionListApiResponse =
@@ -810,12 +825,16 @@ export type BundleDataImporterClassificationStoreKeyNameResponse = {
     additionalAttributes?: {
         [key: string]: string | number | boolean | object;
     };
-    /** The key ID (group-key format) */
+    /** The key reference, as it was asked for when the key could not be resolved */
     keyId?: any;
     /** The group name */
     groupName?: any;
     /** The key name */
     keyName?: any;
+    /** The variant names the key declares */
+    variants?: string[];
+    /** Whether the key is kept per language in the field it was asked for */
+    localized?: any;
 };
 export type BundleDataImporterClassificationStoreKeysResponse = {
     /** AdditionalAttributes */
@@ -834,6 +853,8 @@ export type BundleDataImporterClassificationStoreKeysResponse = {
         keyDescription?: string;
         /** Combined group-key ID */
         id?: string;
+        /** Combined group-key identifier, null when the group or the key has none */
+        identifier?: any;
         /** Sort order */
         sorter?: number;
         /** Group name */
@@ -860,6 +881,10 @@ export type BundleDataImporterCalculateTransformationResultTypeParameters = {
         transformationPipeline?: object[];
         dataTarget?: object;
     };
+    /** Change set under review (UUID): previews are kept apart and a proposed-only config is accepted */
+    previewScope?: string;
+    /** The context the change set is kept in, when its author keeps it in one */
+    previewContext?: string;
 };
 export type BundleDataImporterTransformationResultPreviewsResponse = {
     /** AdditionalAttributes */
@@ -892,6 +917,8 @@ export type BundleDataImporterImportProgressResponse = {
     processedItems: number;
     /** Progress as a ratio between 0 and 1 */
     progress: number;
+    /** Whether the last import stopped after an error, with Stop Import on Error enabled */
+    stoppedAfterError: boolean;
 };
 export type BundleDataImporterCopyPreviewParameters = {
     /** Optional unsaved in-progress configuration from the UI. When provided, the loader uses these settings instead of the saved configuration. */
@@ -904,6 +931,10 @@ export type BundleDataImporterCopyPreviewParameters = {
         mappingConfig?: object;
         executionConfig?: object;
     };
+    /** Change set under review (UUID): previews are kept apart and a proposed-only config is accepted */
+    previewScope?: string;
+    /** The context the change set is kept in, when its author keeps it in one */
+    previewContext?: string;
 };
 export type BundleDataImporterConfigurationDetail = {
     /** AdditionalAttributes */
@@ -1007,6 +1038,10 @@ export type BundleDataImporterLoadPreviewParameters = {
     };
     /** Zero-based record number to preview from the data source */
     recordNumber?: number;
+    /** Change set under review (UUID): previews are kept apart and a proposed-only config is accepted */
+    previewScope?: string;
+    /** The context the change set is kept in, when its author keeps it in one */
+    previewContext?: string;
 };
 export type BundleDataImporterImportStartResponse = {
     /** AdditionalAttributes */

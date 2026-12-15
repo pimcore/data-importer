@@ -8,7 +8,7 @@
  *  @license    Pimcore Open Core License (POCL)
  */
 
-import React, { useMemo, useState } from 'react'
+import React, { useCallback, useMemo, useState } from 'react'
 import cn from 'classnames'
 import { Steps, type StepItem, Flex } from '@pimcore/studio-ui-bundle/components'
 import { useTranslation } from '@pimcore/studio-ui-bundle/app'
@@ -24,14 +24,23 @@ import { Box } from '@pimcore/studio-ui-bundle/components'
 
 export interface DataSetupTabProps {
   configName: string
+  /** drive the step from outside; omit to keep the tab's own state */
+  activeStep?: number
+  onStepChange?: (step: number) => void
 }
 
-export const DataSetupTab = ({ configName }: DataSetupTabProps): React.JSX.Element => {
+export const DataSetupTab = ({ configName, activeStep, onStepChange }: DataSetupTabProps): React.JSX.Element => {
   const { t } = useTranslation()
   const { styles } = useStyles()
-  const [currentStep, setCurrentStep] = useState(0)
+  const [ownStep, setOwnStep] = useState(0)
+  const currentStep = activeStep ?? ownStep
+  const setCurrentStep = (step: number): void => {
+    setOwnStep(step)
+    onStepChange?.(step)
+  }
   // Bumped on preview-data change so dependent steps refresh their column lists.
   const [previewVersion, setPreviewVersion] = useState(0)
+  const bumpPreviewVersion = useCallback((): void => { setPreviewVersion((v) => v + 1) }, [])
 
   const RESOLVER_STEP_INDEX = 2
   const PROCESSING_STEP_INDEX = 4
@@ -71,7 +80,10 @@ export const DataSetupTab = ({ configName }: DataSetupTabProps): React.JSX.Eleme
         </Box>
 
         <div className={ cn(styles.stepContentMapping, !isMappingStep && styles.stepContentMappingHidden) }>
-          <MappingStep isActive={ isMappingStep } />
+          <MappingStep
+            isActive={ isMappingStep }
+            onPreviewDataChange={ bumpPreviewVersion }
+          />
         </div>
 
         <div className={ cn(styles.stepContent, currentStep !== 0 && styles.stepContentHidden) }>
@@ -82,7 +94,7 @@ export const DataSetupTab = ({ configName }: DataSetupTabProps): React.JSX.Eleme
           <PreviewImportStep
             configName={ configName }
             isActive={ currentStep === 1 }
-            onPreviewDataChange={ () => { setPreviewVersion((v) => v + 1) } }
+            onPreviewDataChange={ bumpPreviewVersion }
           />
         </div>
 

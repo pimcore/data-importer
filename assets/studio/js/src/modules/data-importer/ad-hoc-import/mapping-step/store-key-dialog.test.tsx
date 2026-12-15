@@ -23,8 +23,8 @@ jest.mock('../../components/tabs/steps/advanced-mapping-modal/step-target/classi
     classId: string
     fieldName: string
     transformationResultType: string
-    useKeysQuery: (arg: object, options: { skip: boolean }) => { data?: { data: Array<{ id: string, groupName?: string, keyName?: string }> } }
-    onSelect: (keyId: string, row?: object) => void
+    useKeysQuery: (arg: object, options: { skip: boolean }) => { data?: { data: Array<{ id: string, identifier?: string, groupName?: string, keyName?: string }> } }
+    onSelect: (keyReference: string, row?: { id: string }) => void
     onClose: () => void
     takenKeyIds?: string[]
     takenKeyHint?: string
@@ -37,7 +37,7 @@ jest.mock('../../components/tabs/steps/advanced-mapping-modal/step-target/classi
           <button
             disabled={ takenKeyIds?.includes(row.id) }
             key={ row.id }
-            onClick={ () => { onSelect(row.id, row) } }
+            onClick={ () => { onSelect(row.identifier ?? row.id, row) } }
             title={ takenKeyIds?.includes(row.id) === true ? takenKeyHint : undefined }
             type="button"
           >
@@ -97,6 +97,23 @@ describe('the key dialog of the ad hoc import', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onClose).toHaveBeenCalled()
   })
+  it('gives the key by group and key id even where the store names it by identifier', () => {
+    mockKeysQuery.mockReturnValue({ data: { data: [{ id: '2-4', identifier: 'dimensions:width', groupName: 'Dimensions', keyName: 'Width' }], total: 1 }, isFetching: false })
+    const onSelect = jest.fn()
+
+    render(
+      <StoreKeyDialog
+        classId="PROD"
+        fieldName="attributes"
+        onClose={ jest.fn() }
+        onSelect={ onSelect }
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Width' }))
+    expect(onSelect).toHaveBeenCalledWith({ id: '2-4', label: 'Dimensions › Width' })
+  })
+
   it('marks the keys other columns already go into', () => {
     mockKeysQuery.mockReturnValue({ data: { data: [{ id: '2-4', groupName: 'Dimensions', keyName: 'Width' }, { id: '2-5', groupName: 'Dimensions', keyName: 'Height' }], total: 2 }, isFetching: false })
 

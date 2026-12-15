@@ -10,7 +10,8 @@
 
 import { useEffect, useMemo, useRef } from 'react'
 import { Form } from '@pimcore/studio-ui-bundle/components'
-import { useBundleDataImporterConfigGetQuery } from '../data-importer-api-slice-enhanced'
+import { useStoredConfigQuery } from './use-stored-config-query'
+import { usePreviewContext, usePreviewScope } from '../components/preview-scope'
 import { useBundleDataImporterConfigLoadColumnHeadersQuery } from '../data-importer-api-slice.gen'
 import { transformFormToBackend, type BackendConfiguration } from '../utils/transformers'
 import { type DataImporterFormValues } from '../types'
@@ -33,7 +34,9 @@ export const useColumnHeaderOptions = (
   previewVersion: number = 0
 ): ColumnHeaderOption[] => {
   const form = Form.useFormInstance()
-  const { data: configData } = useBundleDataImporterConfigGetQuery({ name: configName })
+  const { data: configData } = useStoredConfigQuery(configName)
+  const previewScope = usePreviewScope()
+  const previewContext = usePreviewContext()
 
   const loaderConfigType = Form.useWatch(['loaderConfig', 'type']) as string | undefined
   const interpreterConfigType = Form.useWatch(['interpreterConfig', 'type']) as string | undefined
@@ -46,13 +49,15 @@ export const useColumnHeaderOptions = (
     return {
       name: configName,
       bundleDataImporterCopyPreviewParameters: {
+        previewScope,
+        previewContext,
         currentConfig: {
           loaderConfig: backendConfig.loaderConfig,
           interpreterConfig: backendConfig.interpreterConfig
         }
       }
     }
-  }, [configName, configData, form, loaderConfigType, interpreterConfigType])
+  }, [configName, configData, form, loaderConfigType, interpreterConfigType, previewScope, previewContext])
 
   const { data: liveHeaders, refetch } = useBundleDataImporterConfigLoadColumnHeadersQuery(
     headersRequest!,

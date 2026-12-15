@@ -22,6 +22,7 @@ import { type StoreKey } from './mapping-state'
 export const useAdHocStoreKeys: ClassificationStoreKeysQuery = ({ classId, fieldName, start, limit, searchfilter }, options) =>
   useBundleDataImporterAdHocImportLoadClassificationStoreKeysQuery({ classId, fieldName, start, limit, searchfilter }, options)
 
+// the ad hoc import names a key by `<group id>-<key id>` (StoreKey::fromId), never by its identifier
 export const storeKeyOf = (keyId: string, row?: ClassificationStoreKeyRow): StoreKey => ({
   id: keyId,
   label: row?.groupName !== undefined && row.keyName !== undefined ? `${row.groupName} › ${row.keyName}` : keyId
@@ -44,7 +45,7 @@ export const StoreKeyDialog = ({ classId, fieldName, onClose, onSelect, takenKey
       classId={ classId }
       fieldName={ fieldName }
       onClose={ onClose }
-      onSelect={ (keyId, row) => { onSelect(storeKeyOf(keyId, row)) } }
+      onSelect={ (keyReference, row) => { onSelect(storeKeyOf(row?.id ?? keyReference, row)) } }
       open
       takenKeyHint={ t('data-importer.ad-hoc-import.mapping.key-taken') }
       takenKeyIds={ takenKeyIds }

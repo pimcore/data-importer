@@ -9,7 +9,7 @@
  */
 
 import React, { useEffect, useMemo, useState } from 'react'
-import { useAppDispatch, useTranslation } from '@pimcore/studio-ui-bundle/app'
+import { useTranslation } from '@pimcore/studio-ui-bundle/app'
 import {
   Button,
   Flex,
@@ -25,7 +25,7 @@ import {
   type BundleDataImporterClassificationstoreLoadKeysApiArg,
   type BundleDataImporterClassificationStoreKeysResponse
 } from '../../../../../../data-importer-api-slice.gen'
-import { api } from '../../../../../../data-importer-api-slice-enhanced'
+import { keyReferenceOfRow } from '../../../../../../dynamic-types/data-target/classificationstore/classification-store-variant'
 import { useStyles } from './classification-store-key-modal.styles'
 
 export interface ClassificationStoreKeyRow {
@@ -34,6 +34,7 @@ export interface ClassificationStoreKeyRow {
   groupId?: number
   keyName?: string
   keyDescription?: string
+  identifier?: string | null
   groupName?: string
 }
 
@@ -43,7 +44,8 @@ export interface ClassificationStoreKeyModalProps {
   fieldName: string
   transformationResultType: string
   onClose: () => void
-  onSelect: (keyId: string, row?: ClassificationStoreKeyRow) => void
+  // the key's identifier where it has one, else `<group id>-<key id>`; the row it was chosen in
+  onSelect: (keyReference: string, row?: ClassificationStoreKeyRow) => void
   // where the keys come from; the configuration's endpoint unless a caller has its own
   useKeysQuery?: ClassificationStoreKeysQuery
   // keys that can't be chosen here, with the reason shown when one is selected
@@ -71,7 +73,6 @@ export const ClassificationStoreKeyModal = ({
 }: ClassificationStoreKeyModalProps): React.JSX.Element => {
   const { t } = useTranslation()
   const { styles } = useStyles()
-  const dispatch = useAppDispatch()
 
   const [searchTerm, setSearchTerm] = useState('')
   const [page, setPage] = useState(1)
@@ -206,23 +207,8 @@ export const ClassificationStoreKeyModal = ({
           disabled={ selectedRowId === null || selectionTaken }
           onClick={ () => {
             if (selectedRowId !== null) {
-              // Pre-seed the key-name cache from the row we already have, so the
-              // selected key's label shows immediately instead of after a refetch.
               const selectedRow = rows.find((row) => row.id === selectedRowId)
-              if (selectedRow !== undefined) {
-                void dispatch(
-                  api.util.upsertQueryData(
-                    'bundleDataImporterClassificationstoreLoadKeyName',
-                    { keyId: selectedRowId },
-                    {
-                      keyId: selectedRowId,
-                      groupName: selectedRow.groupName,
-                      keyName: selectedRow.keyName
-                    }
-                  )
-                )
-              }
-              onSelect(selectedRowId, selectedRow)
+              onSelect(selectedRow === undefined ? selectedRowId : keyReferenceOfRow(selectedRow), selectedRow)
             }
           } }
           type="primary"

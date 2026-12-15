@@ -25,5 +25,5 @@ interface ConfigurationDetailHydratorInterface
     /**
      * @throws Exception
      */
-    public function hydrate(Configuration $configuration): ConfigurationDetail;
+    public function hydrate(Configuration $configuration, bool $maskCredentials = false): ConfigurationDetail;
 }

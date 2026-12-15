@@ -9,6 +9,7 @@
  */
 
 import { container, type AbstractModule } from '@pimcore/studio-ui-bundle'
+import { registerChangeControlReviewSurface } from './change-control/register-review-surface'
 import { type DynamicTypeDataHubAdapterRegistry, bundleServiceIds as dataHubServiceIds } from '@pimcore/data-hub'
 import { bundleServiceIds } from '../../config/service-ids'
 import {
@@ -40,6 +41,9 @@ import {
   DynamicTypeTransformerAsGeopoint,
   DynamicTypeTransformerAsGeopolygon,
   DynamicTypeTransformerAsGeopolyline,
+  DynamicTypeTransformerAsNumericRange,
+  DynamicTypeTransformerAsExternalImage,
+  DynamicTypeTransformerQuantityValueRange,
   DynamicTypeTransformerLoadDataObject,
   DynamicTypeTransformerImportAsset
 } from './dynamic-types/transformer'
@@ -221,6 +225,9 @@ export const DataImporterModule: AbstractModule = {
     container.bind(bundleServiceIds['DataImporter/DynamicTypes/Transformer/AsGeopoint']).to(DynamicTypeTransformerAsGeopoint).inSingletonScope()
     container.bind(bundleServiceIds['DataImporter/DynamicTypes/Transformer/AsGeopolygon']).to(DynamicTypeTransformerAsGeopolygon).inSingletonScope()
     container.bind(bundleServiceIds['DataImporter/DynamicTypes/Transformer/AsGeopolyline']).to(DynamicTypeTransformerAsGeopolyline).inSingletonScope()
+    container.bind(bundleServiceIds['DataImporter/DynamicTypes/Transformer/AsNumericRange']).to(DynamicTypeTransformerAsNumericRange).inSingletonScope()
+    container.bind(bundleServiceIds['DataImporter/DynamicTypes/Transformer/AsExternalImage']).to(DynamicTypeTransformerAsExternalImage).inSingletonScope()
+    container.bind(bundleServiceIds['DataImporter/DynamicTypes/Transformer/QuantityValueRange']).to(DynamicTypeTransformerQuantityValueRange).inSingletonScope()
     container.bind(bundleServiceIds['DataImporter/DynamicTypes/Transformer/ImportAsset']).to(DynamicTypeTransformerImportAsset).inSingletonScope()
 
     // Register all types into the registry
@@ -254,6 +261,9 @@ export const DataImporterModule: AbstractModule = {
       bundleServiceIds['DataImporter/DynamicTypes/Transformer/AsGeopoint'],
       bundleServiceIds['DataImporter/DynamicTypes/Transformer/AsGeopolygon'],
       bundleServiceIds['DataImporter/DynamicTypes/Transformer/AsGeopolyline'],
+      bundleServiceIds['DataImporter/DynamicTypes/Transformer/AsNumericRange'],
+      bundleServiceIds['DataImporter/DynamicTypes/Transformer/AsExternalImage'],
+      bundleServiceIds['DataImporter/DynamicTypes/Transformer/QuantityValueRange'],
       bundleServiceIds['DataImporter/DynamicTypes/Transformer/LoadDataObject'],
       bundleServiceIds['DataImporter/DynamicTypes/Transformer/ImportAsset']
     ] as const
@@ -278,5 +288,9 @@ export const DataImporterModule: AbstractModule = {
     targetRegistry.registerDynamicType(container.get(bundleServiceIds['DataImporter/DynamicTypes/DataTarget/Classificationstore']))
     targetRegistry.registerDynamicType(container.get(bundleServiceIds['DataImporter/DynamicTypes/DataTarget/ClassificationStoreBatch']))
     targetRegistry.registerDynamicType(container.get(bundleServiceIds['DataImporter/DynamicTypes/DataTarget/ManyToManyRelation']))
+
+    // Change Control binds its registries in its own onInit, so this defers to after the
+    // whole init pass rather than racing it; a module has no later hook.
+    registerChangeControlReviewSurface()
   }
 }

@@ -23,12 +23,18 @@ export interface UseMappingStepLoaderResult {
   initialLoadDone: boolean
   sourceRows: SourceRow[]
   hasPreviewError: boolean
+  /** why reading the preview data failed, undefined after an answer */
+  previewLoadError: unknown
+  /** reads the preview file again after it was uploaded or copied */
+  reloadPreviewData: () => void
   attributesMap: Record<string, ClassAttribute[]>
   setAttributesMap: React.Dispatch<React.SetStateAction<Record<string, ClassAttribute[]>>>
   classId: string | undefined
   mappingAttrMapKeyList: string[] | undefined
   getMappingConfig: () => MappingConfigItem[]
   getSourcePreviewConfig: () => BackendConfiguration
+  /** the form as the backend would store it — what a preview request should describe */
+  getBackendConfig: () => BackendConfiguration
 }
 
 export function parseClassAttribute (raw: object): ClassAttribute {

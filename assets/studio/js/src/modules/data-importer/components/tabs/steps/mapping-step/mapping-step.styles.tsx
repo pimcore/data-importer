@@ -19,12 +19,13 @@ export const useStyles = createStyles(({ css, token }) => {
     // Three-column flex layout: left(flex:2) + center(46px fixed) + right(flex:3)
     // DataSetupTab gives this div a real bounded height via flex:1 + min-height:0,
     // so height:100% and overflow:hidden here are clean — no JS measurement needed.
-    // min-width:800px combined with overflow:auto on stepContentMapping shows a
-    // horizontal scrollbar if the viewport is too narrow.
+    // min-width combined with overflow:auto on stepContentMapping shows a horizontal
+    // scrollbar if the viewport is too narrow; 680px still fits the editor beside a
+    // 320px review rail in a 90vw modal on a 1200px screen.
     mappingLayout: css`
       width: 100%;
       height: 100%;
-      min-width: 900px;
+      min-width: 680px;
     `,
 
     mappingLayoutLeft: css`
@@ -212,6 +213,14 @@ export const useStyles = createStyles(({ css, token }) => {
         transition: border-color 0.15s, border-style 0.15s;
       }
 
+      // with preview mode on the panel and its Preview row read as one bordered box: the
+      // panel opens its bottom, the row draws the box's sides and bottom
+      &:has([data-preview-row]) .ant-collapse {
+        border-bottom-left-radius: 0 !important;
+        border-bottom-right-radius: 0 !important;
+        border-bottom-color: transparent !important;
+      }
+
       &.dnd--drag-active .ant-collapse {
         border-style: dashed !important;
         border-color: ${token.colorBorder} !important;
@@ -273,7 +282,7 @@ export const useStyles = createStyles(({ css, token }) => {
     mappingsContent: css`
       flex: 1;
       padding: 0 ${token.paddingMD}px ${token.paddingMD}px 0;
-      margin-top: -10px;
+      margin-top: 0;
     `,
 
     // ── Empty state ───────────────────────────────────────────────────────
@@ -405,10 +414,17 @@ export const useStyles = createStyles(({ css, token }) => {
     `,
 
     // Warning indicator: small orange exclamation circle shown above the arrow
-    arrowWarningBadge: css`
+    // a mapping in its warning state: the icon before its title, the title in warning colour
+    warningTitle: css`
+      display: inline-flex;
+      align-items: center;
+      gap: ${token.marginXS}px;
+      min-width: 0;
+      color: ${token.colorWarningText};
+    `,
+    warningTitleIcon: css`
       display: flex;
       align-items: center;
-      justify-content: center;
       color: ${token.colorWarning};
       font-size: ${token.fontSizeLG}px;
       line-height: 1;
@@ -583,6 +599,17 @@ export const useStyles = createStyles(({ css, token }) => {
       }
 
       animation: mapping-item-slide-in 400ms ease-in-out;
+    `,
+    // a review marks a row in its header: the mark, and for a dropped row the label struck
+    annotatedTitle: css`
+      display: inline-flex;
+      align-items: center;
+      gap: ${token.marginXS}px;
+      min-width: 0;
+    `,
+    removedTitle: css`
+      text-decoration: line-through;
+      color: ${token.colorTextTertiary};
     `
   }
 })

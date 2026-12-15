@@ -18,6 +18,7 @@ import {
 } from '@pimcore/studio-ui-bundle/components'
 import { useTranslation } from '@pimcore/studio-ui-bundle/app'
 import { ApiError, trackError } from '@pimcore/studio-ui-bundle/modules/app'
+import { withApiMessage } from '../../../../utils/api-error-message'
 import {
   useBundleDataImporterConfigStartImportMutation,
   useBundleDataImporterConfigCancelExecutionMutation,
@@ -27,6 +28,7 @@ import { DataImporterPanel } from '../../steps/data-importer-panel/data-importer
 import { ManualExecutionButton } from '../manual-execution-button/manual-execution-button'
 import { useConfigCapabilities } from '../../../config-capabilities-context'
 import { useStyles } from '../../execution-tab.styles'
+import { getIdleStatusKey } from './idle-status-key'
 
 const POLL_INTERVAL_MS = 5000
 
@@ -90,22 +92,37 @@ export const ExecutionStatus = ({ configName, isDirty }: ExecutionStatusProps): 
 
     if ('error' in result) {
       if (result.error !== undefined) {
-        trackError(new ApiError(result.error))
+        trackError(new ApiError(withApiMessage(result.error)))
       }
       void messageApi.error(t('data-importer.execution.start-import.error'))
       return
     }
 
-    if (result.data.success) {
-      void messageApi.success(t('data-importer.execution.start-import.success'))
-      // Immediately show progress bar at 0, resetting any previous run's values
-      setOptimisticProgress({ processedItems: 0, totalItems: progressData?.totalItems ?? 0, progress: 0 })
-      setOptimisticRunning(true)
-      setHasCompleted(false)
-    } else {
+    if (!result.data.success) {
       void messageApi.error(t('data-importer.execution.start-import.error'))
+      void refetchProgress()
+      return
     }
-    void refetchProgress()
+
+    void messageApi.success(t('data-importer.execution.start-import.success'))
+    // Immediately show progress bar at 0, resetting any previous run's values
+    setOptimisticProgress({ processedItems: 0, totalItems: progressData?.totalItems ?? 0, progress: 0 })
+    setOptimisticRunning(true)
+    setHasCompleted(false)
+
+    // an import can finish or stop before any poll sees it running, and then isRunning never changes
+    const startedAt = Date.now()
+    let refreshed = await refetchProgress()
+    if ((refreshed.startedTimeStamp ?? 0) < startedAt) {
+      // RTK Query answered with a poll that was already running before the start
+      refreshed = await refetchProgress()
+    }
+    const progressAfterStart = refreshed.data
+    if (progressAfterStart?.isRunning === false) {
+      setOptimisticRunning(false)
+      setOptimisticProgress(null)
+      setHasCompleted(progressAfterStart.processedItems > 0)
+    }
   }
 
   const handleCancelExecution = async (): Promise<void> => {
@@ -113,7 +130,7 @@ export const ExecutionStatus = ({ configName, isDirty }: ExecutionStatusProps): 
 
     if ('error' in result) {
       if (result.error !== undefined) {
-        trackError(new ApiError(result.error))
+        trackError(new ApiError(withApiMessage(result.error)))
       }
       void messageApi.error(t('data-importer.execution.cancel.error'))
       return
@@ -181,9 +198,7 @@ export const ExecutionStatus = ({ configName, isDirty }: ExecutionStatusProps): 
             )
           : (
             <Text>
-              { t(hasCompleted
-                ? 'data-importer.execution.status.finished'
-                : 'data-importer.execution.status.not-running') }
+              { t(getIdleStatusKey(progressData?.stoppedAfterError === true, hasCompleted)) }
             </Text>
             ) }
       </DataImporterPanel>

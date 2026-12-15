@@ -166,8 +166,11 @@ data-importer.processing.execution-type: Tipo di esecuzione
 data-importer.processing.execution-type.tooltip: Sequenziale elabora un elemento alla volta. Parallelo elabora più elementi contemporaneamente.
 data-importer.processing.execution-type.sequential: Sequenziale
 data-importer.processing.execution-type.parallel: Parallelo
+data-importer.processing.stop-on-error: 'Interrompi l''importazione in caso di errore'
 data-importer.processing.archive-import-file: Archivia file di importazione
 data-importer.processing.disable-versioning: Disabilita versionamento
+data-importer.processing.version-note: Nota di versione
+data-importer.processing.version-note.tooltip: 'Nota salvata sulla versione creata ogni volta che l''importazione salva un oggetto dati. Lasciare vuoto per salvare le versioni senza nota. Non ha effetto finché il versionamento è disabilitato.'
 data-importer.processing.id-data-index: Indice dati del campo ID
 data-importer.processing.id-data-index.tooltip: Colonna utilizzata come identificatore stabile per Delta Check e pulizia. Queste opzioni sono disponibili solo quando è impostato un indice dati ID.
 data-importer.processing.id-data-index-placeholder: Seleziona colonna
@@ -206,6 +209,18 @@ data-importer.mapping.new-modal.source-label: Colonna di origine
 data-importer.mapping.new-modal.source-required: Selezionare una colonna di origine
 data-importer.mapping.collapse-all: Comprimi tutti
 data-importer.mapping.expand-all: Espandi tutti
+data-importer.mapping.preview-mode.switch: Modalità anteprima
+data-importer.mapping.preview-mode.no-preview-data: Carica o copia un file di anteprima per vedere i risultati
+data-importer.mapping.preview-mode.record: 'Record {{number}}'
+data-importer.mapping.preview-mode.record-label: Record
+data-importer.mapping.preview-mode.of-records: 'di {{total}}'
+data-importer.mapping.preview-mode.picker.select: Seleziona
+data-importer.mapping.preview-mode.picker.cancel: Annulla
+data-importer.mapping.preview-mode.preview: Anteprima
+data-importer.mapping.preview-mode.no-value: Nessun valore
+data-importer.mapping.preview-mode.unavailable: Anteprima non disponibile
+data-importer.mapping.preview-mode.warning.advanced-setup: Richiede configurazione avanzata
+data-importer.mapping.preview-mode.warning.further-configuration: Richiede ulteriore configurazione
 data-importer.mapping.auto-fill: Compilazione automatica
 data-importer.mapping.autofill-suggestions.title: Suggerimenti di completamento automatico Copilot
 data-importer.mapping.autofill-suggestions.score: Punteggio
@@ -295,6 +310,8 @@ data-importer.mapping.advanced-modal.step-target.overwrite-mode.merge: Unisci
 data-importer.mapping.advanced-modal.step-target.classification-store-key: Chiave Classification Store
 data-importer.mapping.advanced-modal.step-target.classification-store-key-placeholder: Nessuna chiave selezionata
 data-importer.mapping.advanced-modal.step-target.classification-store-key-in-group: '{{key}} nel gruppo {{group}}'
+data-importer.mapping.advanced-modal.step-target.classification-store-variant: 'Variante'
+data-importer.mapping.advanced-modal.step-target.classification-store-variant-default: 'Variante predefinita'
 data-importer.mapping.advanced-modal.step-target.classification-store-key-modal.title: Seleziona chiave Classification Store
 data-importer.mapping.advanced-modal.step-target.classification-store-key-modal.description: Cerca e seleziona una chiave per questo campo Classification Store
 data-importer.mapping.advanced-modal.step-target.type-error.classificationstoreBatch: 'Classification Store Batch richiede il tipo di risultato della trasformazione: array, quantityValueArray, inputQuantityValueArray o dateArray.'
@@ -321,6 +338,7 @@ data-importer.execution.cancel.error: 'Impossibile annullare l''importazione'
 data-importer.execution.status.title: Stato di esecuzione
 data-importer.execution.status.not-running: Non in esecuzione
 data-importer.execution.status.finished: Tutti gli elementi elaborati. Nessuna importazione in corso.
+data-importer.execution.status.stopped: Interrotta dopo un errore. Nessuna importazione in corso.
 data-importer.execution.status.current-progress: Avanzamento corrente
 data-importer.execution.status.processing: '{{processedItems}} / {{totalItems}} elementi elaborati...'
 data-importer.execution.status.cancel: Annulla esecuzione e svuota la coda
@@ -667,3 +685,31 @@ data-importer.ad-hoc-import.merge.notice: 'Impossibile unire l''importazione: {{
 data-importer.ad-hoc-import.merge.timed-out: L'unione non è terminata in tempo. Chiedere a un amministratore di controllare il worker in background.
 data-importer.ad-hoc-import.merge.decision.title: 'Importazione di {{file}}: è necessaria la Sua decisione'
 data-importer.ad-hoc-import.merge.decision.summary: '{{ready}} righe sono pronte, {{failed}} non possono essere salvate. Non è ancora stato unito nulla. Usare "Importa file…" su {{folder}} per decidere.'
+
+# Change Control review
+data-importer.review.status.added: aggiunto
+data-importer.review.status.changed: modificato
+data-importer.review.status.removed: rimosso
+data-importer.review.status.moved: spostato
+data-importer.review.mappings: Mapping
+data-importer.review.unbound: '{{address}} — questa configurazione non ha tale campo, approvarla non cambia nulla'
+data-importer.review.outline.active: Attiva
+data-importer.review.outline.inactive: Inattiva
+data-importer.review.outline.mappings: '{{count}} mappature di campi'
+data-importer.review.outline.more-settings-one: '1 altra impostazione'
+data-importer.review.outline.more-settings: 'altre {{count}} impostazioni'
+data-importer.review.outline.settings-count-one: '1 impostazione'
+data-importer.review.outline.settings-count: '{{count}} impostazioni'
+data-importer.review.outline.read: Leggi
+data-importer.review.outline.map: Mappa
+data-importer.review.outline.write: Scrivi
+data-importer.review.outline.run: Esegui
+data-importer.review.outline.data-objects: 'Oggetti {{class}}'
+data-importer.review.outline.new: Nuova
+data-importer.review.load-failed: Impossibile caricare le modifiche proposte.
+data-importer.review.section.general: Generale
+data-importer.review.section.data-source: Origine dati
+data-importer.review.section.resolver: Resolver
+data-importer.review.section.processing: Elaborazione
+data-importer.review.section.execution: Esecuzione
+data-importer.review.section.permissions: Permessi

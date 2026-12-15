@@ -36,9 +36,19 @@ jest.mock('../../../../data-importer-api-slice.gen', () => ({
 jest.mock('../mapping-step', () => {
   const { useMappingSource } = jest.requireActual<typeof MappingSourceModule>('./mapping-source')
   return {
-    MappingStep: () => {
+    MappingStep: ({ onPreviewDataChange }: { onPreviewDataChange?: () => void }) => {
       const source = useMappingSource()
-      return <span data-testid="mapping-source">{ `${source.id}:${String(source.configName)}:${String(source.revision)}` }</span>
+      return (
+        <>
+          <span data-testid="mapping-source">{ `${source.id}:${String(source.configName)}:${String(source.revision)}` }</span>
+          <button
+            onClick={ onPreviewDataChange }
+            type="button"
+          >
+            copied in the mapping step
+          </button>
+        </>
+      )
     }
   }
 })
@@ -91,6 +101,35 @@ describe('storedConfigQueries', () => {
   })
 })
 
+describe('storedConfigQueries under a review', () => {
+  it('carries the change set and its context on every request', () => {
+    const queries = storedConfigQueries('products', { previewScope: 'cs-1', previewContext: 'agent-session:7' })
+    const scope = { previewScope: 'cs-1', previewContext: 'agent-session:7' }
+
+    queries.useColumnHeadersQuery({ currentConfig: {} })
+    queries.usePreviewQuery({ recordNumber: 2 })
+    queries.useTransformationResultTypeQuery({ currentConfig: { dataSourceIndex: ['0'] } })
+    queries.useTransformationResultQuery({ recordNumber: 1 })
+
+    expect(headersQuery).toHaveBeenCalledWith(
+      { name: 'products', bundleDataImporterCopyPreviewParameters: { currentConfig: {}, ...scope } },
+      { skip: false }
+    )
+    expect(previewQuery).toHaveBeenCalledWith(
+      { name: 'products', bundleDataImporterLoadPreviewParameters: { recordNumber: 2, ...scope } },
+      { skip: false }
+    )
+    expect(typeQuery).toHaveBeenCalledWith(
+      { name: 'products', bundleDataImporterCalculateTransformationResultTypeParameters: { currentConfig: { dataSourceIndex: ['0'] }, ...scope } },
+      { skip: false }
+    )
+    expect(resultQuery).toHaveBeenCalledWith(
+      { name: 'products', bundleDataImporterLoadPreviewParameters: { recordNumber: 1, ...scope } },
+      { skip: false }
+    )
+  })
+})
+
 describe('DataSetupTab', () => {
   it('hands the mapping step the stored configuration as its source', () => {
     getQuery.mockReturnValue({ data: { configuration: { general: {} } }, isSuccess: true, requestId: 'r1' })
@@ -107,6 +146,16 @@ describe('DataSetupTab', () => {
     expect(columnHeaderOptions).toHaveBeenLastCalledWith('products', false, 0)
 
     fireEvent.click(screen.getByRole('button', { name: 'preview data changed' }))
+
+    expect(columnHeaderOptions).toHaveBeenLastCalledWith('products', false, 1)
+  })
+
+  it('an upload or copy in the mapping step reloads the column lists too', () => {
+    getQuery.mockReturnValue({ data: { configuration: { general: {} } }, isSuccess: true, requestId: 'r1' })
+    render(<DataSetupTab configName="products" />)
+    expect(columnHeaderOptions).toHaveBeenLastCalledWith('products', false, 0)
+
+    fireEvent.click(screen.getByRole('button', { name: 'copied in the mapping step' }))
 
     expect(columnHeaderOptions).toHaveBeenLastCalledWith('products', false, 1)
   })

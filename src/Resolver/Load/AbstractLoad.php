@@ -14,6 +14,7 @@ namespace Pimcore\Bundle\DataImporterBundle\Resolver\Load;
 
 use Doctrine\DBAL\Connection;
 use Pimcore\Bundle\DataImporterBundle\Exception\InvalidConfigurationException;
+use Pimcore\Bundle\DataImporterBundle\Resolver\SourceColumn;
 use Pimcore\Bundle\DataImporterBundle\Tool\DataObjectLoader;
 use Pimcore\Model\DataObject\ClassDefinition;
 use Pimcore\Model\Element\ElementInterface;
@@ -54,6 +55,8 @@ abstract class AbstractLoad implements LoadStrategyInterface
         if (!array_key_exists('dataSourceIndex', $settings) || $settings['dataSourceIndex'] === null) {
             throw new InvalidConfigurationException('Empty data source index.');
         }
+
+        SourceColumn::assertSingle($settings['dataSourceIndex'], 'loading strategy');
 
         $this->dataSourceIndex = $settings['dataSourceIndex'];
     }

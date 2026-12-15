@@ -16,6 +16,7 @@ namespace Pimcore\Bundle\DataImporterBundle\Schema;
 use OpenApi\Attributes\Items;
 use OpenApi\Attributes\Property;
 use OpenApi\Attributes\Schema;
+use Pimcore\Bundle\DataImporterBundle\Preview\PreviewScope;
 
 /**
  * @internal
@@ -46,11 +47,30 @@ final readonly class CalculateTransformationResultTypeParameters
             type: 'object'
         )]
         private array $currentConfig,
+        #[Property(
+            description: 'Change set under review (UUID): previews are kept apart '
+                . 'and a proposed-only config is accepted',
+            type: 'string',
+            example: '01930f5e-7a3c-7b2d-9e4f-1a2b3c4d5e6f',
+        )]
+        // a plain string, not ?string: the Studio codegen turns a nullable into `any`
+        private string $previewScope = '',
+        #[Property(
+            description: 'The context the change set is kept in, when its author keeps it in one',
+            type: 'string',
+            example: 'author-context-1',
+        )]
+        private string $previewContext = '',
     ) {
     }
 
     public function getCurrentConfig(): array
     {
         return $this->currentConfig;
+    }
+
+    public function getPreviewScope(): ?PreviewScope
+    {
+        return PreviewScope::fromRequest($this->previewScope, $this->previewContext);
     }
 }

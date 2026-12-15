@@ -46,6 +46,7 @@ final class ImportPreparationService
         private readonly ConfigurationPreparationService $configLoader,
         private readonly ExecutionService $executionService,
         private readonly EventDispatcherInterface $eventDispatcher,
+        private readonly ImportStopper $importStopper,
     ) {
     }
 
@@ -65,6 +66,8 @@ final class ImportPreparationService
             if (!$ignoreActiveFlag && !$this->isConfigurationActive($configName, $config)) {
                 return false;
             }
+
+            $this->importStopper->forgetStop($configName);
 
             $loader = $this->dataLoaderFactory->loadDataLoader($config['loaderConfig']);
 
@@ -99,7 +102,8 @@ final class ImportPreparationService
             $this->applicationLogger->warning($message, [
                 'component' => PimcoreDataImporterBundle::LOGGER_COMPONENT_PREFIX . $configName,
             ]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            // Throwable: a PHP error has to reach the import log too and must not stop further configurations
             $message = 'Error preparing Import: ';
             $this->logger->warning($message . $e);
 

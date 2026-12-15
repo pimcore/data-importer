@@ -25,10 +25,12 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 interface ConfigurationServiceInterface
 {
     /**
+     * @param bool $maskCredentials for a view that shows the configuration but never saves it
+     *
      * @throws NotFoundHttpException
      * @throws ForbiddenException
      */
-    public function getConfiguration(string $name): ConfigurationDetail;
+    public function getConfiguration(string $name, bool $maskCredentials = false): ConfigurationDetail;
 
     /**
      * @throws NotFoundHttpException
