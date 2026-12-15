@@ -40,6 +40,7 @@ use Pimcore\Contracts\ChangeControl\ObjectRef;
 use Pimcore\Model\User;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Lock\LockFactory;
+use Symfony\Component\Lock\LockInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
@@ -117,13 +118,13 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
         }
 
         try {
-            $this->followLocked($userId, $fileId);
+            $this->followLocked($userId, $fileId, $lock);
         } finally {
             $lock->release();
         }
     }
 
-    private function followLocked(int $userId, string $fileId): void
+    private function followLocked(int $userId, string $fileId, LockInterface $lock): void
     {
         $run = $this->runs->find($userId, $fileId);
         if ($run === null || $run->state !== RunRecord::MERGING) {
@@ -148,7 +149,7 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
             return;
         }
 
-        $this->apply($run, $status, $user);
+        $this->apply($run, $status, $user, $lock);
     }
 
     public function mergeLeavingOut(RunRecord $run, User $user): RunRecord
@@ -245,12 +246,15 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
         return $this->apply($run, $status, $user);
     }
 
-    private function apply(RunRecord $run, MergeStatus $status, User $user): RunRecord
+    /**
+     * @param LockInterface|null $following the follow's lock, kept while the rows of a large merge are gone through
+     */
+    private function apply(RunRecord $run, MergeStatus $status, User $user, ?LockInterface $following = null): RunRecord
     {
         return match ($status->state) {
             MergeState::Running => $this->goingOn($run, $status, $user),
             MergeState::Refused => $this->refused($run, $status, $user),
-            MergeState::Merged, MergeState::Partial => $this->merged($run, $status, $user),
+            MergeState::Merged, MergeState::Partial => $this->merged($run, $status, $user, $following),
         };
     }
 
@@ -307,7 +311,7 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
      * What was written stays and the branch is closed; a row whose object the merge did not get to is not saved.
      * A row the merge did not cover at all held no change, as on an unchanged import again: it counts as saved.
      */
-    private function merged(RunRecord $run, MergeStatus $status, User $user): RunRecord
+    private function merged(RunRecord $run, MergeStatus $status, User $user, ?LockInterface $following): RunRecord
     {
         [$messages, $notice] = $this->rowProblems($run, $status->problems, $user);
         $saved = self::keyed([...$status->written, ...$status->leftOut]);
@@ -324,6 +328,8 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
         foreach ($this->runs->eachRecorded($run) as $row) {
             if (++$seen % self::ROWS_BETWEEN_RELEASES === 0) {
                 $this->memory->release();
+                // the lock would lapse during a long merge, and the maintenance would end the run a second time
+                $following?->refresh();
             }
             if (isset($saved[self::keyOf($row)]) || ($coveredAll && !isset($messages[$row->row]))) {
                 if ($row->token === null) {

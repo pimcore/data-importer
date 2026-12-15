@@ -46,6 +46,7 @@ use Psr\Log\NullLogger;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpKernel\KernelInterface;
+use Symfony\Component\Lock\Key;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\Store\InMemoryStore;
 use Symfony\Component\Messenger\Envelope;
@@ -255,6 +256,26 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
             'columns' => ['SKU', 'Name'],
             'rows' => array_map(static fn (RowFailure $failure): array => $failure->toArray(), $failures),
         ]));
+    }
+
+    /**
+     * Follows the merge as a worker does, whose memory is let go through the container.
+     */
+    private function followInAWorker(): void
+    {
+        $previousKernel = (new \ReflectionProperty(\Pimcore::class, 'kernel'))->getValue();
+        $container = $this->createStub(ContainerInterface::class);
+        $kernel = $this->createStub(KernelInterface::class);
+        $kernel->method('getContainer')->willReturn($container);
+        \Pimcore::setKernel($kernel);
+        RuntimeCache::clear();
+
+        try {
+            $this->merge()->follow(AdHocRunFixtures::USER_ID, $this->fileId);
+        } finally {
+            RuntimeCache::clear();
+            (new \ReflectionProperty(\Pimcore::class, 'kernel'))->setValue(null, $previousKernel);
+        }
     }
 
     private function longRunningHelper(): LongRunningHelper
@@ -818,20 +839,7 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
         )];
         $this->cachedAtEvent = [];
 
-        $previousKernel = (new \ReflectionProperty(\Pimcore::class, 'kernel'))->getValue();
-        // the runtime cache is cleared through the container
-        $container = $this->createStub(ContainerInterface::class);
-        $kernel = $this->createStub(KernelInterface::class);
-        $kernel->method('getContainer')->willReturn($container);
-        \Pimcore::setKernel($kernel);
-        RuntimeCache::clear();
-
-        try {
-            $this->merge()->follow(AdHocRunFixtures::USER_ID, $this->fileId);
-        } finally {
-            RuntimeCache::clear();
-            (new \ReflectionProperty(\Pimcore::class, 'kernel'))->setValue(null, $previousKernel);
-        }
+        $this->followInAWorker();
 
         $run = $this->stored();
         $this->assertSame([RunRecord::DONE, $rows, 0], [$run->state, $run->updated, $run->failed]);
@@ -839,6 +847,36 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
         $this->assertSame([1002, ['sku' => 'SKU-2']], $this->saved[0]);
         $this->assertSame([1451, ['sku' => 'SKU-451']], $this->saved[$rows - 1]);
         $this->assertLessThanOrEqual(200, max($this->cachedAtEvent), 'objects loaded 200 rows ago are let go');
+    }
+
+    public function testALargeMergeKeepsItsFollowLockWhileItGoesThroughTheRows(): void
+    {
+        $store = new class() extends InMemoryStore {
+            public int $extended = 0;
+
+            public function putOffExpiration(Key $key, float $ttl): void
+            {
+                ++$this->extended;
+            }
+        };
+        $this->locks = new LockFactory($store);
+        $rows = 450;
+        $run = $this->branchRun(['state' => RunRecord::MERGING, 'total' => $rows, 'updated' => $rows, 'created' => 0]);
+        $this->runs->forgetRecorded($run);
+        for ($row = 2; $row < $rows + 2; ++$row) {
+            $sku = 'SKU-' . $row;
+            $this->runs->addRecorded($run, new RecordedRow($row, 1000 + $row, null, $sku, 'update', $sku, self::FOLDER, [$sku, 'Chair'], ['sku' => $sku]));
+        }
+        $this->branches->statusAnswers = [MergeStatus::merged(
+            self::branch(),
+            array_map(static fn (int $row): ObjectRef => ObjectRef::of(1000 + $row), range(2, $rows + 1))
+        )];
+
+        $this->followInAWorker();
+
+        $this->assertSame(RunRecord::DONE, $this->stored()->state);
+        // once as it is taken, then once per 200 rows: it never lapses while the rows are gone through
+        $this->assertSame(3, $store->extended);
     }
 
     public function testAMergeNoWorkerCanBeAskedToFollowStaysMergingForTheMaintenance(): void
