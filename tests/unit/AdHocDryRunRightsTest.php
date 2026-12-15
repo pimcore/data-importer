@@ -156,6 +156,42 @@ class AdHocDryRunRightsTest extends Unit
         $this->assertSame($message, $run->message, 'the run refuses it alike');
     }
 
+    public function testAnObjectFoundByAKeyInALanguageTheUserMayNotViewIsRefusedAsNotViewable(): void
+    {
+        $user = AdHocRunFixtures::user(false);
+        $writers = [AdHocRunFixtures::writer(language: 'en')];
+        $message = AdHocRunFixtures::dryRunMessages()->notViewable('SKU', 'SKU-1', $user);
+
+        $row = $this->dryRun($this->object(view: ['en']), $writers, $user, matchLanguage: 'fr');
+        $run = (new RowImporter(
+            $this->createStub(RowWriterInterface::class),
+            new MappingApplicationScope(),
+            AdHocRunFixtures::dryRunMessages(),
+            AdHocRunFixtures::runMessages(),
+            new EventDispatcher(),
+            new NullLogger(),
+            AdHocRunFixtures::rowRights()
+        ))->import(
+            AdHocRunFixtures::plan(
+                [new RowMatch(RowMatchOutcome::Existing, 'SKU-1', $this->object(view: ['en']))],
+                $writers,
+                $user,
+                matchLanguage: 'fr'
+            ),
+            $user,
+            0,
+            []
+        );
+
+        $this->assertNull($row->action);
+        $this->assertSame($message, $row->error);
+        $this->assertSame($message, $run->message, 'the run refuses it alike');
+        $this->assertSame(
+            DryRunRow::UPDATE,
+            $this->dryRun($this->object(view: ['en']), $writers, $user, matchLanguage: 'en')->action
+        );
+    }
+
     public function testALanguageTheUserMayNotEditIsNoRefusalWhenItsValueIsLeftOut(): void
     {
         $writers = [AdHocRunFixtures::writer(language: 'en'), AdHocRunFixtures::writer(ValueError::Invalid, 'de')];
@@ -174,7 +210,8 @@ class AdHocDryRunRightsTest extends Unit
         Concrete $object,
         array $writers,
         User $user,
-        RowMatchOutcome $outcome = RowMatchOutcome::Existing
+        RowMatchOutcome $outcome = RowMatchOutcome::Existing,
+        ?string $matchLanguage = null
     ): DryRunRow {
         $plan = AdHocRunFixtures::plan([new RowMatch($outcome, 'SKU-1', $object)], $writers, $user);
         $dryRun = $plan->dryRun;
@@ -192,7 +229,8 @@ class AdHocDryRunRightsTest extends Unit
                 $dryRun->matchField,
                 $dryRun->targetFolder,
                 $dryRun->newObjectFolder,
-                $user
+                $user,
+                $matchLanguage
             )
         );
 

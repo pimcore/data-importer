@@ -997,6 +997,46 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $this->assertSame(["'=HYPERLINK(1)", '-12.5'], array_slice($skipped[1], 2, 2));
     }
 
+    public function testAKeyInALanguageTheUserMayNotViewInTheFolderIsRefused(): void
+    {
+        $this->createObject(self::TARGET, 'SKU-1', title: 'Chair');
+        $user = $this->saveUserWithWorkspaces([
+            self::TARGET => [
+                'list' => true, 'view' => true, 'create' => true, 'save' => true, 'publish' => true,
+                'lView' => 'de', 'lEdit' => 'de',
+            ],
+        ]);
+        $this->users[] = $user;
+        $this->logInAs($user);
+        $fileId = $this->upload("title;name\nChair;Seat\n", 'products.csv');
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('Access denied to language en');
+
+        $this->service()->dryRun($fileId, $this->matchedByTitle());
+    }
+
+    public function testAnObjectWhoseKeyLanguageTheUserMayNotViewIsRefusedAsNotViewable(): void
+    {
+        $this->createObject(self::HIDDEN_FOLDER, 'SKU-1', title: 'Chair');
+        $this->createObject(self::TARGET, 'SKU-2', title: 'Table');
+        $all = ['list' => true, 'view' => true, 'create' => true, 'save' => true, 'publish' => true];
+        $user = $this->saveUserWithWorkspaces([
+            self::TARGET => [...$all, 'lView' => 'en', 'lEdit' => 'en'],
+            self::HIDDEN_FOLDER => [...$all, 'lView' => 'de', 'lEdit' => 'de'],
+        ]);
+        $this->users[] = $user;
+        $this->logInAs($user);
+        $fileId = $this->upload("title;name\nChair;Seat\nTable;Desk\n", 'products.csv');
+
+        $rows = $this->byRow($this->service()->dryRun($fileId, $this->matchedByTitle()));
+
+        $this->assertStringStartsWith('You may not view the object with', (string) $rows[2]['error']);
+        $this->assertStringEndsWith('Chair', (string) $rows[2]['error']);
+        $this->assertNull($rows[3]['error']);
+        $this->assertSame('update', $rows[3]['action']);
+    }
+
     public function testAConfigurationCannotReadAnObjectTheUserMayNotView(): void
     {
         $withHidden = $this->createObject(self::TARGET, 'SKU-1', 'Chair');
@@ -1916,6 +1956,19 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
             'sku',
             newObjectsFolder: $newObjectsFolder,
             columns: $mapped
+        );
+    }
+
+    private function matchedByTitle(): AdHocImportDryRunParameters
+    {
+        return new AdHocImportDryRunParameters(
+            $this->folderId,
+            $this->class->getId(),
+            AdHocImportDryRunParameters::MATCH_BY_FIELD,
+            'title',
+            'title',
+            'en',
+            columns: [['column' => 'name', 'field' => 'name']]
         );
     }
 

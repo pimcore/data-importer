@@ -71,6 +71,10 @@ final readonly class RowRights
         if (!$object->isAllowed('view', $user)) {
             return $this->dryRunMessages->notViewable($plan->matchField, $matchValue, $user);
         }
+        // whether a key in a language the user may not view matched would tell its value
+        if ($plan->matchLanguage !== null && !LanguageRights::toView($object, $user)->allows($plan->matchLanguage)) {
+            return $this->dryRunMessages->notViewable($plan->matchField, $matchValue, $user);
+        }
 
         // changing what is live needs publish, as saving it in Studio does
         $right = $object->isPublished() ? 'publish' : 'save';
