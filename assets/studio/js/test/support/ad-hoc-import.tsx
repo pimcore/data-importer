@@ -277,20 +277,6 @@ export const components = {
       value={ value ?? '' }
     />
   ),
-  Modal: ({ children, footer, title, onCancel }: WithChildren & { footer?: React.ReactNode, title?: string, onCancel?: () => void }) => (
-    <dialog
-      aria-label={ title }
-      open
-    >
-      <button
-        aria-label="close dialog"
-        onClick={ onCancel }
-        type="button"
-      />
-      { children }
-      { footer }
-    </dialog>
-  ),
   ModalFooter: ({ children }: WithChildren) => <footer>{ children }</footer>,
   Pagination: ({ current = 1, total = 0, defaultPageSize = 10, showTotal, onChange }: { current?: number, total?: number, defaultPageSize?: number, showTotal?: (total: number) => string, onChange?: (page: number, pageSize: number) => void }) => (
     <nav aria-label="pages">
