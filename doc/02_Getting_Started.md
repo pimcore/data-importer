@@ -104,7 +104,7 @@ rows, and the rows are queued. The queue worker you configured during installati
 **Execution Status** panel shows how many items have been processed and lets you cancel a running import.
 
 If the status never moves past zero, queue processing is not running. See
-[Troubleshooting / FAQ](08_Troubleshooting_FAQ.md).
+[Troubleshooting / FAQ](09_Troubleshooting_FAQ.md).
 
 Reference: [Execution Configuration](03_Configuration/07_Execution_Configuration.md) and
 [Import Execution Details](04_Import_Execution_Details.md).

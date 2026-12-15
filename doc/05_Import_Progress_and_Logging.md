@@ -16,7 +16,7 @@ items.
 ![Import Progress](./img/execution.png)
 
 A status that stays at zero means no queue worker is picking the items up. See
-[Troubleshooting / FAQ](08_Troubleshooting_FAQ.md).
+[Troubleshooting / FAQ](09_Troubleshooting_FAQ.md).
 
 When no import is running, the status says how the last run ended:
 
