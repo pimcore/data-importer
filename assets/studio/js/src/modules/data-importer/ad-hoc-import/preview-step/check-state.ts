@@ -18,14 +18,14 @@ export type CheckStatus = BundleDataImporterAdHocImportCheckStatusResponse
 export type CheckSummary = BundleDataImporterAdHocImportCheckSummaryResponse
 
 export const CHECK_POLLING_MS = 1000
-// a status that did not come is asked again this often, each time after twice the wait before, until the dialog says so
+// a status that did not come is asked again this often, each time after twice the wait before, until the tab says so
 export const CHECK_STATUS_RETRIES = 3
 
 // which call did not answer: a failed start starts again, a failed status is asked again
 export type CheckCall = 'start' | 'status'
 
 /**
- * Where the background check of the file stands, as far as the dialog knows.
+ * Where the background check of the file stands, as far as the tab knows.
  */
 export type CheckPhase =
   | { kind: 'idle' }

@@ -397,28 +397,27 @@ describe('the background check of a file', () => {
     expect(mockLoadStatus).toHaveBeenCalledTimes(1)
   })
 
-  it('cancels a check still going when the dialog closes', async () => {
+  it('cancels a check still going when the tab closes', async () => {
     mockLoadStatus.mockResolvedValue({ data: status({}) })
     const { result, unmount } = renderHook(() => useFileCheck())
 
     act(() => { result.current.check('file-1', parameters) })
     await settle()
-    act(() => { result.current.abandon() })
-    await nextPoll()
     unmount()
+    await nextPoll()
 
     expect(mockAbortCheck).toHaveBeenCalledTimes(1)
     expect(mockAbortCheck).toHaveBeenCalledWith({ jobRunId: 41 })
     expect(mockLoadStatus).toHaveBeenCalledTimes(1)
   })
 
-  it('cancels a check whose start the server answers only after the dialog closed', async () => {
+  it('cancels a check whose start the server answers only after the tab closed', async () => {
     let answer: (value: unknown) => void = () => {}
     mockStartCheck.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
-    const { result } = renderHook(() => useFileCheck())
+    const { result, unmount } = renderHook(() => useFileCheck())
 
     act(() => { result.current.check('file-1', parameters) })
-    act(() => { result.current.abandon() })
+    unmount()
     expect(mockAbortCheck).not.toHaveBeenCalled()
 
     await act(async () => { answer({ data: { jobRunId: 43 } }) })
@@ -428,24 +427,12 @@ describe('the background check of a file', () => {
     expect(mockLoadStatus).not.toHaveBeenCalled()
   })
 
-  it('cancels a check still going when the dialog is gone without closing', async () => {
-    mockLoadStatus.mockResolvedValue({ data: status({}) })
-    const { result, unmount } = renderHook(() => useFileCheck())
-
-    act(() => { result.current.check('file-1', parameters) })
-    await settle()
-    unmount()
-
-    expect(mockAbortCheck).toHaveBeenCalledWith({ jobRunId: 41 })
-  })
-
   it('cancels nothing once the check is done', async () => {
     mockLoadStatus.mockResolvedValue({ data: status({ state: 'done' }) })
     const { result, unmount } = renderHook(() => useFileCheck())
 
     act(() => { result.current.check('file-1', parameters) })
     await settle()
-    act(() => { result.current.abandon() })
     unmount()
 
     expect(mockAbortCheck).not.toHaveBeenCalled()

@@ -29,7 +29,7 @@ export interface ImportStepProps {
   run: ImportRun | undefined
   // how many rows the import takes, known from the preview while the first answer is on its way
   total: number
-  // the file of an import the dialog was opened again for, which waits for the user's decision
+  // the file of an import the tab was opened for, which waits for the user's decision
   waitingFile?: string
   // opens the objects the import saved in a list of their own
   onShowList?: (kind: ObjectsKind) => void

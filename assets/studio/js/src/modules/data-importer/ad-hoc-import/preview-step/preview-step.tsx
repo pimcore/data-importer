@@ -27,7 +27,7 @@ import {
 } from './preview-state'
 import { ROW_ERROR_MARK, ROW_WARNING_MARK, useStyles } from './preview-step.styles'
 
-// the board's proportions inside the dialog, so every column fits without a horizontal scroll
+// the board's proportions inside the tab, so every column fits without a horizontal scroll
 const COLUMN_WIDTH = { row: 64, match: 120, action: 190, field: 160, rest: 240 }
 
 // while loading the grid shows empty placeholder rows; one id for all of them would leave them behind on the next page

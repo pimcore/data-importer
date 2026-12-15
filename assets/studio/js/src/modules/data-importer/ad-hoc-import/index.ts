@@ -12,14 +12,14 @@ import type React from 'react'
 import { container, type AbstractModule } from '@pimcore/studio-ui-bundle'
 import { serviceIds } from '@pimcore/studio-ui-bundle/app'
 import {
-  componentConfig,
   contextMenuConfig,
-  type ComponentRegistryInterface,
   type ContextMenuRegistry,
   type DataObjectTreeContextMenuProps
 } from '@pimcore/studio-ui-bundle/modules/app'
 import { type WidgetRegistry } from '@pimcore/studio-ui-bundle/modules/widget-manager'
-import { AdHocImportHost } from './ad-hoc-import-host'
+import { AdHocImportWidget } from './ad-hoc-import-widget'
+import { AD_HOC_IMPORT_WIDGET, importTabState } from './import-tab'
+import { ImportTabTitle } from './import-tab-title'
 import { ImportObjectsWidget } from './import-objects/import-objects-widget'
 import { IMPORT_OBJECTS_WIDGET } from './import-objects/open-import-objects'
 import { useImportFileDivider, useImportFileMenuItem } from './use-import-file-menu-item'
@@ -46,14 +46,18 @@ export const AdHocImportModule: AbstractModule = {
       useMenuItem: (context: DataObjectTreeContextMenuProps) => useImportFileDivider(context.target, 'importFileDividerAfter')
     })
 
-    // always mounted, so the dialog outlives the menu; it renders nothing until opened
-    container.get<ComponentRegistryInterface>(serviceIds['App/ComponentRegistry/ComponentRegistry']).registerToSlot(componentConfig.leftSidebar.slot.name, {
-      name: 'dataImporterAdHocImport',
-      component: AdHocImportHost
+    const widgets = container.get<WidgetRegistry>(serviceIds.widgetManager)
+
+    // an import, in a tab beside the tree
+    widgets.registerWidget({
+      name: AD_HOC_IMPORT_WIDGET,
+      component: AdHocImportWidget as React.ComponentType,
+      titleComponent: ImportTabTitle,
+      isModified: (node) => importTabState(node.getId()).inProgress
     })
 
     // the objects an import saved, in a tab of their own
-    container.get<WidgetRegistry>(serviceIds.widgetManager).registerWidget({
+    widgets.registerWidget({
       name: IMPORT_OBJECTS_WIDGET,
       component: ImportObjectsWidget as React.ComponentType
     })

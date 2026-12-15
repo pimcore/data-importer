@@ -64,10 +64,7 @@ export interface DialogStepsProps {
   current: number
 }
 
-/**
- * The steps belong to the dialog's header: Studio's Modal has no place for them there, so they open the body, set off
- * from the step below by the header's line.
- */
+// the steps head the tab, set off from the step below by a line across it
 export const DialogSteps = ({ current }: DialogStepsProps): React.JSX.Element => {
   const { t } = useTranslation()
   const { styles } = useStyles()

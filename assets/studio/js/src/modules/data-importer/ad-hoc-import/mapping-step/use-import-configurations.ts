@@ -30,7 +30,7 @@ export interface ImportConfigurations {
  * The configurations the import may be mapped with, listed only once they are to be used; a failed listing is reported.
  */
 export const useImportConfigurations = (enabled: boolean): ImportConfigurations => {
-  // configurations, classes and folder rights may have changed since the dialog was last open
+  // configurations, classes and folder rights may have changed since the import was last opened
   const listed = useBundleDataImporterAdHocImportListConfigurationsQuery(undefined, {
     skip: !enabled,
     refetchOnMountOrArgChange: true

@@ -11,7 +11,6 @@
 /* eslint-disable max-lines */
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createStyles, useTranslation } from '@pimcore/studio-ui-bundle/app'
-import { Modal } from '@pimcore/studio-ui-bundle/components'
 import { ApiError, GeneralError, trackError } from '@pimcore/studio-ui-bundle/modules/app'
 import { useWidgetManager } from '@pimcore/studio-ui-bundle/modules/widget-manager'
 import {
@@ -27,7 +26,7 @@ import {
   useBundleDataImporterAdHocImportWithdrawRunMutation
 } from '../data-importer-api-slice-enhanced'
 import { type BundleDataImporterAdHocImportFileSettings } from '../data-importer-api-slice.gen'
-import { type AdHocImportTarget } from './dialog-store'
+import { forgetImportTab, setImportTabState, titlePath, type AdHocImportWidgetProps } from './import-tab'
 import { settingsOf } from './file-step/file-settings'
 import { FileStep } from './file-step/file-step'
 import {
@@ -59,24 +58,22 @@ import { importObjectsTab } from './import-objects/open-import-objects'
 import { useLanguages } from './mapping-step/use-languages'
 import { ImportFooter, PreviewFooter, StepFooter } from './dialog-footers'
 import { DialogSteps, STEPS } from './dialog-steps'
-import { BOLD } from './dialog-layout'
-
-const DIALOG_WIDTH = 1160
-// close to the top, so the whole dialog with its footer fits a small screen
-const DIALOG_TOP = 20
-// what the dialog takes beside a step: its margins, header, steps and footer
-const STEP_OFFSET = 240
+import { DIALOG_PADDING } from './dialog-layout'
 
 const useStyles = createStyles(({ token, css }) => ({
-  // Studio's Modal sets its title in 900
-  dialog: css`
-    .ant-modal-content .ant-modal-header .ant-modal-title {
-      font-weight: ${BOLD};
-    }
+  // the steps on top and the footer at the bottom stay in view, the step between them takes the height left and scrolls
+  tab: css`
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 0 ${DIALOG_PADDING}px ${token.paddingSM}px;
+    background: ${token.colorBgContainer};
   `,
-  // the file step scrolls under the steps, so the footer stays in view
-  fileStep: css`
-    max-height: calc(100vh - ${STEP_OFFSET}px);
+  step: css`
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
   `,
   // a refusal of the run stands above the preview it concerns
@@ -85,29 +82,19 @@ const useStyles = createStyles(({ token, css }) => ({
     flex-direction: column;
     gap: ${token.marginSM}px;
   `,
-  // the mapping step's table takes the height left and scrolls itself, so the footer stays in view
+  // the mapping step's table takes the height left and scrolls itself
   mappingStep: css`
     display: flex;
     flex-direction: column;
-    max-height: calc(100vh - ${STEP_OFFSET}px);
+    flex: 1 1 auto;
+    min-height: 0;
   `
 }))
 
 const IMPORT_STEP = 3
 const RUN_POLLING_MS = 1000
 
-const titlePath = ({ folderPath, folderLabel }: AdHocImportTarget): string => {
-  const path = folderPath.split('/').filter((part) => part !== '').join(' / ')
-
-  return path === '' ? folderLabel : path
-}
-
-export interface AdHocImportDialogProps {
-  target: AdHocImportTarget
-  onClose: () => void
-}
-
-export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): React.JSX.Element => {
+export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): React.JSX.Element => {
   const { t } = useTranslation()
   const { styles } = useStyles()
   const languages = useLanguages()
@@ -125,7 +112,7 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
   const [runFileId, setRunFileId] = useState<string | null>(null)
   // stops asking once the run has ended or waits for a decision; the last answer stays
   const [runPolling, setRunPolling] = useState(RUN_POLLING_MS)
-  // the file of an import into this folder that waited for a decision when the dialog opened
+  // the file of an import into this folder that waited for a decision when the tab opened
   const [waitingFile, setWaitingFile] = useState<string | undefined>(undefined)
   const [isDeciding, setIsDeciding] = useState(false)
 
@@ -137,7 +124,7 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
   const [discardRun] = useBundleDataImporterAdHocImportDiscardRunMutation()
   const [mergeLeavingOut] = useBundleDataImporterAdHocImportMergeLeavingOutMutation()
   const [withdrawRun] = useBundleDataImporterAdHocImportWithdrawRunMutation()
-  const { openMainWidget } = useWidgetManager()
+  const { openMainWidget, closeWidget } = useWidgetManager()
   const { data: run, fulfilledTimeStamp: runAnsweredAt, refetch: refetchRun } = useBundleDataImporterAdHocImportLoadRunQuery(
     { fileId: runFileId ?? '' },
     { skip: runFileId === null, pollingInterval: runPolling }
@@ -162,6 +149,8 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
   const requestedSettings = useRef<BundleDataImporterAdHocImportFileSettings | null>(null)
   // only the mapping asked for last counts
   const latestMapping = useRef(0)
+  // the tab closes with nothing of the import left to drop, or with its run kept for the list
+  const released = useRef(false)
 
   const deleteStoredFile = (): void => {
     if (phase.kind === 'inspected' && phase.inspected.fileId !== undefined && phase.inspected.fileId !== null) {
@@ -306,7 +295,7 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
     mapping
   })
 
-  // the server queues the rows of the file's finished check; the dialog can be closed from now on
+  // the server queues the rows of the file's finished check; the tab can be closed from now on
   const toImport = (): void => {
     const fileId = inspectedFileId()
     if (phase.kind !== 'inspected' || fileId === null) {
@@ -383,7 +372,11 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
     setStep(0)
   }
 
-  const close = (): void => {
+  // however the tab closes; a check still going is aborted by the check itself
+  const leave = (): void => {
+    if (released.current) {
+      return
+    }
     if (step === IMPORT_STEP) {
       // a running import goes on, with its file; once it has ended, nothing of it is needed any more
       if (runFileId !== null && isDone(run)) {
@@ -393,17 +386,19 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
           }
         })
       }
-      onClose()
       return
     }
 
-    fileCheck.abandon()
+    upload.current?.abort()
     deleteStoredFile()
-    reset()
-    onClose()
   }
+  const latestLeave = useRef(leave)
+  latestLeave.current = leave
 
-  // the run stays for the list, so the dialog closes without forgetting it; the server's temporary store drops it in a week
+  // what goes with the tab is dropped as it unmounts, also when Studio closes it
+  const close = (): void => { closeWidget(tabId) }
+
+  // the run stays for the list, so the tab closes without forgetting it; the server's temporary store drops it in a week
   const showList = (kind: ObjectsKind): void => {
     if (runFileId === null || !isDone(run)) {
       return
@@ -412,10 +407,11 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
       file: run.fileName,
       interpolation: { escapeValue: false }
     })))
-    onClose()
+    released.current = true
+    close()
   }
 
-  // the server answers the run as its merge starts; the dialog follows it from there
+  // the server answers the run as its merge starts; the tab follows it from there
   const mergeWithoutFailed = (): void => {
     if (runFileId === null) {
       return
@@ -468,7 +464,8 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
         return
       }
 
-      onClose()
+      released.current = true
+      close()
     })
   }
 
@@ -525,6 +522,18 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
 
   // the file step is about choosing a file: the title names it from the mapping on
   const fileInTitle = step === 0 ? undefined : (phase.kind === 'inspected' ? phase.file.name : waitingFile)
+  const title = fileInTitle === undefined
+    ? t('data-importer.ad-hoc-import.title', {
+        path: titlePath(target),
+        interpolation: { escapeValue: false }
+      })
+    : t('data-importer.ad-hoc-import.title-file', {
+        file: fileInTitle,
+        path: titlePath(target),
+        interpolation: { escapeValue: false }
+      })
+  // until the run starts, closing would drop the upload, the stored file or the check
+  const inProgress = step !== IMPORT_STEP && (phase.kind === 'uploading' || inspectedFileId() !== null)
 
   const footer = (): React.JSX.Element => {
     if (step === 2) {
@@ -574,7 +583,7 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
     }
   }, [run?.state, runAnsweredAt])
 
-  // an import into this folder waits for the user's decision: the dialog opens on it
+  // an import into this folder waits for the user's decision: the tab opens on it
   useEffect(() => {
     const waiting = isFetchingWaitingRuns ? undefined : waitingRuns?.items[0]
     if (waiting !== undefined && runFileId === null && step === 0 && phase.kind === 'empty') {
@@ -584,33 +593,20 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
     }
   }, [waitingRuns, isFetchingWaitingRuns])
 
-  // an upload does not outlive the dialog
-  useEffect(() => () => { upload.current?.abort() }, [])
+  useEffect(() => {
+    setImportTabState(tabId, { inProgress, title })
+  }, [inProgress, title])
+
+  useEffect(() => () => {
+    latestLeave.current()
+    forgetImportTab(tabId)
+  }, [])
 
   return (
-    <Modal
-      centered
-      className={ styles.dialog }
-      footer={ footer() }
-      maskClosable={ false }
-      onCancel={ close }
-      open
-      style={ { top: DIALOG_TOP } }
-      title={ fileInTitle === undefined
-        ? t('data-importer.ad-hoc-import.title', {
-            path: titlePath(target),
-            interpolation: { escapeValue: false }
-          })
-        : t('data-importer.ad-hoc-import.title-file', {
-            file: fileInTitle,
-            path: titlePath(target),
-            interpolation: { escapeValue: false }
-          }) }
-      width={ DIALOG_WIDTH }
-    >
+    <div className={ styles.tab }>
       <DialogSteps current={ isDone(run) ? STEPS.length : step } />
-      { step === 0 && (
-        <div className={ styles.fileStep }>
+      <div className={ styles.step }>
+        { step === 0 && (
           <FileStep
             isInspecting={ isInspecting }
             objects={ objects }
@@ -620,33 +616,34 @@ export const AdHocImportDialog = ({ target, onClose }: AdHocImportDialogProps): 
             onSettingsChange={ onSettingsChange }
             phase={ phase }
           />
-        </div>
-      ) }
-      { step === 1 && objects.classId !== undefined && (
-        <div className={ styles.mappingStep }>
-          <MappingStep
-            classId={ objects.classId }
-            configuration={ { ...configurationMapping.choice, fileName: phase.kind === 'inspected' ? phase.file.name : undefined } }
-            fields={ fields }
-            isLoading={ isLoadingMapping }
-            mapWith={ configurationMapping.mapWith }
-            mapping={ mapping }
-            onChange={ setMapping }
-            onMapWithChange={ configurationMapping.setMapWith }
-            source={ transformationSource }
+        ) }
+        { step === 1 && objects.classId !== undefined && (
+          <div className={ styles.mappingStep }>
+            <MappingStep
+              classId={ objects.classId }
+              configuration={ { ...configurationMapping.choice, fileName: phase.kind === 'inspected' ? phase.file.name : undefined } }
+              fields={ fields }
+              isLoading={ isLoadingMapping }
+              mapWith={ configurationMapping.mapWith }
+              mapping={ mapping }
+              onChange={ setMapping }
+              onMapWithChange={ configurationMapping.setMapWith }
+              source={ transformationSource }
+            />
+          </div>
+        ) }
+        { step === IMPORT_STEP && (phase.kind === 'inspected' || runFileId !== null) && (
+          <ImportStep
+            fileId={ runFileId ?? inspectedFileId() ?? '' }
+            onShowList={ showList }
+            run={ run }
+            total={ importCount }
+            waitingFile={ waitingFile }
           />
-        </div>
-      ) }
-      { step === IMPORT_STEP && (phase.kind === 'inspected' || runFileId !== null) && (
-        <ImportStep
-          fileId={ runFileId ?? inspectedFileId() ?? '' }
-          onShowList={ showList }
-          run={ run }
-          total={ importCount }
-          waitingFile={ waitingFile }
-        />
-      ) }
-      { step === 2 && previewBody() }
-    </Modal>
+        ) }
+        { step === 2 && previewBody() }
+      </div>
+      { footer() }
+    </div>
   )
 }

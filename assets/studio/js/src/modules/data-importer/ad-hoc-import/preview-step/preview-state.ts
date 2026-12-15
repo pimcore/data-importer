@@ -12,7 +12,7 @@ import {
   type BundleDataImporterAdHocImportCheckRowsResponse,
   type BundleDataImporterAdHocImportDryRunParameters
 } from '../../data-importer-api-slice.gen'
-import { type AdHocImportTarget } from '../dialog-store'
+import { type AdHocImportTarget } from '../import-tab'
 import { type InspectedFile, type ObjectsSettings } from '../file-step/file-step-state'
 import { settingsOf } from '../file-step/file-settings'
 import { fileColumn, importObjects, type ImportConfiguration, type MapWith } from '../mapping-step/configuration-state'
@@ -133,7 +133,7 @@ export const FOLD_SEPARATOR = ' · '
 
 /**
  * The grid shows the first fields in columns of their own; the others share one last column, so the preview fits
- * the dialog however many fields a file maps.
+ * the tab however many fields a file maps.
  */
 export const foldedFields = <T>(fields: T[]): { shown: T[], folded: T[] } => ({
   shown: fields.slice(0, SHOWN_FIELDS),

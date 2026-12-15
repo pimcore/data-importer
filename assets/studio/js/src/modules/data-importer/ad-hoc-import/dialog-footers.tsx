@@ -16,7 +16,7 @@ import { failedRowsUrl, importedCount, isDeciding, isDone, type ImportRun } from
 import { type ErrorMode } from './preview-step/preview-state'
 
 const useStyles = createStyles(({ token, css }) => ({
-  // ModalFooter's divider is purple and stops at the content padding; the dialog's footer line is grey and runs across
+  // ModalFooter's divider is purple and stops at the content padding; the tab's footer line is grey and runs across
   footer: css`
     margin: 0 -${DIALOG_PADDING}px;
     padding: ${token.paddingSM}px ${DIALOG_PADDING}px 0;

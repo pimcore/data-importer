@@ -59,7 +59,7 @@ export const useStyles = createStyles(({ token, css }) => ({
   noteIcon: css`
     color: ${token.colorPrimary};
   `,
-  // the table takes the dialog's height left and scrolls itself
+  // the table takes the height left and scrolls itself
   fill: css`
     flex: 1 1 auto;
     min-height: 0;

@@ -132,7 +132,7 @@ export const ColumnPanel = ({
     panelElement.current?.focus({ preventScroll: true })
   }, [])
 
-  // Escape leaves the panel, not the whole dialog, wherever in that dialog the focus is; a dialog over the panel has its own
+  // Escape leaves the panel, wherever the focus is but in a dialog over the panel, which has its own
   useEffect(() => {
     const leave = (event: KeyboardEvent): void => {
       const target = event.target as Element
