@@ -13,6 +13,7 @@
 namespace Pimcore\Bundle\DataImporterBundle\Mapping\Operator\Simple;
 
 use Pimcore\Bundle\DataImporterBundle\Exception\InvalidConfigurationException;
+use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\LanguageVisibilityInterface;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\MappingApplicationScopeAwareTrait;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Operator\AbstractOperator;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Type\TransformationDataTypeService;
@@ -67,6 +68,15 @@ final class ObjectField extends AbstractOperator
 
         if (!method_exists($inputData, $getter)) {
             $this->logWarning('Method ' .  $getter . ' not found on provided object.');
+
+            return null;
+        }
+
+        // a localized field is read in the language given, else in Pimcore's current one
+        $language = $this->forwardParameter !== '' ? $this->forwardParameter : null;
+        if (!$this->readableField($inputData, $this->attribute, $language)) {
+            // an empty value would clear the target, and only a warning makes the caller refuse the row
+            $this->logWarning(LanguageVisibilityInterface::REFUSED);
 
             return null;
         }

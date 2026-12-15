@@ -32,6 +32,9 @@ enum ValueError: string
     case TooManyGroups = 'too-many-groups';
     case Invalid = 'invalid';
 
+    // the mapping reads a localized field in a language the user may not view
+    case LanguageNotViewable = 'language-not-viewable';
+
     public static function ofConversion(?string $conversion): self
     {
         return match ($conversion) {

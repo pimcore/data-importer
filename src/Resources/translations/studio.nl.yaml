@@ -553,6 +553,7 @@ data-importer.ad-hoc-import.check.value.not-yes-no: '{{field}} “{{value}}” i
 data-importer.ad-hoc-import.check.value.not-an-option: '{{field}} “{{value}}” is geen optie van {{field}}'
 data-importer.ad-hoc-import.check.value.required: '{{field}} is verplicht'
 data-importer.ad-hoc-import.check.value.invalid: '{{field}} “{{value}}” past niet in het veld'
+data-importer.ad-hoc-import.check.value.language-not-viewable: '{{field}} leest een taal die u niet mag bekijken'
 data-importer.ad-hoc-import.check.value.too-many-groups: '{{field}} bevat meer groepen dan toegestaan'
 data-importer.ad-hoc-import.preview.updated: worden bijgewerkt
 data-importer.ad-hoc-import.preview.created: 'worden aangemaakt in {{folder}}'
