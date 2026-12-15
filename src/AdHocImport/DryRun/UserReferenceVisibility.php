@@ -13,22 +13,35 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun;
 
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\LanguageRights;
+use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\LanguageVisibilityInterface;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\ReferenceQuery;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\ReferenceVisibilityInterface;
+use Pimcore\Model\DataObject\ClassDefinition\Data;
+use Pimcore\Model\DataObject\ClassDefinition\Data\Localizedfields;
+use Pimcore\Model\DataObject\Concrete;
+use Pimcore\Model\DataObject\Localizedfield;
 use Pimcore\Model\DataObject\Data\Hotspotimage;
 use Pimcore\Model\DataObject\Data\ImageGallery;
 use Pimcore\Model\Element\ElementInterface;
 use Pimcore\Model\User;
+use Pimcore\Tool;
 
 /**
- * Keeps a configuration's load operators to the elements the user may view; the operators load them as they do.
+ * Keeps a configuration's load operators to the elements the user may view, and its reads of a localized field to
+ * the languages the user may view; the operators load them as they do.
  *
  * @internal
  */
-final readonly class UserReferenceVisibility implements ReferenceVisibilityInterface
+final readonly class UserReferenceVisibility implements ReferenceVisibilityInterface, LanguageVisibilityInterface
 {
+    /**
+     * @param (\Closure(string): list<string>)|null $fallbackLanguages the languages Pimcore reads an empty value of the
+     *                                                                 given one from; null: Pimcore's settings
+     */
     public function __construct(
         private User $user,
+        private ?\Closure $fallbackLanguages = null,
     ) {
     }
 
@@ -40,6 +53,65 @@ final readonly class UserReferenceVisibility implements ReferenceVisibilityInter
     public function isVisible(ElementInterface $element): bool
     {
         return $element->isAllowed('view', $this->user);
+    }
+
+    public function mayRead(ElementInterface $element, string $field, ?string $language): bool
+    {
+        // only the generated class of a class with localized fields has the getter
+        if (!$element instanceof Concrete || !method_exists($element, 'getLocalizedfields')) {
+            return true;
+        }
+        $container = $element->getClass()->getFieldDefinition('localizedfields');
+        $definition = $container instanceof Localizedfields ? $container->getFieldDefinition($field) : null;
+        $values = $element->getLocalizedfields();
+        if (!$definition instanceof Data || !$values instanceof Localizedfield) {
+            return true;
+        }
+
+        return $this->readsOnlyViewable(
+            LanguageRights::toView($element, $this->user),
+            $values,
+            $definition,
+            $values->getLanguage($language),
+            []
+        );
+    }
+
+    /**
+     * Pimcore reads an empty value from the language's fallback languages in turn, up to the first that has one: each
+     * language it reads must be viewable.
+     *
+     * @param array<string, true> $seen
+     */
+    private function readsOnlyViewable(
+        LanguageRights $rights,
+        Localizedfield $values,
+        Data $definition,
+        string $language,
+        array $seen
+    ): bool {
+        if (isset($seen[$language])) {
+            return true;
+        }
+        if (!$rights->allows($language)) {
+            return false;
+        }
+        if (!$definition->isEmpty($values->getLocalizedValue($definition->getName(), $language, true))
+            || !Localizedfield::doGetFallbackValues()) {
+            return true;
+        }
+        $seen[$language] = true;
+        $fallbacks = $this->fallbackLanguages?->__invoke($language) ?? Tool::getFallbackLanguagesFor($language);
+        foreach ($fallbacks as $fallback) {
+            if (!$this->readsOnlyViewable($rights, $values, $definition, $fallback, $seen)) {
+                return false;
+            }
+            if (!$definition->isEmpty($values->getLocalizedValue($definition->getName(), $fallback))) {
+                return true;
+            }
+        }
+
+        return true;
     }
 
     /**

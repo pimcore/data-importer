@@ -553,6 +553,7 @@ data-importer.ad-hoc-import.check.value.not-yes-no: 'Pole {{field}}: „{{value}
 data-importer.ad-hoc-import.check.value.not-an-option: '{{field}}: „{{value}}” nie jest opcją pola {{field}}'
 data-importer.ad-hoc-import.check.value.required: 'Pole {{field}} jest wymagane'
 data-importer.ad-hoc-import.check.value.invalid: 'Pole {{field}}: „{{value}}” nie pasuje do tego pola'
+data-importer.ad-hoc-import.check.value.language-not-viewable: 'Pole {{field}} odczytuje język, którego nie możesz wyświetlać'
 data-importer.ad-hoc-import.check.value.too-many-groups: 'Pole {{field}} zawiera więcej grup, niż dopuszcza'
 data-importer.ad-hoc-import.preview.updated: do aktualizacji
 data-importer.ad-hoc-import.preview.created: 'do utworzenia w {{folder}}'

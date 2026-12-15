@@ -553,6 +553,7 @@ data-importer.ad-hoc-import.check.value.not-yes-no: '{{field}} «{{value}}» er 
 data-importer.ad-hoc-import.check.value.not-an-option: '{{field}} «{{value}}» er ikke et alternativ for {{field}}'
 data-importer.ad-hoc-import.check.value.required: '{{field}} er påkrevd'
 data-importer.ad-hoc-import.check.value.invalid: '{{field}} «{{value}}» passer ikke til feltet'
+data-importer.ad-hoc-import.check.value.language-not-viewable: '{{field}} leser et språk du ikke har lov til å se'
 data-importer.ad-hoc-import.check.value.too-many-groups: '{{field}} inneholder flere grupper enn det tillater'
 data-importer.ad-hoc-import.preview.updated: blir oppdatert
 data-importer.ad-hoc-import.preview.created: 'blir opprettet i {{folder}}'

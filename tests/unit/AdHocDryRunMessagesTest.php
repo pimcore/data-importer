@@ -85,6 +85,7 @@ class AdHocDryRunMessagesTest extends Unit
             'required' => [ValueError::Required, 'Weight is required'],
             'too many groups' => [ValueError::TooManyGroups, 'Weight holds more groups than it allows'],
             'invalid' => [ValueError::Invalid, 'Weight “heavy” does not fit the field'],
+            'language not viewable' => [ValueError::LanguageNotViewable, 'Weight reads a language you may not view'],
         ];
     }
 
