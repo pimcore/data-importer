@@ -865,7 +865,20 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
         $this->runs->forgetRecorded($run);
         for ($row = 2; $row < $rows + 2; ++$row) {
             $sku = 'SKU-' . $row;
-            $this->runs->addRecorded($run, new RecordedRow($row, 1000 + $row, null, $sku, 'update', $sku, self::FOLDER, [$sku, 'Chair'], ['sku' => $sku]));
+            $this->runs->addRecorded(
+                $run,
+                new RecordedRow(
+                    $row,
+                    1000 + $row,
+                    null,
+                    $sku,
+                    'update',
+                    $sku,
+                    self::FOLDER,
+                    [$sku, 'Chair'],
+                    ['sku' => $sku]
+                )
+            );
         }
         $this->branches->statusAnswers = [MergeStatus::merged(
             self::branch(),
