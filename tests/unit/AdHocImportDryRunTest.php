@@ -1037,6 +1037,26 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $this->assertSame('update', $rows[3]['action']);
     }
 
+    public function testWhereAKeyLiesOutsideIsNotToldWhenItsLanguageIsHidden(): void
+    {
+        $this->createObject(self::ELSEWHERE, 'SKU-1', title: 'Chair');
+        $this->createObject(self::ELSEWHERE . '/open', 'SKU-2', title: 'Table');
+        $all = ['list' => true, 'view' => true, 'create' => true, 'save' => true, 'publish' => true];
+        $user = $this->saveUserWithWorkspaces([
+            self::TARGET => [...$all, 'lView' => 'en', 'lEdit' => 'en'],
+            self::ELSEWHERE => ['list' => true, 'view' => true, 'lView' => 'de'],
+            self::ELSEWHERE . '/open' => ['list' => true, 'view' => true, 'lView' => 'en'],
+        ]);
+        $this->users[] = $user;
+        $this->logInAs($user);
+        $fileId = $this->upload("title;name\nChair;Seat\nTable;Desk\n", 'products.csv');
+
+        $rows = $this->byRow($this->service()->dryRun($fileId, $this->matchedByTitle()));
+
+        $this->assertSame(self::FOUND_OUTSIDE_TARGET, $rows[2]['error']);
+        $this->assertSame('Found in ' . self::ELSEWHERE . '/open, outside ' . self::TARGET, $rows[3]['error']);
+    }
+
     public function testAConfigurationCannotReadAnObjectTheUserMayNotView(): void
     {
         $withHidden = $this->createObject(self::TARGET, 'SKU-1', 'Chair');

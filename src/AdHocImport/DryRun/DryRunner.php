@@ -128,7 +128,8 @@ final readonly class DryRunner // NOSONAR php:S1200 one row's whole check: match
                 $plan->matchField,
                 $plan->targetFolder,
                 $plan->newObjectFolder,
-                $plan->user
+                $plan->user,
+                $plan->matchLanguage
             ), $rowNumber);
         }
 

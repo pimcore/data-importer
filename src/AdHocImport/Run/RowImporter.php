@@ -71,7 +71,8 @@ final readonly class RowImporter
                 $dryRun->matchField,
                 $dryRun->targetFolder,
                 $dryRun->newObjectFolder,
-                $user
+                $user,
+                $dryRun->matchLanguage
             ));
         }
 
