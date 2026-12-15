@@ -323,7 +323,13 @@ class PostedMappingTransformationTest extends Unit
             HttpKernelInterface::MAIN_REQUEST,
             $exception
         );
-        (new ApiExceptionSubscriber('dev', self::STUDIO_API))->onKernelException($event);
+        $arguments = ['dev', self::STUDIO_API];
+        // newer Studio backends hydrate validation errors; it is not reached by these refusals
+        $hydrator = 'Pimcore\\Bundle\\StudioBackendBundle\\Element\\Hydrator\\ValidationErrorHydratorInterface';
+        if (interface_exists($hydrator)) {
+            $arguments[] = $this->createStub($hydrator);
+        }
+        (new ApiExceptionSubscriber(...$arguments))->onKernelException($event);
 
         $response = $event->getResponse();
         $this->assertNotNull($response, 'Studio answers with its JSON error, not the framework error page');
