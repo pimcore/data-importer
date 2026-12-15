@@ -337,7 +337,10 @@ final class AdHocCheckServiceTest extends Unit
 
         $stalled = $this->service(self::FINGERPRINT, $agent, $jobRuns)->status($this->fileId);
 
-        $this->assertSame([CheckStatus::Failed->value, CheckRunner::UNEXPECTED], [$stalled->getState(), $stalled->getError()]);
+        $this->assertSame(
+            [CheckStatus::Failed->value, CheckRunner::UNEXPECTED],
+            [$stalled->getState(), $stalled->getError()]
+        );
     }
 
     public function testACheckTakenBeforeItsJobWasRecordedFailsOnceItsWorkerStops(): void
