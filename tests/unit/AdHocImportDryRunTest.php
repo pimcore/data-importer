@@ -113,6 +113,8 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
 
     private const string FOUND_OUTSIDE_TARGET = 'Found outside ' . self::TARGET;
 
+    private const string ELSEWHERE_OPEN = self::ELSEWHERE . '/open';
+
     private const string FOUND_ELSEWHERE = 'Found in ' . self::ELSEWHERE . ', outside ' . self::TARGET;
 
     private const string SKU_FOLDER_TAKEN = self::TARGET . ' already holds an object named SKU-FOLDER';
@@ -1042,12 +1044,12 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
     public function testWhereAKeyLiesOutsideIsNotToldWhenItsLanguageIsHidden(): void
     {
         $this->createObject(self::ELSEWHERE, 'SKU-1', title: 'Chair');
-        $this->createObject(self::ELSEWHERE . '/open', 'SKU-2', title: 'Table');
+        $this->createObject(self::ELSEWHERE_OPEN, 'SKU-2', title: 'Table');
         $all = ['list' => true, 'view' => true, 'create' => true, 'save' => true, 'publish' => true];
         $user = $this->saveUserWithWorkspaces([
             self::TARGET => [...$all, 'lView' => 'en', 'lEdit' => 'en'],
             self::ELSEWHERE => ['list' => true, 'view' => true, 'lView' => 'de'],
-            self::ELSEWHERE . '/open' => ['list' => true, 'view' => true, 'lView' => 'en'],
+            self::ELSEWHERE_OPEN => ['list' => true, 'view' => true, 'lView' => 'en'],
         ]);
         $this->users[] = $user;
         $this->logInAs($user);
@@ -1057,7 +1059,7 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
 
         $this->assertSame(self::FOUND_OUTSIDE_TARGET, $rows[2]['error']);
         $this->assertSame(
-            str_replace(self::ELSEWHERE, self::ELSEWHERE . '/open', self::FOUND_ELSEWHERE),
+            str_replace(self::ELSEWHERE, self::ELSEWHERE_OPEN, self::FOUND_ELSEWHERE),
             $rows[3]['error']
         );
     }
