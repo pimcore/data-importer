@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun;
 
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\LanguageRights;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Matching\RowMatch;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Matching\RowMatchOutcome;
 use Pimcore\Model\DataObject;
@@ -40,13 +41,15 @@ final readonly class DryRunMessages
      * @param string $matchField how the field the rows are matched by is called
      * @param string $targetFolder the path of the folder the import goes into
      * @param string $newObjectFolder the path of the folder new objects go to
+     * @param string|null $matchLanguage the language a localized field matched the row in
      */
     public function rowError(
         RowMatch $match,
         string $matchField,
         string $targetFolder,
         string $newObjectFolder,
-        User $user
+        User $user,
+        ?string $matchLanguage = null
     ): string {
         $value = $match->matchValue;
         $field = ['{{field}}' => $matchField, '{{value}}' => $value];
@@ -64,7 +67,7 @@ final readonly class DryRunMessages
                 'several-matches',
                 [...$field, '{{count}}' => (string) count($match->objectIds)]
             ),
-            RowMatchOutcome::OutsideTargetFolder => $this->outside($match, $targetFolder, $user),
+            RowMatchOutcome::OutsideTargetFolder => $this->outside($match, $targetFolder, $user, $matchLanguage),
             RowMatchOutcome::UnknownObjectId => $this->say($user, 'unknown-object-id', $field),
             RowMatchOutcome::OtherClass => $this->say($user, 'other-class', $field),
             RowMatchOutcome::KeyTaken => $this->keyTaken($match, $newObjectFolder, $user),
@@ -104,10 +107,15 @@ final readonly class DryRunMessages
     }
 
     // where an object the user may not see lies is not told
-    private function outside(RowMatch $match, string $targetFolder, User $user): string
+    private function outside(RowMatch $match, string $targetFolder, User $user, ?string $matchLanguage): string
     {
         $object = DataObject::getById($match->objectIds[0] ?? 0);
-        if ($object === null || !$object->isAllowed('view', $user)) {
+        // where a key lies that the user may not read in its language is not told either
+        if (
+            $object === null
+            || !$object->isAllowed('view', $user)
+            || ($matchLanguage !== null && !LanguageRights::toView($object, $user)->allows($matchLanguage))
+        ) {
             return $this->say($user, 'outside-target-folder', ['{{folder}}' => $targetFolder]);
         }
 

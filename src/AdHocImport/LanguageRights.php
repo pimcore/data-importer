@@ -13,13 +13,13 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\AdHocImport;
 
-use Pimcore\Model\DataObject\Concrete;
+use Pimcore\Model\DataObject\AbstractObject;
 use Pimcore\Model\DataObject\Service;
 use Pimcore\Model\User;
 
 /**
- * The languages a user may view or edit of one object, as the workspaces grant them. Read once, on the first language
- * asked about: a field without a language needs no rights of its own.
+ * The languages a user may view or edit of one object or folder, as the workspaces grant them. Read once, on the
+ * first language asked about: a field without a language needs no rights of its own.
  *
  * @internal
  */
@@ -35,18 +35,18 @@ final class LanguageRights
     private ?array $languages = null;
 
     private function __construct(
-        private readonly Concrete $object,
+        private readonly AbstractObject $object,
         private readonly User $user,
         private readonly string $right,
     ) {
     }
 
-    public static function toView(Concrete $object, User $user): self
+    public static function toView(AbstractObject $object, User $user): self
     {
         return new self($object, $user, self::VIEW);
     }
 
-    public static function toEdit(Concrete $object, User $user): self
+    public static function toEdit(AbstractObject $object, User $user): self
     {
         return new self($object, $user, self::EDIT);
     }

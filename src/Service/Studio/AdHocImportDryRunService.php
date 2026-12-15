@@ -34,6 +34,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileInspector;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileStore;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileType;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\ImportPlan;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\LanguageRights;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\SpreadsheetCell;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\StoreKey;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\TransformationAllowList;
@@ -247,13 +248,15 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
             : $this->configurationService->loadConfiguration($parameters->getConfiguration());
         $objects = $this->objects($parameters, $configuration);
         $this->assertMayCreate($objects['classId']);
+        $newObjectFolder = $this->newObjectFolder($objects['newObjectsFolder'], $targetFolder, $user);
+        $this->assertMayMatchIn($this->matchLanguage($objects), $user, $targetFolder, $newObjectFolder);
 
         return [
             'type' => $type,
             'targetPath' => $targetFolder->getRealFullPath(),
             'configuration' => $configuration,
             'objects' => $objects,
-            'newObjectFolder' => $this->newObjectFolder($objects['newObjectsFolder'], $targetFolder, $user),
+            'newObjectFolder' => $newObjectFolder,
             'fingerprint' => CheckFingerprint::of(
                 $user->getId(),
                 $fileId,
@@ -424,7 +427,8 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
                 $this->matchFieldLabel($objects, $basis['targets'], $user),
                 $checked['targetPath'],
                 $checked['newObjectFolder']->getRealFullPath(),
-                $user
+                $user,
+                $this->matchLanguage($objects)
             ),
             $rows,
             $firstRowNumber,
@@ -539,6 +543,46 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
      *
      * @throws NotFoundHttpException|ForbiddenException
      */
+    /**
+     * The language a localized field finds the rows' objects by; null when the match reads no language.
+     *
+     * @param Objects $objects
+     */
+    private function matchLanguage(array $objects): ?string
+    {
+        $language = $objects['matchLanguage'] ?? '';
+        if (
+            $objects['matchBy'] !== AdHocImportDryRunParameters::MATCH_BY_FIELD
+            || $objects['matchField'] === null
+            || $language === ''
+        ) {
+            return null;
+        }
+        // an object brick attribute cannot be matched in a language
+        $localized = ClassDefinition::getById($objects['classId'])?->getFieldDefinition('localizedfields');
+
+        return $localized instanceof Localizedfields && $localized->getFieldDefinition($objects['matchField']) !== null
+            ? $language
+            : null;
+    }
+
+    /**
+     * Whether a key matched in a language the user may not view would tell its value; the rows refuse an object with
+     * a stricter workspace below.
+     */
+    private function assertMayMatchIn(?string $language, User $user, Folder ...$folders): void
+    {
+        foreach ($language === null ? [] : $folders as $folder) {
+            if (!LanguageRights::toView($folder, $user)->allows($language)) {
+                throw new ForbiddenException(sprintf(
+                    'Access denied to language %s in data object folder %s',
+                    $language,
+                    $folder->getRealFullPath()
+                ));
+            }
+        }
+    }
+
     private function newObjectFolder(?string $folderPath, Folder $targetFolder, ?User $user): Folder
     {
         if ($folderPath === null || $folderPath === '') {

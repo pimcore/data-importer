@@ -84,7 +84,13 @@ final class AdHocRunFixtures
      * @param list<FieldWriter> $writers
      * @param list<array<int|string, mixed>> $rows
      */
-    public static function plan(array $matches, array $writers, ?User $user = null, array $rows = [[]]): ImportPlan
+    public static function plan(
+        array $matches,
+        array $writers,
+        ?User $user = null,
+        array $rows = [[]],
+        ?string $matchLanguage = null
+    ): ImportPlan
     {
         $matcher = new class($matches) implements RowMatcherInterface {
             /** @param list<RowMatch|\Throwable> $matches */
@@ -113,7 +119,8 @@ final class AdHocRunFixtures
                 'SKU',
                 '/Products',
                 '/Products/New',
-                $user ?? self::user()
+                $user ?? self::user(),
+                $matchLanguage
             ),
             $rows,
             2,

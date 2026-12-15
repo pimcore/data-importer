@@ -28,6 +28,7 @@ final readonly class DryRunPlan
      * @param int $firstRowNumber the number of the first of them in the file
      * @param list<FieldWriter> $writers
      * @param list<int> $shown the positions among $writers of the fields the preview shows
+     * @param string|null $matchLanguage the language a localized field finds the rows' objects by; null: none
      */
     public function __construct(
         public iterable $rows,
@@ -39,6 +40,7 @@ final readonly class DryRunPlan
         public string $targetFolder,
         public string $newObjectFolder,
         public User $user,
+        public ?string $matchLanguage = null,
     ) {
     }
 }
