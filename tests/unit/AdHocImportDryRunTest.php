@@ -113,6 +113,8 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
 
     private const string FOUND_OUTSIDE_TARGET = 'Found outside ' . self::TARGET;
 
+    private const string FOUND_ELSEWHERE = 'Found in ' . self::ELSEWHERE . ', outside ' . self::TARGET;
+
     private const string SKU_FOLDER_TAKEN = self::TARGET . ' already holds an object named SKU-FOLDER';
 
     private const string SECRET_NAME = 'Secret name';
@@ -213,7 +215,7 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $this->assertSame(
             [4 => 'sku SKU-1 is in the file twice (row 2)',
                 7 => '2 objects have sku SKU-TWICE',
-                8 => 'Found in ' . self::ELSEWHERE . ', outside ' . self::TARGET,
+                8 => self::FOUND_ELSEWHERE,
                 9 => 'sku is empty',
                 10 => self::SKU_FOLDER_TAKEN],
             array_map(
@@ -1054,7 +1056,10 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $rows = $this->byRow($this->service()->dryRun($fileId, $this->matchedByTitle()));
 
         $this->assertSame(self::FOUND_OUTSIDE_TARGET, $rows[2]['error']);
-        $this->assertSame('Found in ' . self::ELSEWHERE . '/open, outside ' . self::TARGET, $rows[3]['error']);
+        $this->assertSame(
+            str_replace(self::ELSEWHERE, self::ELSEWHERE . '/open', self::FOUND_ELSEWHERE),
+            $rows[3]['error']
+        );
     }
 
     public function testAConfigurationCannotReadAnObjectTheUserMayNotView(): void
@@ -1505,7 +1510,7 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
 
         $this->assertSame('update', $rows[3]['action'], 'an object the user may view is updated');
         $this->assertSame([['old' => 'Chair', 'new' => 'Stool']], $rows[3]['values']);
-        $this->assertSame('Found in ' . self::ELSEWHERE . ', outside ' . self::TARGET, $rows[4]['error']);
+        $this->assertSame(self::FOUND_ELSEWHERE, $rows[4]['error']);
         $this->assertSame(self::FOUND_OUTSIDE_TARGET, $rows[5]['error']);
 
         $skippedInEitherMode = array_map(
