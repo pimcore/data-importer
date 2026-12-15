@@ -33,8 +33,11 @@ use Pimcore\Model\DataObject\ClassDefinition;
 use Pimcore\Model\DataObject\ClassDefinition\Data;
 use Pimcore\Model\DataObject\Concrete;
 use Pimcore\Model\DataObject\Localizedfield;
+use Pimcore\Model\DataObject\Objectbrick\Data\AbstractData;
+use Pimcore\Model\DataObject\Objectbrick\Definition;
 use Pimcore\Model\Element\ElementInterface;
 use Pimcore\Model\User;
+use Pimcore;
 
 /**
  * A configuration's mapping reads a localized field only in the languages its user may view: the row is refused
@@ -90,6 +93,37 @@ class AdHocLanguageReadTest extends Unit
         $this->assertTrue($references->mayRead($this->product([]), 'price', 'en'));
         $this->assertTrue($references->mayRead($this->product([]), 'unknown', 'en'));
         $this->assertTrue($references->mayRead($this->createStub(ElementInterface::class), 'name', 'en'));
+    }
+
+    public function testWithoutALanguageTheFieldIsCheckedInTheLanguagePimcoreReadsItIn(): void
+    {
+        if (!Pimcore::hasContainer()) {
+            $this->markTestSkipped('Pimcore resolves the current language through the container');
+        }
+        $references = new UserReferenceVisibility(AdHocRunFixtures::user(false));
+        $language = $this->product(null)->getLocalizedfields()?->getLanguage();
+        $this->assertNotNull($language);
+
+        $this->assertTrue($references->mayRead($this->product([$language]), 'name', null));
+        $this->assertFalse($references->mayRead($this->product([$language . '_XX']), 'name', null));
+    }
+
+    public function testALocalizedFieldOfAnObjectBrickIsCheckedAsWell(): void
+    {
+        $references = new UserReferenceVisibility(AdHocRunFixtures::user(false));
+
+        $field = 'bricks.Specs.name';
+
+        $this->assertFalse($references->mayRead($this->withBrick(['de'], ['en' => 'Hidden']), $field, 'en'));
+        $this->assertTrue($references->mayRead($this->withBrick(['en'], ['en' => 'Shown']), $field, 'en'));
+        $this->assertTrue(
+            $references->mayRead($this->withBrick(['de'], []), 'bricks.Specs.weight', 'en'),
+            'a brick field that is not localized'
+        );
+        $this->assertTrue(
+            $references->mayRead($this->withBrick(['de'], null), 'bricks.Specs.name', 'en'),
+            'the object holds no such brick'
+        );
     }
 
     public function testAnEmptyValueIsReadFromItsFallbackLanguageWhichMustBeViewableToo(): void
@@ -300,6 +334,62 @@ class AdHocLanguageReadTest extends Unit
     }
 
     /**
+     * A product with a brick `Specs` in its field `bricks`; the brick has a localized `name` and a plain `weight`.
+     *
+     * @param list<string> $viewable
+     * @param array<string, string>|null $names null: the product holds no such brick
+     */
+    private function withBrick(array $viewable, ?array $names): Concrete
+    {
+        $product = $this->product($viewable);
+        $brick = null;
+        if ($names !== null) {
+            $brick = new class($product) extends AbstractData {
+                public ?Localizedfield $values = null;
+
+                public function getDefinition(): Definition
+                {
+                    $localized = new Data\Localizedfields();
+                    $localized->setName('localizedfields');
+                    $name = new Data\Input();
+                    $name->setName('name');
+                    $localized->addChild($name);
+                    $definition = new Definition();
+                    $definition->setKey('Specs');
+                    $definition->addFieldDefinition('localizedfields', $localized);
+                    $definition->addFieldDefinition('weight', new Data\Numeric());
+
+                    return $definition;
+                }
+
+                public function getLocalizedfields(): ?Localizedfield
+                {
+                    return $this->values;
+                }
+            };
+            $items = [];
+            foreach ($names as $language => $name) {
+                $items[$language] = ['name' => $name];
+            }
+            // the brick's values resolve `name` through the product's class, as no brick definition is stored
+            $brick->values = new Localizedfield($items);
+            $brick->values->setObject($product);
+        }
+        $product->bricks = new class($brick) {
+            public function __construct(private readonly ?AbstractData $specs)
+            {
+            }
+
+            public function getSpecs(): ?AbstractData
+            {
+                return $this->specs;
+            }
+        };
+
+        return $product;
+    }
+
+    /**
      * A product with a localized `name` and a plain `price`.
      *
      * @param list<string>|null $viewable the languages the user may view; null is all of them
@@ -312,6 +402,13 @@ class AdHocLanguageReadTest extends Unit
             public ?array $viewable = null;
 
             public ?Localizedfield $values = null;
+
+            public ?object $bricks = null;
+
+            public function getBricks(): ?object
+            {
+                return $this->bricks;
+            }
 
             public function getClass(): ClassDefinition
             {
