@@ -16,12 +16,13 @@ namespace Pimcore\Bundle\DataImporterBundle\Tests\Walkthrough;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportDryRunParameters;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportRunParameters;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportRunResponse;
+use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportRunServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportServiceInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
- * The rows of a step as a file, uploaded and started the way Studio does it.
+ * The rows of a step as a file, uploaded, checked and started the way Studio does it.
  */
 final readonly class AdHocImportWalkthroughFile
 {
@@ -31,20 +32,33 @@ final readonly class AdHocImportWalkthroughFile
 
     public function __construct(
         private AdHocImportServiceInterface $uploads,
+        private AdHocImportDryRunServiceInterface $checks,
         private AdHocImportRunServiceInterface $service,
     ) {
     }
 
     /**
      * @param list<string> $rows the lines of the file below its header
+     * @param (\Closure(): void)|null $beforeRun what changes between the check and the run
      *
      * @return array{string, AdHocImportRunResponse} the file and how its import started
      */
-    public function start(array $rows, string $errorMode, AdHocImportWalkthroughFixture $fixture): array
-    {
+    public function start(
+        array $rows,
+        string $errorMode,
+        AdHocImportWalkthroughFixture $fixture,
+        ?\Closure $beforeRun = null
+    ): array {
         $fileId = $this->upload(self::HEADER . implode("\n", $rows) . "\n", $fixture->folderId);
 
-        return [$fileId, $this->service->start($fileId, $this->parameters($errorMode, $fixture))];
+        $parameters = $this->parameters($errorMode, $fixture);
+        // a run starts from the file's finished check, as Studio checks before it imports
+        $this->checks->dryRun($fileId, $parameters->getSettings());
+        if ($beforeRun !== null) {
+            $beforeRun();
+        }
+
+        return [$fileId, $this->service->start($fileId, $parameters)];
     }
 
     private function upload(string $csv, int $folderId): string

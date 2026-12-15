@@ -15,59 +15,42 @@ namespace Pimcore\Bundle\DataImporterBundle\Tests\unit;
 
 use Codeception\Test\Unit;
 use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\DownloadSkippedRowsController;
-use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\DryRunController;
-use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportDryRunParameters;
-use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportDryRunResponse;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Serializer\SerializerInterface;
 
 class AdHocImportDryRunControllersTest extends Unit
 {
-    private const string ANSWER = '{"answer":true}';
-
-    private const string CSV = "sku;name\nSKU-1;Chair\n";
-
-    public function testADryRunIsAskedForTheFileAndItsParameters(): void
-    {
-        $parameters = new AdHocImportDryRunParameters(
-            7,
-            'PROD',
-            AdHocImportDryRunParameters::MATCH_BY_FIELD,
-            '0',
-            'sku'
-        );
-        $answer = new AdHocImportDryRunResponse('SKU', '/Products', [], []);
-
-        $service = $this->createMock(AdHocImportDryRunServiceInterface::class);
-        $service->expects($this->once())->method('dryRun')->with('file-1', $parameters)->willReturn($answer);
-
-        $response = (new DryRunController($this->serializer($answer), $service))->dryRun('file-1', $parameters);
-
-        $this->assertSame(200, $response->getStatusCode());
-        $this->assertSame(self::ANSWER, $response->getContent());
-    }
-
-    public function testTheSkippedRowsAreDownloadedAsACsvAttachment(): void
+    public function testTheSkippedRowsAreStreamedAsACsvAttachment(): void
     {
         $service = $this->createMock(AdHocImportDryRunServiceInterface::class);
         $service->expects($this->once())->method('skippedRows')
             ->with('file-1', AdHocImportDryRunServiceInterface::WITHOUT_INVALID_VALUES)
-            ->willReturn(self::CSV);
+            ->willReturn([['row', 'sku', 'error'], [4, 'SKU-1', 'no "match"']]);
 
-        $response = (new DownloadSkippedRowsController($this->serializer(), $service))
+        $response = (new DownloadSkippedRowsController($this->createStub(SerializerInterface::class), $service))
             ->downloadSkippedRows('file-1', AdHocImportDryRunServiceInterface::WITHOUT_INVALID_VALUES);
+        ob_start();
+        $response->sendContent();
+        $content = (string) ob_get_clean();
 
         $this->assertSame(200, $response->getStatusCode());
-        $this->assertSame(self::CSV, $response->getContent());
+        $this->assertSame(
+            "\xEF\xBB\xBFrow,sku,error\n4,SKU-1,\"no \"\"match\"\"\"\n",
+            $content,
+            'marked as UTF-8 once'
+        );
         $this->assertSame('text/csv; charset=UTF-8', $response->headers->get('Content-Type'));
         $this->assertSame('attachment; filename=skipped-rows.csv', $response->headers->get('Content-Disposition'));
     }
 
-    private function serializer(?object $answer = null): SerializerInterface
+    public function testAFileWithoutAFinishedCheckIsNotFoundBeforeTheAnswerStarts(): void
     {
-        $serializer = $this->createMock(SerializerInterface::class);
-        $serializer->method('serialize')->with($answer, 'json')->willReturn(self::ANSWER);
+        $service = $this->createStub(AdHocImportDryRunServiceInterface::class);
+        $service->method('skippedRows')->willThrowException(new NotFoundHttpException('none'));
 
-        return $serializer;
+        $this->expectException(NotFoundHttpException::class);
+        (new DownloadSkippedRowsController($this->createStub(SerializerInterface::class), $service))
+            ->downloadSkippedRows('file-1', AdHocImportDryRunServiceInterface::SKIP_ROWS);
     }
 }

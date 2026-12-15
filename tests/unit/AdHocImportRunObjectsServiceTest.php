@@ -26,6 +26,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class AdHocImportRunObjectsServiceTest extends Unit
 {
+    private const string JACKET = 'Trail jacket';
+
     private const array FIELDS = [
         ['key' => 'name', 'language' => null, 'storeKey' => null, 'label' => 'Name'],
         ['key' => 'price', 'language' => null, 'storeKey' => null, 'label' => 'Price'],
@@ -40,7 +42,7 @@ class AdHocImportRunObjectsServiceTest extends Unit
     {
         $this->runs = AdHocRunFixtures::memoryStore();
         $this->objects = [
-            11 => self::object(11, 'NH-1001', ['name' => 'Trail jacket', 'price' => 189.9]),
+            11 => self::object(11, 'NH-1001', ['name' => self::JACKET, 'price' => 189.9]),
             12 => self::object(12, 'NH-1002', ['name' => 'Rain pants']),
             13 => self::object(13, 'NH-1003', ['name' => 'Hidden'], viewable: false),
             21 => self::object(21, 'NH-2001', ['name' => 'Gaiters', 'price' => 39]),
@@ -60,7 +62,7 @@ class AdHocImportRunObjectsServiceTest extends Unit
         );
         $this->assertSame(
             [
-                [11, '/Products/Outdoor/NH-1001', ['Trail jacket', '189.9']],
+                [11, '/Products/Outdoor/NH-1001', [self::JACKET, '189.9']],
                 [12, '/Products/Outdoor/NH-1002', ['Rain pants', null]],
             ],
             array_map(
@@ -113,11 +115,30 @@ class AdHocImportRunObjectsServiceTest extends Unit
         $csv = $this->service()->objectsCsv(AdHocRunFixtures::FILE_ID, 'updated');
 
         $this->assertSame(
-            "data-importer.ad-hoc-import.check.column.id,data-importer.ad-hoc-import.check.column.path,Name,Price\n"
+            "\xEF\xBB\xBFdata-importer.ad-hoc-import.check.column.id,data-importer.ad-hoc-import.check.column.path,"
+            . "Name,Price\n"
             . "11,/Products/Outdoor/NH-1001,\"Trail jacket\",189.9\n"
             . "12,/Products/Outdoor/NH-1002,\"Rain pants\",\n",
             $csv
         );
+    }
+
+    public function testAValueInALanguageTheUserMayNotViewIsNeitherListedNorExported(): void
+    {
+        $this->objects[11] = self::object(11, 'NH-1001', ['name' => self::JACKET], view: ['en']);
+        $this->runs->save($this->endedRun([
+            'updatedIds' => [11],
+            'fields' => [
+                ['key' => 'name', 'language' => 'en', 'storeKey' => null, 'label' => 'Name (en)'],
+                ['key' => 'name', 'language' => 'fr', 'storeKey' => null, 'label' => 'Name (fr)'],
+            ],
+        ]));
+
+        $answer = $this->service()->objects(AdHocRunFixtures::FILE_ID, 'updated', 1, 50);
+        $csv = $this->service()->objectsCsv(AdHocRunFixtures::FILE_ID, 'updated');
+
+        $this->assertSame([[self::JACKET, null]], array_column($answer->getItems(), 'values'));
+        $this->assertStringEndsWith("11,/Products/Outdoor/NH-1001,\"Trail jacket\",\n", $csv);
     }
 
     public function testARunStillGoingOnHasNoList(): void
@@ -170,17 +191,37 @@ class AdHocImportRunObjectsServiceTest extends Unit
     /**
      * @param array<string, mixed> $values
      */
-    private static function object(int $id, string $key, array $values, bool $viewable = true): Concrete
-    {
+    /**
+     * @param list<string>|null $view the languages the user may view; null is all of them
+     */
+    private static function object(
+        int $id,
+        string $key,
+        array $values,
+        bool $viewable = true,
+        ?array $view = null
+    ): Concrete {
         $object = new class($values, $id, 3, $key) extends AdHocTestObject {
             public bool $viewable = true;
+
+            /** @var list<string>|null */
+            public ?array $view = null;
 
             public function isAllowed(string $type, ?User $user = null): bool
             {
                 return $type === 'view' && $this->viewable;
             }
+
+            // getPermissions() reaches the data object's dao through __call
+            public function __call(string $method, array $arguments): mixed
+            {
+                return $method === 'getPermissions' && $this->view !== null
+                    ? ['lView' => implode(',', $this->view)]
+                    : null;
+            }
         };
         $object->viewable = $viewable;
+        $object->view = $view;
         $object->setPath('/Products/Outdoor/');
 
         return $object;

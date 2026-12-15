@@ -12,25 +12,26 @@ import React, { useMemo, useState } from 'react'
 import { type ColumnDef } from '@tanstack/react-table'
 import { useTranslation } from '@pimcore/studio-ui-bundle/app'
 import { Flex, Grid, Pagination, Skeleton, Switch } from '@pimcore/studio-ui-bundle/components'
+import { useBundleDataImporterAdHocImportListCheckRowsQuery } from '../../data-importer-api-slice-enhanced'
+import { CheckProblem } from './check-problem'
+import { messageOf, statusCodeOf, type CheckSummary, type RequestError } from './check-state'
 import {
   cellText,
   FOLD_SEPARATOR,
   foldedFields,
   isSkipped,
-  lastPageWithin,
   PAGE_SIZE,
-  pageOf,
-  previewCounts,
   rowTone,
-  visibleRows,
-  type DryRun,
-  type DryRunRow,
+  type CheckRow,
   type ErrorMode
 } from './preview-state'
 import { ROW_ERROR_MARK, ROW_WARNING_MARK, useStyles } from './preview-step.styles'
 
 // the board's proportions inside the dialog, so every column fits without a horizontal scroll
 const COLUMN_WIDTH = { row: 64, match: 120, action: 190, field: 160, rest: 240 }
+
+// while loading the grid shows empty placeholder rows; one id for all of them would leave them behind on the next page
+const rowId = (row: Partial<CheckRow>, index: number): string => row.row === undefined ? `loading-${index}` : String(row.row)
 
 // one line, cut off at the column's edge; the whole text on hover
 const CellText = ({ className, value }: { className: string, value: string }): React.JSX.Element => (
@@ -43,26 +44,35 @@ const CellText = ({ className, value }: { className: string, value: string }): R
 )
 
 export interface PreviewStepProps {
-  dryRun: DryRun | null
+  // the file whose finished check the rows come from
+  fileId: string
+  // undefined until the server has answered
+  summary: CheckSummary | undefined
   errorMode: ErrorMode
 }
 
-export const PreviewStep = ({ dryRun, errorMode }: PreviewStepProps): React.JSX.Element => {
+/**
+ * The finished check of the file, a page of its rows at a time.
+ */
+export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): React.JSX.Element => {
   const { t } = useTranslation()
   const { styles } = useStyles()
   const [errorsOnly, setErrorsOnly] = useState(false)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(PAGE_SIZE)
 
-  const rows = useMemo(() => dryRun === null ? [] : visibleRows(dryRun, errorsOnly), [dryRun, errorsOnly])
-  const current = lastPageWithin(page, rows.length, pageSize)
+  // asked anew for every check; only currentData answers the page asked for, data keeps the last one while the next loads
+  const { currentData: rows, data: lastRows, error: rowsError, isFetching, refetch } = useBundleDataImporterAdHocImportListCheckRowsQuery(
+    { fileId, errorsOnly, page, pageSize },
+    { skip: summary === undefined, refetchOnMountOrArgChange: true }
+  )
 
-  const columns = useMemo<Array<ColumnDef<DryRunRow>>>(() => {
-    if (dryRun === null) {
+  const columns = useMemo<Array<ColumnDef<CheckRow>>>(() => {
+    if (summary === undefined) {
       return []
     }
 
-    const actionText = (row: DryRunRow): string => {
+    const actionText = (row: CheckRow): string => {
       const tone = rowTone(row, errorMode)
       if (row.action === null || tone === 'error') {
         return t('data-importer.ad-hoc-import.preview.action.skipped')
@@ -77,7 +87,7 @@ export const PreviewStep = ({ dryRun, errorMode }: PreviewStepProps): React.JSX.
       return t(`data-importer.ad-hoc-import.preview.action.${row.action}`)
     }
 
-    const messageText = (row: DryRunRow): string => {
+    const messageText = (row: CheckRow): string => {
       if (row.error !== null) {
         return row.error
       }
@@ -91,9 +101,10 @@ export const PreviewStep = ({ dryRun, errorMode }: PreviewStepProps): React.JSX.
           })).join('; ')
     }
 
-    const { shown, folded } = foldedFields(dryRun.fields)
-    const header = (field: DryRun['fields'][number]): string => field.language === null ? field.label : `${field.label} (${field.language})`
+    const { shown, folded } = foldedFields(summary.fields)
+    const header = (field: CheckSummary['fields'][number]): string => field.language === null ? field.label : `${field.label} (${field.language})`
 
+    // the grid keeps a row's accessor values until the rows change, so what follows the error mode is worked out in the cell
     return [
       {
         id: 'row',
@@ -109,7 +120,7 @@ export const PreviewStep = ({ dryRun, errorMode }: PreviewStepProps): React.JSX.
       },
       {
         id: 'match',
-        header: dryRun.matchColumn,
+        header: summary.matchColumn,
         accessorFn: (row) => row.matchValue,
         cell: ({ getValue }) => (
           <CellText
@@ -122,16 +133,15 @@ export const PreviewStep = ({ dryRun, errorMode }: PreviewStepProps): React.JSX.
       {
         id: 'action',
         header: t('data-importer.ad-hoc-import.preview.column.action'),
-        accessorFn: actionText,
-        cell: ({ getValue }) => (
+        cell: ({ row }) => (
           <CellText
             className={ styles.cell }
-            value={ getValue<string>() }
+            value={ actionText(row.original) }
           />
         ),
         size: COLUMN_WIDTH.action
       },
-      ...shown.map((field, position): ColumnDef<DryRunRow> => ({
+      ...shown.map((field, position): ColumnDef<CheckRow> => ({
         id: `field-${position}`,
         header: header(field),
         accessorFn: (row) => cellText(row, position),
@@ -149,11 +159,10 @@ export const PreviewStep = ({ dryRun, errorMode }: PreviewStepProps): React.JSX.
         header: folded.length === 0
           ? t('data-importer.ad-hoc-import.preview.column.message')
           : folded.map(header).join(FOLD_SEPARATOR),
-        accessorFn: (row) => rowTone(row, errorMode) === 'none'
-          ? folded.map((_, position) => cellText(row, shown.length + position)).join(FOLD_SEPARATOR)
-          : messageText(row),
-        cell: ({ getValue, row }) => {
-          const value = String(getValue())
+        cell: ({ row }) => {
+          const value = rowTone(row.original, errorMode) === 'none'
+            ? folded.map((_, position) => cellText(row.original, shown.length + position)).join(FOLD_SEPARATOR)
+            : messageText(row.original)
           const toneClass = {
             none: undefined,
             error: `${styles.error} ${ROW_ERROR_MARK}`,
@@ -173,13 +182,15 @@ export const PreviewStep = ({ dryRun, errorMode }: PreviewStepProps): React.JSX.
         meta: { autoWidth: true }
       }
     ]
-  }, [dryRun, errorMode, styles, t])
+  }, [summary, errorMode, styles, t])
 
-  if (dryRun === null) {
+  if (summary === undefined || (lastRows === undefined && rowsError === undefined)) {
     return <Skeleton active />
   }
 
-  const counts = previewCounts(dryRun, errorMode)
+  const counts = summary.counts[errorMode]
+  // the pages stay while the next one loads
+  const totalItems = (rows ?? lastRows)?.totalItems ?? 0
 
   return (
     <div>
@@ -192,19 +203,19 @@ export const PreviewStep = ({ dryRun, errorMode }: PreviewStepProps): React.JSX.
           <span className={ styles.number }>{ counts.created }</span>
           <span className={ styles.label }>
             { t('data-importer.ad-hoc-import.preview.created', {
-              folder: dryRun.newObjectsFolder,
+              folder: summary.newObjectsFolder,
               interpolation: { escapeValue: false }
             }) }
           </span>
         </div>
-        <div className={ counts.withErrors > 0 ? `${styles.count} ${styles.countWithErrors}` : styles.count }>
-          <span className={ styles.number }>{ counts.withErrors }</span>
+        <div className={ summary.withErrors > 0 ? `${styles.count} ${styles.countWithErrors}` : styles.count }>
+          <span className={ styles.number }>{ summary.withErrors }</span>
           <span>{ t(`data-importer.ad-hoc-import.preview.with-errors.${errorMode}`) }</span>
         </div>
       </div>
       <div className={ styles.checked }>
         <span className={ styles.checkedTitle }>
-          { t('data-importer.ad-hoc-import.preview.checked', { count: dryRun.rows.length }) }
+          { t('data-importer.ad-hoc-import.preview.checked', { count: summary.rowCount }) }
         </span>
         <span className={ styles.hint }>{ t('data-importer.ad-hoc-import.preview.old-new') }</span>
         <Switch
@@ -214,32 +225,47 @@ export const PreviewStep = ({ dryRun, errorMode }: PreviewStepProps): React.JSX.
           size="small"
         />
       </div>
-      <div className={ styles.table }>
-        <Grid
-          autoWidth
-          className={ styles.grid }
-          columns={ columns }
-          data={ pageOf(rows, current, pageSize) }
-          docked
-          setRowId={ (row: DryRunRow) => String(row.row) }
-          size="small"
-        />
-      </div>
+      { rowsError === undefined
+        ? (
+          <div className={ styles.table }>
+            <Grid
+              autoWidth
+              className={ styles.grid }
+              columns={ columns }
+              data={ rows?.items ?? [] }
+              docked
+              isLoading={ isFetching }
+              setRowId={ rowId }
+              size="small"
+            />
+          </div>
+          )
+        : (
+          <CheckProblem
+            onRetry={ () => { void refetch() } }
+            problem={ {
+              kind: 'unreachable',
+              call: 'status',
+              status: statusCodeOf(rowsError as RequestError),
+              message: messageOf(rowsError as RequestError)
+            } }
+          />
+          ) }
       <Flex
         align="center"
         className={ styles.pagination }
         justify="flex-end"
       >
-        <span className={ styles.total }>{ t('data-importer.ad-hoc-import.preview.total', { total: rows.length }) }</span>
+        <span className={ styles.total }>{ t('data-importer.ad-hoc-import.preview.total', { total: totalItems }) }</span>
         <Pagination
-          current={ current }
+          current={ page }
           defaultPageSize={ PAGE_SIZE }
           onChange={ (nextPage: number, nextPageSize: number) => {
             setPage(nextPage)
             setPageSize(nextPageSize)
           } }
           showSizeChanger
-          total={ rows.length }
+          total={ totalItems }
         />
       </Flex>
     </div>

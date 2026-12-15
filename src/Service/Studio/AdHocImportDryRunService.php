@@ -13,9 +13,13 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\Service\Studio;
 
+use Generator;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckBlocks;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckFingerprint;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckRecord;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckResultWriter;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\CheckedFile;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\ConvertedColumn;
-use Pimcore\Bundle\DataImporterBundle\AdHocImport\CsvText;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\ColumnWriter;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\ConfigurationItemWriter;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunMessages;
@@ -39,6 +43,7 @@ use Pimcore\Bundle\DataImporterBundle\Exception\InvalidInputException;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\MappingApplier;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Matching\MatchingConfiguration;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Matching\RowMatcherFactory;
+use Pimcore\Bundle\DataImporterBundle\Resolver\Matching\RowMatcherInterface;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportDryRunParameters;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportDryRunResponse;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\Traits\CreatableClassTrait;
@@ -59,6 +64,7 @@ use Pimcore\Model\DataObject\Objectbrick\Definition as ObjectbrickDefinition;
 use Pimcore\Model\User;
 use Pimcore\Tool;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @phpstan-type Target array{key: string, title: string, localized: bool}
@@ -69,6 +75,25 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *     matchLanguage: string|null,
  *     matchColumn: string,
  *     newObjectsFolder: string|null
+ * }
+ * @phpstan-type Checked array{
+ *     type: FileType,
+ *     targetPath: string,
+ *     configuration: array{configuration: array<mixed>, mapping: array<int|string, mixed>}|null,
+ *     objects: Objects,
+ *     newObjectFolder: Folder,
+ *     fingerprint: string
+ * }
+ * @phpstan-type Basis array{
+ *     type: FileType,
+ *     path: string,
+ *     inspection: FileInspection,
+ *     columns: array<int|string, string>,
+ *     matcher: RowMatcherInterface,
+ *     targets: array<string, Target>,
+ *     parameters: AdHocImportDryRunParameters,
+ *     checked: Checked,
+ *     user: User
  * }
  *
  * @internal
@@ -132,32 +157,119 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
 
     public function check(string $fileId, AdHocImportDryRunParameters $parameters, User $user): CheckedFile
     {
+        $checked = $this->authorize($fileId, $parameters, $user);
+        $plan = $this->plan($fileId, $parameters, $checked, $user);
+        $results = $this->dryRunner->run($plan->dryRun);
+        $this->record($user, $fileId, $checked['fingerprint'], $plan, $results);
+
+        return new CheckedFile($plan, $results);
+    }
+
+    public function fingerprint(string $fileId, AdHocImportDryRunParameters $parameters, User $user): string
+    {
+        return $this->authorize($fileId, $parameters, $user)['fingerprint'];
+    }
+
+    public function checkInBlocks(
+        string $fileId,
+        AdHocImportDryRunParameters $parameters,
+        User $user,
+        int $blockSize
+    ): CheckBlocks {
+        $checked = $this->authorize($fileId, $parameters, $user);
+
+        return $this->inBlocks($fileId, $parameters, $checked, $user, $blockSize);
+    }
+
+    /**
+     * @param Checked $checked
+     */
+    private function inBlocks(
+        string $fileId,
+        AdHocImportDryRunParameters $parameters,
+        array $checked,
+        User $user,
+        int $blockSize
+    ): CheckBlocks {
+        $basis = $this->basis($fileId, $parameters, $checked, $user);
+        // writers built without rows refuse a mapping before the first block is read
+        $plan = $this->planOf($basis, [], 0);
+
+        return new CheckBlocks(
+            $plan,
+            $basis['inspection']->rowCount,
+            $checked['fingerprint'],
+            $this->blocks($basis, max(1, $blockSize))
+        );
+    }
+
+    /**
+     * @param Basis $basis
+     *
+     * @return Generator<int, ImportPlan>
+     */
+    private function blocks(array $basis, int $blockSize): Generator
+    {
+        $rows = [];
+        $offset = 0;
+
+        try {
+            foreach ($this->fileInspector->readRows($basis['path'], $basis['type'], $basis['inspection']) as $row) {
+                $rows[] = $row;
+                if (count($rows) === $blockSize) {
+                    yield $offset => $this->planOf($basis, $rows, $offset);
+                    $offset += $blockSize;
+                    $rows = [];
+                }
+            }
+        } catch (InvalidInputException $exception) {
+            throw new InvalidArgumentException($exception->getMessage(), $exception);
+        }
+
+        if ($rows !== []) {
+            yield $offset => $this->planOf($basis, $rows, $offset);
+        }
+    }
+
+    /**
+     * The rights check() needs, and what it reads besides the file.
+     *
+     * @return Checked
+     */
+    private function authorize(string $fileId, AdHocImportDryRunParameters $parameters, User $user): array
+    {
         $type = $this->fileStore->findType($user->getId(), $fileId)
             ?? throw new NotFoundHttpException(sprintf('File %s not found', $fileId));
         $targetFolder = $this->assertMayImportInto($parameters->getFolderId(), $user);
-        $targetPath = $targetFolder->getRealFullPath();
 
         $configuration = $parameters->getConfiguration() === null
             ? null
             : $this->configurationService->loadConfiguration($parameters->getConfiguration());
         $objects = $this->objects($parameters, $configuration);
         $this->assertMayCreate($objects['classId']);
-        $newObjectFolder = $this->newObjectFolder($objects['newObjectsFolder'], $targetFolder, $user);
 
-        $plan = $this->plan(
-            $fileId,
-            $type,
-            $parameters,
-            $configuration,
-            $objects,
-            $targetPath,
-            $newObjectFolder,
-            $user
-        );
-        $results = $this->dryRunner->run($plan->dryRun);
-        $this->storeSkippedRows($user, $fileId, $plan->columns, $plan->rows, $results, $plan->firstRowNumber);
+        return [
+            'type' => $type,
+            'targetPath' => $targetFolder->getRealFullPath(),
+            'configuration' => $configuration,
+            'objects' => $objects,
+            'newObjectFolder' => $this->newObjectFolder($objects['newObjectsFolder'], $targetFolder, $user),
+            'fingerprint' => CheckFingerprint::of(
+                $user->getId(),
+                $fileId,
+                $parameters->toArray(),
+                $configuration,
+                $this->classModified($objects['classId'])
+            ),
+        ];
+    }
 
-        return new CheckedFile($plan, $results);
+    /**
+     * A class changed since the check can change what its rows do.
+     */
+    private function classModified(string $classId): int
+    {
+        return (int) ClassDefinition::getById($classId)?->getModificationDate();
     }
 
     public function planForRun(
@@ -165,8 +277,9 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
         FileType $type,
         AdHocImportDryRunParameters $parameters,
         ?array $configuration,
-        User $user
-    ): ImportPlan {
+        User $user,
+        int $blockSize
+    ): CheckBlocks {
         $targetFolder = $this->dataObjectResolver->getById($parameters->getFolderId());
         if (!$targetFolder instanceof Folder) {
             throw new NotFoundHttpException(sprintf('Data object folder %d not found', $parameters->getFolderId()));
@@ -174,16 +287,14 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
         $objects = $this->objects($parameters, $configuration);
         $newObjectFolder = $this->newObjectFolder($objects['newObjectsFolder'], $targetFolder, null);
 
-        return $this->plan(
-            $fileId,
-            $type,
-            $parameters,
-            $configuration,
-            $objects,
-            $targetFolder->getRealFullPath(),
-            $newObjectFolder,
-            $user
-        );
+        return $this->inBlocks($fileId, $parameters, [
+            'type' => $type,
+            'targetPath' => $targetFolder->getRealFullPath(),
+            'configuration' => $configuration,
+            'objects' => $objects,
+            'newObjectFolder' => $newObjectFolder,
+            'fingerprint' => '',
+        ], $user, $blockSize);
     }
 
     /**
@@ -199,22 +310,40 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
     }
 
     /**
-     * @param array{configuration: array<mixed>, mapping: array<int|string, mixed>}|null $configuration
-     * @param Objects $objects
+     * @param Checked $checked
      */
-    private function plan(// NOSONAR php:S107 private, and each value differs between the check and the run
+    private function plan(
         string $fileId,
-        FileType $type,
         AdHocImportDryRunParameters $parameters,
-        ?array $configuration,
-        array $objects,
-        string $targetPath,
-        Folder $newObjectFolder,
+        array $checked,
         User $user
     ): ImportPlan {
-        $newObjectPath = $newObjectFolder->getRealFullPath();
-        $path = $this->fileStore->localPath($user->getId(), $fileId, $type);
-        $inspection = $this->fileInspector->inspect($path, $type, $parameters->toSettingsInput());
+        $basis = $this->basis($fileId, $parameters, $checked, $user);
+
+        try {
+            $rows = [...$this->fileInspector->readRows($basis['path'], $basis['type'], $basis['inspection'])];
+        } catch (InvalidInputException $exception) {
+            throw new InvalidArgumentException($exception->getMessage(), $exception);
+        }
+
+        return $this->planOf($basis, $rows, 0);
+    }
+
+    /**
+     * What every plan of the file goes by, its rows aside: one matcher, so the rows of every block are matched as one
+     * file's.
+     *
+     * @param Checked $checked
+     *
+     * @return Basis
+     */
+    private function basis(string $fileId, AdHocImportDryRunParameters $parameters, array $checked, User $user): array
+    {
+        $objects = $checked['objects'];
+        $targetPath = $checked['targetPath'];
+        $newObjectPath = $checked['newObjectFolder']->getRealFullPath();
+        $path = $this->fileStore->localPath($user->getId(), $fileId, $checked['type']);
+        $inspection = $this->fileInspector->inspect($path, $checked['type'], $parameters->toSettingsInput());
         if ($inspection->refusal !== null) {
             throw new InvalidArgumentException(sprintf('The file cannot be imported: %s', $inspection->refusal->value));
         }
@@ -222,7 +351,6 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
         $this->assertColumn($columns, $objects['matchColumn']);
 
         try {
-            $rows = [...$this->fileInspector->readRows($path, $type, $inspection)];
             $matcher = $this->rowMatcherFactory->create(new MatchingConfiguration(
                 $objects['classId'],
                 $objects['matchColumn'],
@@ -232,7 +360,7 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
                 $newObjectPath === $targetPath ? null : $newObjectPath,
                 $objects['matchBy'] === AdHocImportDryRunParameters::MATCH_BY_NONE
             ));
-        } catch (InvalidConfigurationException|InvalidInputException $exception) {
+        } catch (InvalidConfigurationException $exception) {
             throw new InvalidArgumentException($exception->getMessage(), $exception);
         }
 
@@ -240,68 +368,114 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
         foreach ($this->mappingSuggestionService->loadTargets($objects['classId']) as $target) {
             $targets[$target['key']] = $target;
         }
+
+        return [
+            'type' => $checked['type'],
+            'path' => $path,
+            'inspection' => $inspection,
+            'columns' => $columns,
+            'matcher' => $matcher,
+            'targets' => $targets,
+            'parameters' => $parameters,
+            'checked' => $checked,
+            'user' => $user,
+        ];
+    }
+
+    /**
+     * @param Basis $basis
+     * @param list<array<int|string, mixed>> $rows
+     * @param int $offset the position of the first of the rows among the file's
+     */
+    private function planOf(array $basis, array $rows, int $offset): ImportPlan
+    {
+        $checked = $basis['checked'];
+        $objects = $checked['objects'];
+        $configuration = $checked['configuration'];
+        $parameters = $basis['parameters'];
+        $columns = $basis['columns'];
+        $user = $basis['user'];
         $writers = $configuration === null
-            ? $this->columnWriters($parameters->getColumns(), $columns, $targets, $objects['classId'], $rows, $user)
+            ? $this->columnWriters(
+                $parameters->getColumns(),
+                $columns,
+                $basis['targets'],
+                $objects['classId'],
+                $rows,
+                $user
+            )
             : $this->configurationWriters(
                 $configuration['mapping'],
                 $parameters->getConfigurationColumns(),
                 $columns,
-                $targets,
+                $basis['targets'],
                 $objects['classId'],
                 $user
             );
-        $firstRowNumber = $this->firstRowNumber($inspection);
+        $firstRowNumber = $this->firstRowNumber($basis['inspection']) + $offset;
 
         return new ImportPlan(
             new DryRunPlan(
                 $rows,
                 $firstRowNumber,
-                $matcher,
+                $basis['matcher'],
                 $writers,
                 $this->shown($writers, $objects),
-                $this->matchFieldLabel($objects, $targets, $user),
-                $targetPath,
-                $newObjectPath,
+                $this->matchFieldLabel($objects, $basis['targets'], $user),
+                $checked['targetPath'],
+                $checked['newObjectFolder']->getRealFullPath(),
                 $user
             ),
             $rows,
             $firstRowNumber,
             $columns,
             $columns[$objects['matchColumn']],
-            $newObjectFolder->getId() ?? 0,
+            $checked['newObjectFolder']->getId() ?? 0,
             $configuration
         );
     }
 
-    public function skippedRows(string $fileId, string $errorMode): string
+    public function skippedRows(string $fileId, string $errorMode): iterable
     {
         if (!in_array($errorMode, [self::SKIP_ROWS, self::WITHOUT_INVALID_VALUES], true)) {
             throw new InvalidArgumentException(sprintf('Unknown error mode %s', $errorMode));
         }
         $user = $this->resolveCurrentUser();
-        $stored = $this->fileStore->readSkippedRows($user->getId(), $fileId);
-        $skipped = $stored === null ? null : json_decode($stored, true);
-        if (!is_array($skipped)) {
-            throw new NotFoundHttpException(sprintf('No dry run of file %s found', $fileId));
+        $lines = $this->fileStore->skippedRows($user->getId(), $fileId);
+        $head = $lines?->current();
+        if (!is_array($head['columns'] ?? null)) {
+            throw new NotFoundHttpException(sprintf('No finished check of file %s found', $fileId));
         }
 
-        $lines = [[
+        return $this->skippedLines($lines, $head['columns'], $errorMode, $user);
+    }
+
+    /**
+     * @param Generator<int, array<mixed>> $lines the columns first, which were read
+     * @param array<mixed> $columns
+     *
+     * @return Generator<int, list<int|string|null>>
+     */
+    private function skippedLines(Generator $lines, array $columns, string $errorMode, User $user): Generator
+    {
+        yield [
             $this->messages->columnName('row', $user),
-            ...array_map(SpreadsheetCell::safe(...), $skipped['columns']),
+            ...array_map(SpreadsheetCell::safe(...), array_map(strval(...), $columns)),
             $this->messages->columnName('error', $user),
-        ]];
-        foreach ($skipped['rows'] as $row) {
-            if ($errorMode === self::WITHOUT_INVALID_VALUES && $row['importsWithoutInvalidValues']) {
+        ];
+        for ($lines->next(); $lines->valid(); $lines->next()) {
+            $row = $lines->current();
+            $importsWithout = ($row['importsWithoutInvalidValues'] ?? false) === true;
+            if ($errorMode === self::WITHOUT_INVALID_VALUES && $importsWithout) {
                 continue;
             }
-            $lines[] = [
-                $row['row'],
-                ...array_map(SpreadsheetCell::safe(...), $row['values']),
-                SpreadsheetCell::safe($row['error']),
+
+            yield [
+                (int) ($row['row'] ?? 0),
+                ...array_map(SpreadsheetCell::safe(...), array_map(strval(...), (array) ($row['values'] ?? []))),
+                SpreadsheetCell::safe((string) ($row['error'] ?? '')),
             ];
         }
-
-        return CsvText::of($lines);
     }
 
     /**
@@ -788,41 +962,41 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
     }
 
     /**
-     * @param array<int|string, string> $columns
-     * @param list<array<int|string, mixed>> $rows
+     * Keeps the check for a run to start from, and the rows it would skip for download, as a check in the background
+     * does.
+     *
      * @param list<DryRunRow> $results
      */
-    private function storeSkippedRows(
-        User $user,
-        string $fileId,
-        array $columns,
-        array $rows,
-        array $results,
-        int $firstRowNumber
-    ): void {
-        $skipped = [];
-        foreach ($results as $result) {
-            if (!$result->hasErrors()) {
-                continue;
-            }
-            $row = $rows[$result->row - $firstRowNumber];
-            $skipped[] = [
-                'row' => $result->row,
-                'values' => array_map(
-                    static fn (int|string $column): string => is_scalar($row[$column] ?? null)
-                        ? (string) $row[$column]
-                        : '',
-                    array_keys($columns)
-                ),
-                'error' => $result->error ?? implode('; ', array_unique(array_column($result->invalid, 'message'))),
-                'importsWithoutInvalidValues' => $result->importsWithoutInvalidValues(),
-            ];
+    private function record(User $user, string $fileId, string $fingerprint, ImportPlan $plan, array $results): void
+    {
+        $record = CheckRecord::running(Uuid::v4()->toRfc4122(), $fingerprint);
+        if (!$this->fileStore->startCheck($user->getId(), $fileId, $record)) {
+            return;
         }
 
-        $this->fileStore->storeSkippedRows(
-            $user->getId(),
-            $fileId,
-            json_encode(['columns' => array_values($columns), 'rows' => $skipped], JSON_THROW_ON_ERROR)
-        );
+        $writer = new CheckResultWriter($this->temporaryPath(), $this->temporaryPath());
+        $skipped = $this->temporaryPath();
+
+        try {
+            $writer->add($plan, $results);
+            $writer->writeSkippedRows($plan->columns, $skipped);
+            $this->fileStore->finishCheck(
+                $user->getId(),
+                $fileId,
+                $record->done($writer->summary($plan)),
+                $writer->rowsPath,
+                $skipped
+            );
+        } finally {
+            $writer->close();
+            @unlink($writer->rowsPath);
+            @unlink($writer->skippedPath);
+            @unlink($skipped);
+        }
+    }
+
+    private function temporaryPath(): string
+    {
+        return (string) tempnam(sys_get_temp_dir(), 'ad-hoc-check-');
     }
 }

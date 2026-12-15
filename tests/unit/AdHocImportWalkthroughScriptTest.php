@@ -15,6 +15,7 @@ namespace Pimcore\Bundle\DataImporterBundle\Tests\unit;
 
 use Codeception\Test\Unit;
 use Pimcore\Bundle\DataImporterBundle\DependencyInjection\PimcoreDataImporterExtension;
+use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportRunServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Tests\Walkthrough\AdHocImportWalkthrough;
@@ -94,6 +95,10 @@ class AdHocImportWalkthroughScriptTest extends Unit
             $container->get(AdHocImportServiceInterface::class)
         );
         $this->assertInstanceOf(
+            AdHocImportDryRunServiceInterface::class,
+            $container->get(AdHocImportDryRunServiceInterface::class)
+        );
+        $this->assertInstanceOf(
             AdHocImportRunServiceInterface::class,
             $container->get(AdHocImportRunServiceInterface::class)
         );
@@ -138,6 +143,7 @@ class AdHocImportWalkthroughScriptTest extends Unit
     {
         return new AdHocImportWalkthrough(
             $this->createMock(AdHocImportServiceInterface::class),
+            $this->createMock(AdHocImportDryRunServiceInterface::class),
             $this->createMock(AdHocImportRunServiceInterface::class),
             $this->createMock(TokenStorageInterface::class),
             static fn (): null => null,

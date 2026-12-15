@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\AdHocImport\Run;
 
+use Generator;
 use Pimcore\Model\Tool\TmpStore;
 
 /**
@@ -55,7 +56,7 @@ final class TmpStoreRunStore implements RunStoreInterface
         );
         if ($run->isWaitingForDecision()) {
             // the rows in its branch live as long as the run: a merge refused again makes it wait anew
-            foreach ($this->recorded($run) as $row) {
+            foreach ($this->eachRecorded($run) as $row) {
                 $this->addRecorded($run, $row);
             }
         }
@@ -95,16 +96,24 @@ final class TmpStoreRunStore implements RunStoreInterface
 
     public function recorded(RunRecord $run): array
     {
-        $rows = [];
-        foreach (TmpStore::getIdsByTag($this->recordedTag($run)) as $id) {
+        return iterator_to_array($this->eachRecorded($run), false);
+    }
+
+    /**
+     * @return Generator<int, RecordedRow>
+     */
+    public function eachRecorded(RunRecord $run): Generator
+    {
+        $tag = $this->recordedTag($run);
+        $ids = TmpStore::getIdsByTag($tag);
+        // an id ends in its row's number, so they are put in order without reading a row
+        usort($ids, static fn (string $a, string $b): int => self::rowOf($a, $tag) <=> self::rowOf($b, $tag));
+        foreach ($ids as $id) {
             $data = TmpStore::get($id)?->getData();
             if (is_array($data)) {
-                $rows[] = RecordedRow::fromArray($data);
+                yield RecordedRow::fromArray($data);
             }
         }
-        usort($rows, static fn (RecordedRow $a, RecordedRow $b): int => $a->row <=> $b->row);
-
-        return $rows;
     }
 
     public function removeRecorded(RunRecord $run, array $rows): void
@@ -132,6 +141,11 @@ final class TmpStoreRunStore implements RunStoreInterface
         }
 
         return $runs;
+    }
+
+    private static function rowOf(string $id, string $tag): int
+    {
+        return (int) substr($id, strlen($tag) + 1);
     }
 
     private function recordedTag(RunRecord $run): string

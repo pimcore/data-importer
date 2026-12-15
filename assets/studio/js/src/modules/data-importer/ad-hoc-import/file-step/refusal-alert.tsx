@@ -30,32 +30,16 @@ export interface RefusalAlertProps {
 }
 
 export const RefusalAlert = ({ inspected }: RefusalAlertProps): React.JSX.Element | null => {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
 
   switch (inspected.refusal) {
-    case 'too-many-rows':
-      return (
-        <Alert
-          message={ (
-            <TwoLines
-              first={ t('data-importer.ad-hoc-import.refused.too-many-rows', {
-                rows: inspected.rowCount.toLocaleString(i18n.language),
-                limit: inspected.maxRows.toLocaleString(i18n.language)
-              }) }
-              second={ t('data-importer.ad-hoc-import.refused.too-many-rows-hint') }
-            />
-          ) }
-          style={ ALERT_STYLE }
-          type="error"
-        />
-      )
     case 'too-many-cells':
       return (
         <Alert
           message={ (
             <TwoLines
               first={ t('data-importer.ad-hoc-import.refused.too-many-cells') }
-              second={ t('data-importer.ad-hoc-import.refused.too-many-rows-hint') }
+              second={ t('data-importer.ad-hoc-import.refused.too-many-cells-hint') }
             />
           ) }
           style={ ALERT_STYLE }

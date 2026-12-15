@@ -21,7 +21,8 @@ namespace Pimcore\Bundle\DataImporterBundle\AdHocImport\Run;
 interface RunQueueInterface
 {
     /**
-     * @param array<int, list<int>> $rows per position in the file, the writers the row goes without
+     * @param iterable<int, list<int>> $rows per position in the file, the writers the row goes without; read only as
+     *                                       they are queued
      */
-    public function enqueue(RunRecord $run, array $rows): void;
+    public function enqueue(RunRecord $run, iterable $rows): void;
 }

@@ -18,7 +18,9 @@ namespace Pimcore\Bundle\DataImporterBundle\AdHocImport;
  */
 enum RefusalReason: string
 {
+    /** @deprecated no longer given: a file has no row limit since its check runs in the background */
     case TooManyRows = 'too-many-rows';
+
     case TooManyCells = 'too-many-cells';
     case Unreadable = 'unreadable';
     case WrongFormat = 'wrong-format';

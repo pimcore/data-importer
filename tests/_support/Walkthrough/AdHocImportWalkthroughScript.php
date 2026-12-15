@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Pimcore\Bundle\DataImporterBundle\Tests\Walkthrough;
 
 use Pimcore\Bootstrap;
+use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportRunServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportServiceInterface;
 
@@ -104,6 +105,7 @@ final class AdHocImportWalkthroughScript
 
         $walkthrough = new AdHocImportWalkthrough(
             $container->get(AdHocImportServiceInterface::class),
+            $container->get(AdHocImportDryRunServiceInterface::class),
             $service,
             $container->get('pimcore.data_importer.ad_hoc_walkthrough.token_storage'),
             (new AdHocImportWalkthroughWork(

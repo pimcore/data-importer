@@ -21,6 +21,7 @@ use Pimcore\Bundle\DataImporterBundle\Processing\ImportProcessingService;
 use Pimcore\Bundle\DataImporterBundle\Queue\QueueService;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportDryRunParameters;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportRunParameters;
+use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportRunResponse;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportRunServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportServiceInterface;
@@ -108,6 +109,20 @@ class AdHocImportRunEndToEndTest extends Unit
     /**
      * @param list<array<string, string>> $columns
      */
+    /**
+     * A run starts from the file's finished check, as Studio checks before it imports.
+     */
+    private function checkedStart(
+        AdHocImportRunServiceInterface $service,
+        string $fileId,
+        AdHocImportRunParameters $parameters
+    ): AdHocImportRunResponse {
+        $this->tester->grabService(AdHocImportDryRunServiceInterface::class)
+            ->dryRun($fileId, $parameters->getSettings());
+
+        return $service->start($fileId, $parameters);
+    }
+
     private function parameters(
         array $columns = [['column' => 'sku', 'field' => 'sku'], ['column' => 'name', 'field' => 'name']],
         string $matchBy = AdHocImportDryRunParameters::MATCH_BY_FIELD
@@ -189,7 +204,7 @@ class AdHocImportRunEndToEndTest extends Unit
             $seen[] = ['post', $event->getConfigName(), $event->getDataObject()->getId() !== null];
         });
 
-        $started = $service->start($fileId, $this->parameters());
+        $started = $this->checkedStart($service, $fileId, $this->parameters());
 
         $this->assertSame('running', $started->getState());
         $this->assertSame(2, $started->getTotal());
@@ -244,7 +259,11 @@ class AdHocImportRunEndToEndTest extends Unit
         $fileId = $this->uploadedFile();
         $service = $this->tester->grabService(AdHocImportRunServiceInterface::class);
 
-        $started = $service->start($fileId, $this->parameters(matchBy: AdHocImportDryRunParameters::MATCH_BY_NONE));
+        $started = $this->checkedStart(
+            $service,
+            $fileId,
+            $this->parameters(matchBy: AdHocImportDryRunParameters::MATCH_BY_NONE)
+        );
 
         $this->assertSame(2, $started->getTotal());
         $this->assertSame(1, $started->getSkipped(), 'the second RUN-1 names an object the first one creates');
@@ -271,15 +290,20 @@ class AdHocImportRunEndToEndTest extends Unit
     public function testANewObjectIsNotWrittenInALanguageTheWorkspaceDoesNotAllow(): void
     {
         $this->restrictUserToTheTarget(
-            ['list' => true, 'view' => true, 'create' => true, 'save' => true, 'lEdit' => 'en']
+            ['list' => true, 'view' => true, 'create' => true, 'save' => true, 'lEdit' => 'en,de']
         );
         $fileId = $this->uploadedFile();
         $service = $this->tester->grabService(AdHocImportRunServiceInterface::class);
 
-        $service->start($fileId, $this->parameters([
+        $parameters = $this->parameters([
             ['column' => 'sku', 'field' => 'sku'],
             ['column' => 'name', 'field' => 'title', 'language' => 'de'],
-        ]));
+        ]);
+        $this->checkedStart($service, $fileId, $parameters);
+        // the check refuses such rows itself: the right goes after it
+        $this->restrictUserToTheTarget(
+            ['list' => true, 'view' => true, 'create' => true, 'save' => true, 'lEdit' => 'en']
+        );
         $this->drainQueue();
 
         $run = $service->status($fileId);
@@ -296,7 +320,7 @@ class AdHocImportRunEndToEndTest extends Unit
         $this->restrictUserToTheTarget(['list' => true, 'view' => true, 'create' => true, 'save' => true]);
         $fileId = $this->uploadedFile();
         $service = $this->tester->grabService(AdHocImportRunServiceInterface::class);
-        $service->start($fileId, $this->parameters());
+        $this->checkedStart($service, $fileId, $this->parameters());
 
         $this->restrictUserToTheTarget(['list' => true, 'view' => true, 'create' => false, 'save' => true]);
         $this->drainQueue();
@@ -315,7 +339,7 @@ class AdHocImportRunEndToEndTest extends Unit
     {
         $fileId = $this->uploadedFile();
         $service = $this->tester->grabService(AdHocImportRunServiceInterface::class);
-        $service->start($fileId, $this->parameters());
+        $this->checkedStart($service, $fileId, $this->parameters());
         [$firstRow, $secondRow] = $this->queuedIds();
 
         $this->processQueued($firstRow);

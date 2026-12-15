@@ -16,6 +16,7 @@ namespace Pimcore\Bundle\DataImporterBundle\Service\Studio;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\CsvText;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunMessages;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FieldAccess;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\LanguageRights;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RowOutcome;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunRecord;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunStoreInterface;
@@ -145,11 +146,14 @@ final class AdHocImportRunObjectsService implements AdHocImportRunObjectsService
      */
     private function valuesOf(Concrete $object, RunRecord $run, User $user): array
     {
+        $viewable = LanguageRights::toView($object, $user);
+
+        // a value in a language the user may not view is left out
         return array_map(
-            static fn (array $field): ?string => ValueText::of(
+            static fn (array $field): ?string => $viewable->allows($field['language']) ? ValueText::of(
                 FieldAccess::read($object, $field['key'], $field['language'], StoreKey::fromId($field['storeKey'])),
                 $user
-            ),
+            ) : null,
             $run->fields
         );
     }

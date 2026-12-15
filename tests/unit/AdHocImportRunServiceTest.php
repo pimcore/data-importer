@@ -14,7 +14,8 @@ declare(strict_types=1);
 namespace Pimcore\Bundle\DataImporterBundle\Tests\unit;
 
 use Codeception\Test\Unit;
-use Pimcore\Bundle\DataImporterBundle\AdHocImport\CheckedFile;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckSummary;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\StoredCheck;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\DryRunRow;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileStore;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileType;
@@ -29,6 +30,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunRecord;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunStoreInterface;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportDryRunParameters;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportRunParameters;
+use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportCheckServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportRunService;
 use Pimcore\Bundle\StudioBackendBundle\Exception\Api\InvalidArgumentException;
@@ -97,14 +99,34 @@ class AdHocImportRunServiceTest extends Unit
         ?BranchMergeInterface $branchMerge = null
     ): AdHocImportRunService
     {
-        $dryRun = $this->createMock(AdHocImportDryRunServiceInterface::class);
-        $dryRun->expects($this->exactly($checks))->method('check')->willReturnCallback(
-            static function () use ($results, $duringCheck): CheckedFile {
+        $checksService = $this->createMock(AdHocImportCheckServiceInterface::class);
+        $checksService->expects($this->exactly($checks))->method('forRun')->willReturnCallback(
+            static function (User $user, string $fileId, AdHocImportDryRunParameters $settings, string $errorMode) use (
+                $results,
+                $duringCheck
+            ): StoredCheck {
                 if ($duringCheck !== null) {
                     $duringCheck();
                 }
 
-                return new CheckedFile(AdHocRunFixtures::plan([], []), $results);
+                $imported = iterator_to_array(StoredCheck::importedRows($results, $errorMode, 2));
+
+                return new StoredCheck(
+                    new CheckSummary(
+                        'SKU',
+                        '/Products/New',
+                        4,
+                        '/Products',
+                        [],
+                        [],
+                        null,
+                        count($results),
+                        0,
+                        []
+                    ),
+                    count($imported),
+                    $imported
+                );
             }
         );
 
@@ -116,15 +138,15 @@ class AdHocImportRunServiceTest extends Unit
             {
             }
 
-            public function enqueue(RunRecord $run, array $rows): void
+            public function enqueue(RunRecord $run, iterable $rows): void
             {
-                $this->test->queuedRows($rows);
+                $this->test->queuedRows(iterator_to_array($rows));
             }
         };
 
         return new AdHocImportRunService(
             $security,
-            $dryRun,
+            $checksService,
             $this->runs,
             $this->files,
             $failingQueue ?? $queue,
@@ -505,9 +527,10 @@ class AdHocImportRunServiceTest extends Unit
         ]));
 
         $csv = $this->service(checks: 0)->failedRows($this->fileId);
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
         $lines = array_map(
             static fn (string $line): array => str_getcsv($line, escape: ''),
-            array_values(array_filter(explode("\n", $csv)))
+            array_values(array_filter(explode("\n", substr($csv, 3))))
         );
 
         $this->assertSame(

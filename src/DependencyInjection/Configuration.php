@@ -12,6 +12,7 @@
 
 namespace Pimcore\Bundle\DataImporterBundle\DependencyInjection;
 
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileInspector;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
 
@@ -51,6 +52,25 @@ final class Configuration implements ConfigurationInterface
                     ->integerNode('worker_item_count')
                         ->defaultValue(200)
                         ->info('Count of items imported per worker message.')
+                    ->end()
+                ->end()
+            ->end()
+            ->arrayNode('ad_hoc_import')
+                ->addDefaultsIfNotSet()
+                ->info('Configure the ad hoc import of a file into a data object folder')
+                ->children()
+                    ->arrayNode('xlsx')
+                        ->addDefaultsIfNotSet()
+                        ->children()
+                            ->integerNode('max_cells')
+                                ->min(1)
+                                ->defaultValue(FileInspector::DEFAULT_MAX_CELLS)
+                                ->info(
+                                    'Cells a sheet may span, its last row times its last column: the reader loads ' .
+                                    'the whole sheet, about 0.7 KB per cell. Raise it only with the PHP memory limit.'
+                                )
+                            ->end()
+                        ->end()
                     ->end()
                 ->end()
             ->end()

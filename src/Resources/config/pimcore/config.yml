@@ -26,6 +26,8 @@ framework:
         routing:
             'Pimcore\Bundle\DataImporterBundle\Messenger\DataImporterMessage': pimcore_data_import
             'Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\MergeFollowMessage': pimcore_data_import
+            # dispatched without a transport it would be handled in the request, and the engine never ends the job
+            'Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckMessage': pimcore_generic_execution_engine
 
 pimcore_data_hub:
     supported_types:

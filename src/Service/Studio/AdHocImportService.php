@@ -45,6 +45,9 @@ final readonly class AdHocImportService implements AdHocImportServiceInterface
 
     private const int MAX_FILE_SIZE = 52428800; // 50MB, as for the preview files of a configuration
 
+    // the response's maxRows until the frontend stops reading it
+    private const int NO_ROW_LIMIT = 0;
+
     // a system attribute of a class with variants; objects cannot be matched by it
     private const string OBJECT_TYPE_ATTRIBUTE = 'type';
 
@@ -72,7 +75,7 @@ final readonly class AdHocImportService implements AdHocImportServiceInterface
 
         $type = FileType::fromFileName($file->getClientOriginalName());
         if ($type === null) {
-            return new AdHocImportFileResponse(FileInspector::MAX_ROWS, refusal: RefusalReason::WrongFormat->value);
+            return new AdHocImportFileResponse(self::NO_ROW_LIMIT, refusal: RefusalReason::WrongFormat->value);
         }
 
         $fileId = $this->fileStore->store($user->getId(), $type, $file->getPathname());
@@ -82,7 +85,7 @@ final readonly class AdHocImportService implements AdHocImportServiceInterface
             $this->fileStore->delete($user->getId(), $fileId, $type);
 
             return new AdHocImportFileResponse(
-                FileInspector::MAX_ROWS,
+                self::NO_ROW_LIMIT,
                 type: $type->value,
                 refusal: RefusalReason::Unreadable->value
             );
@@ -161,7 +164,7 @@ final readonly class AdHocImportService implements AdHocImportServiceInterface
     private function response(?string $fileId, FileType $type, FileInspection $inspection): AdHocImportFileResponse
     {
         return new AdHocImportFileResponse(
-            FileInspector::MAX_ROWS,
+            self::NO_ROW_LIMIT,
             $fileId,
             $type->value,
             $inspection->refusal?->value,

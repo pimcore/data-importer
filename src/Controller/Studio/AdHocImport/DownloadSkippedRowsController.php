@@ -15,6 +15,7 @@ namespace Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport;
 
 use OpenApi\Attributes\Get;
 use OpenApi\Attributes\Schema;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\CsvText;
 use Pimcore\Bundle\DataImporterBundle\OpenApi\Config\Prefix;
 use Pimcore\Bundle\DataImporterBundle\OpenApi\Config\Tags;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface;
@@ -30,13 +31,14 @@ use Pimcore\Bundle\StudioBackendBundle\Util\Constant\Asset\MimeTypes;
 use Pimcore\Bundle\StudioBackendBundle\Util\Constant\HttpResponseCodes;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Serializer\SerializerInterface;
 
 /**
- * The rows the last dry run of a file would skip, for the user who uploaded it only.
+ * The rows the last finished check of a file would skip, for the user who uploaded it only.
  *
  * @internal
  */
@@ -88,10 +90,17 @@ final class DownloadSkippedRowsController extends AbstractApiController
         HttpResponseCodes::FORBIDDEN,
         HttpResponseCodes::UNPROCESSABLE_CONTENT,
     ])]
-    public function downloadSkippedRows(string $fileId, #[MapQueryParameter] string $errorMode): Response
+    public function downloadSkippedRows(string $fileId, #[MapQueryParameter] string $errorMode): StreamedResponse
     {
-        return new Response(
-            $this->dryRunService->skippedRows($fileId, $errorMode),
+        // read before the answer starts: a file without a finished check is not found
+        $lines = $this->dryRunService->skippedRows($fileId, $errorMode);
+
+        return new StreamedResponse(
+            static function () use ($lines): void {
+                $out = fopen('php://output', 'wb');
+                CsvText::write($out, $lines);
+                fclose($out);
+            },
             Response::HTTP_OK,
             [
                 'Content-Type' => MimeTypes::CSV->value . '; charset=UTF-8',

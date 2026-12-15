@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\AdHocImport\Run;
 
+use Generator;
 use Pimcore\Bundle\DataImporterBundle\Event\PostPreparationEvent;
 use Pimcore\Bundle\DataImporterBundle\Processing\ImportProcessingService;
 use Pimcore\Bundle\DataImporterBundle\Queue\QueueService;
@@ -35,7 +36,7 @@ final readonly class DataImporterRunQueue implements RunQueueInterface
     ) {
     }
 
-    public function enqueue(RunRecord $run, array $rows): void
+    public function enqueue(RunRecord $run, iterable $rows): void
     {
         $queueName = RunRecord::queueName($run->fileId);
 
@@ -44,14 +45,7 @@ final readonly class DataImporterRunQueue implements RunQueueInterface
                 $queueName,
                 self::EXECUTION_TYPE,
                 ImportProcessingService::JOB_TYPE_AD_HOC_ROW,
-                array_map(
-                    static fn (int $index, array $leftOut): string => (string) json_encode([
-                        'row' => $index,
-                        'leftOut' => $leftOut,
-                    ]),
-                    array_keys($rows),
-                    $rows
-                ),
+                self::items($rows),
                 $run->userId
             );
 
@@ -63,6 +57,18 @@ final readonly class DataImporterRunQueue implements RunQueueInterface
             $this->queue->cleanupQueueItems($queueName);
 
             throw $throwable;
+        }
+    }
+
+    /**
+     * @param iterable<int, list<int>> $rows
+     *
+     * @return Generator<int, string>
+     */
+    private static function items(iterable $rows): Generator
+    {
+        foreach ($rows as $index => $leftOut) {
+            yield json_encode(['row' => $index, 'leftOut' => $leftOut], JSON_THROW_ON_ERROR);
         }
     }
 }

@@ -87,7 +87,7 @@ class AdHocImportServiceTest extends Unit
 
         $this->assertNull($response->getRefusal());
         $this->assertSame('csv', $response->getType());
-        $this->assertSame(FileInspector::MAX_ROWS, $response->getMaxRows());
+        $this->assertSame(0, $response->getMaxRows(), 'no row limit any more');
         $this->assertSame(';', $response->getDelimiter());
         $this->assertSame(';', $response->getDetectedDelimiter());
         $this->assertSame('"', $response->getEnclosure());
@@ -128,26 +128,25 @@ class AdHocImportServiceTest extends Unit
         $this->assertSame([], $this->storedFiles());
     }
 
-    public function testACsvOverTheRowLimitIsRefusedWithItsCountAndNotKept(): void
+    public function testACsvOverTheFormerRowLimitIsKeptWithItsCount(): void
     {
         $response = $this->service()->upload(
-            $this->upload("sku,name\n" . str_repeat("A-1,Chair\n", FileInspector::MAX_ROWS + 1), 'prices.csv'),
+            $this->upload("sku,name\n" . str_repeat("A-1,Chair\n", 5001), 'prices.csv'),
             self::FOLDER_ID
         );
 
-        $this->assertSame('too-many-rows', $response->getRefusal());
-        $this->assertSame(FileInspector::MAX_ROWS + 1, $response->getRowCount());
-        $this->assertNull($response->getFileId());
-        $this->assertSame([], $this->storedFiles());
+        $this->assertNull($response->getRefusal());
+        $this->assertSame(5001, $response->getRowCount());
+        $this->assertNotNull($response->getFileId());
     }
 
     public function testAWorkbookWithASingleSheetOverTheLimitIsNotKept(): void
     {
-        $path = $this->xlsx(['Big' => array_fill(0, FileInspector::MAX_ROWS + 2, ['value'])]);
+        $path = $this->xlsx(['Big' => array_fill(0, 11, ['value'])]);
 
-        $response = $this->service()->upload($this->uploadOf($path, 'big.xlsx'), self::FOLDER_ID);
+        $response = $this->service(maxCells: 10)->upload($this->uploadOf($path, 'big.xlsx'), self::FOLDER_ID);
 
-        $this->assertSame('too-many-rows', $response->getRefusal());
+        $this->assertSame('too-many-cells', $response->getRefusal());
         $this->assertNull($response->getFileId());
         $this->assertSame([], $this->storedFiles());
     }
@@ -184,13 +183,13 @@ class AdHocImportServiceTest extends Unit
     public function testAWorkbookWhoseFirstSheetIsOverTheLimitIsKeptSoAnotherSheetCanBeChosen(): void
     {
         $path = $this->xlsx([
-            'Big' => array_fill(0, FileInspector::MAX_ROWS + 2, ['value']),
+            'Big' => array_fill(0, 11, ['value']),
             'Small' => [['sku'], ['A-1']],
         ]);
 
-        $response = $this->service()->upload($this->uploadOf($path, 'big.xlsx'), self::FOLDER_ID);
+        $response = $this->service(maxCells: 10)->upload($this->uploadOf($path, 'big.xlsx'), self::FOLDER_ID);
 
-        $this->assertSame('too-many-rows', $response->getRefusal());
+        $this->assertSame('too-many-cells', $response->getRefusal());
         $this->assertNotNull($response->getFileId());
         $this->assertSame(['Big', 'Small'], $response->getSheets());
 
@@ -422,7 +421,8 @@ class AdHocImportServiceTest extends Unit
     private function service(
         mixed $folder = 'allowed',
         ?DataTypeServiceInterface $dataTypeService = null,
-        array $creatableClasses = []
+        array $creatableClasses = [],
+        int $maxCells = FileInspector::DEFAULT_MAX_CELLS
     ): AdHocImportService {
         if ($folder === 'allowed') {
             $folder = $this->createStub(Folder::class);
@@ -463,7 +463,7 @@ class AdHocImportServiceTest extends Unit
 
         return new AdHocImportService(
             AdHocCsvFiles::store($this->storage),
-            new FileInspector(new SourceFileReader($factory), $factory, new CsvDelimiterDetector()),
+            new FileInspector(new SourceFileReader($factory), $factory, new CsvDelimiterDetector(), $maxCells),
             $security,
             $resolver,
             $dataTypeService ?? $this->createStub(DataTypeServiceInterface::class),

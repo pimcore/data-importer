@@ -46,6 +46,49 @@ final readonly class DryRunRow
     ) {
     }
 
+    /**
+     * @param array<mixed> $data what toArray() gave, read back from storage
+     */
+    public static function fromArray(array $data): self
+    {
+        return new self(
+            (int) ($data['row'] ?? 0),
+            (string) ($data['matchValue'] ?? ''),
+            in_array($data['action'] ?? null, [self::UPDATE, self::CREATE], true) ? $data['action'] : null,
+            is_string($data['error'] ?? null) ? $data['error'] : null,
+            is_array($data['values'] ?? null) ? array_values($data['values']) : [],
+            is_array($data['invalid'] ?? null) ? array_values($data['invalid']) : [],
+            ($data['blocked'] ?? false) === true,
+            is_array($data['leftOut'] ?? null) ? array_values(array_map(intval(...), $data['leftOut'])) : []
+        );
+    }
+
+    /**
+     * @return array{
+     *     row: int,
+     *     matchValue: string,
+     *     action: string|null,
+     *     error: string|null,
+     *     values: list<array{old: string|null, new: string|null}>,
+     *     invalid: list<array{field: int|null, label: string, value: string, message: string}>,
+     *     blocked: bool,
+     *     leftOut: list<int>
+     * }
+     */
+    public function toArray(): array
+    {
+        return [
+            'row' => $this->row,
+            'matchValue' => $this->matchValue,
+            'action' => $this->action,
+            'error' => $this->error,
+            'values' => $this->values,
+            'invalid' => $this->invalid,
+            'blocked' => $this->blocked,
+            'leftOut' => $this->leftOut,
+        ];
+    }
+
     public function hasErrors(): bool
     {
         return $this->action === null || $this->invalid !== [];

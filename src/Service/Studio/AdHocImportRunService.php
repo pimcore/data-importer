@@ -40,12 +40,12 @@ final readonly class AdHocImportRunService implements AdHocImportRunServiceInter
 {
     use CurrentUserResolverTrait;
 
-    // the check of a large file takes minutes; a start that died gives its file free again after this
+    // a start streams the stored check of a large file into the queue; a start that died frees its file after this
     private const float START_LOCK_SECONDS = 3600.0;
 
     public function __construct(
         private SecurityServiceInterface $securityService, // NOSONAR php:S1068 read by CurrentUserResolverTrait
-        private AdHocImportDryRunServiceInterface $dryRunService,
+        private AdHocImportCheckServiceInterface $checks,
         private RunStoreInterface $runs,
         private FileStore $files,
         private RunQueueInterface $queue,
@@ -86,30 +86,30 @@ final readonly class AdHocImportRunService implements AdHocImportRunServiceInter
         }
 
         $settings = $parameters->getSettings();
-        $checked = $this->dryRunService->check($fileId, $settings, $user);
-        $imported = $checked->importedRows($parameters->getErrorMode());
-        if ($imported === []) {
+        $checked = $this->checks->forRun($user, $fileId, $settings, $parameters->getErrorMode());
+        if ($checked->total === 0) {
             throw new InvalidArgumentException(sprintf('File %s has no row to import.', $fileId));
         }
 
         $type = $this->files->findType($user->getId(), $fileId)
             ?? throw new NotFoundHttpException(sprintf('File %s not found', $fileId));
+        $summary = $checked->summary;
         $run = new RunRecord(
             $user->getId(),
             $fileId,
             $type,
             $parameters->getFileName(),
             $settings->toArray(),
-            $checked->plan->configuration,
+            $summary->configuration,
             $parameters->getErrorMode(),
-            count($imported),
-            count($checked->results) - count($imported),
-            $checked->plan->matchColumn,
-            $checked->plan->dryRun->newObjectFolder,
-            $checked->plan->newObjectFolderId,
+            $checked->total,
+            $summary->rowCount - $checked->total,
+            $summary->matchColumn,
+            $summary->newObjectsFolder,
+            $summary->newObjectsFolderId,
             trim($user->getFirstname() . ' ' . $user->getLastname()) ?: $user->getName(),
-            targetFolder: $checked->plan->dryRun->targetFolder,
-            fields: RunRecord::fieldsOf($checked->plan->dryRun)
+            targetFolder: $summary->targetFolder,
+            fields: $summary->runFields
         );
 
         $this->runs->save($run);
@@ -117,7 +117,8 @@ final readonly class AdHocImportRunService implements AdHocImportRunServiceInter
         try {
             $run = $this->writer->open($run, $user);
             $this->runs->save($run);
-            $this->queue->enqueue($run, $imported);
+            // the stored rows are read as they are queued, never all at once
+            $this->queue->enqueue($run, $checked->imported);
         } catch (\Throwable $throwable) { // NOSONAR php:S2221 whatever stopped it, a run short of rows never ends
             $this->runs->delete($user->getId(), $fileId);
             $this->closeOpenedBranch($run, $user);

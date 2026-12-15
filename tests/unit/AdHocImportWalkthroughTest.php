@@ -21,6 +21,7 @@ use Pimcore\Bundle\DataImporterBundle\Messenger\DataImporterHandler;
 use Pimcore\Bundle\DataImporterBundle\Messenger\DataImporterMessage;
 use Pimcore\Bundle\DataImporterBundle\Processing\ImportProcessingService;
 use Pimcore\Bundle\DataImporterBundle\Queue\QueueService;
+use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportRunServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportServiceInterface;
 use Pimcore\Bundle\DataImporterBundle\Tests\UnitTester;
@@ -44,7 +45,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
  */
 class AdHocImportWalkthroughTest extends Unit
 {
-    private const array ALL_WRITTEN = ['W-1', 'W-2', 'W-3', 'W-4'];
+    private const array ALL_WRITTEN = ['W-1', 'W-2', 'W-3', 'W-6', 'W-4'];
 
     protected UnitTester $tester;
 
@@ -119,6 +120,7 @@ class AdHocImportWalkthroughTest extends Unit
     ): AdHocImportWalkthrough {
         $walkthrough = new AdHocImportWalkthrough(
             $this->tester->grabService(AdHocImportServiceInterface::class),
+            $this->tester->grabService(AdHocImportDryRunServiceInterface::class),
             $service,
             $this->tokenStorage(),
             $work,
@@ -266,7 +268,7 @@ class AdHocImportWalkthroughTest extends Unit
         $this->listenToTheEvents();
         $walkthrough = $this->directWay();
 
-        $this->assertEveryStepPasses($walkthrough->run(), 3);
+        $this->assertEveryStepPasses($walkthrough->run(), 4);
 
         $this->assertSame($this->skus($walkthrough, self::ALL_WRITTEN), $this->saved);
         $this->assertSame(
@@ -283,7 +285,7 @@ class AdHocImportWalkthroughTest extends Unit
         $walkthrough = $this->directWay(withUpdates: true);
 
         // its last step reads created 0, updated 1 and the object, still published, back
-        $this->assertEveryStepPasses($walkthrough->run(), 4);
+        $this->assertEveryStepPasses($walkthrough->run(), 5);
 
         $this->assertSame($this->skus($walkthrough, [...self::ALL_WRITTEN, 'W-8']), $this->saved);
     }
@@ -294,7 +296,7 @@ class AdHocImportWalkthroughTest extends Unit
         $walkthrough = $this->workersWay();
 
         // its first step reads created 2 and updated 0 back from the import
-        $this->assertEveryStepPasses($walkthrough->run(), 3);
+        $this->assertEveryStepPasses($walkthrough->run(), 4);
 
         $this->assertSame($this->skus($walkthrough, self::ALL_WRITTEN), $this->saved, 'each row is saved once');
     }
@@ -305,7 +307,7 @@ class AdHocImportWalkthroughTest extends Unit
         $branches = new AdHocApplyingBranches();
         [$walkthrough] = $this->branchWay($branches);
 
-        $this->assertEveryStepPasses($walkthrough->run(), 4);
+        $this->assertEveryStepPasses($walkthrough->run(), 5);
 
         $this->assertSame(
             $this->skus($walkthrough, self::ALL_WRITTEN),
@@ -319,7 +321,7 @@ class AdHocImportWalkthroughTest extends Unit
             $this->assertSame(ConflictPolicy::BranchWins, $conflicts);
             $this->assertSame($walkthrough->user()?->getName(), $userName);
         }
-        $this->assertCount(3, $branches->merges, 'one merge per import that was not discarded');
+        $this->assertCount(4, $branches->merges, 'one merge per import that was not discarded');
     }
 
     public function testAMergeThatCannotWriteARowEndsAsAPartialResult(): void

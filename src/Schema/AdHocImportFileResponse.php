@@ -38,7 +38,12 @@ final class AdHocImportFileResponse implements AdditionalAttributesInterface
      * @param array<int, array<int, string|null>> $firstRows
      */
     public function __construct(
-        #[Property(description: 'Rows a file may have', type: 'integer', example: 5000)]
+        #[Property(
+            description: 'Deprecated, always 0: a file has no row limit any more',
+            type: 'integer',
+            example: 0,
+            deprecated: true
+        )]
         private readonly int $maxRows,
         #[Property(
             description: 'The stored file; null if it was refused for good and not kept',

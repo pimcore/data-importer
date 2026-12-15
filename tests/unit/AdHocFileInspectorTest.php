@@ -22,6 +22,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\CsvDelimiterDetector;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileInspector;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileType;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\RefusalReason;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\FailedRowsCsv;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\SettingsInput;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Interpreter\CsvFileInterpreter;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Interpreter\InterpreterFactory;
@@ -179,24 +180,13 @@ class AdHocFileInspectorTest extends Unit
         $this->assertCount(2, $inspection->columns);
     }
 
-    public function testACsvUpToTheLimitIsTakenAndOneRowMoreIsRefusedWithItsCount(): void
+    public function testACsvOverTheFormerRowLimitIsTakenWithItsCount(): void
     {
-        $atLimit = $this->inspector()->inspect(
-            $this->csvWithRows(FileInspector::MAX_ROWS),
-            FileType::Csv,
-            new SettingsInput()
-        );
-        $this->assertNull($atLimit->refusal);
-        $this->assertSame(FileInspector::MAX_ROWS, $atLimit->rowCount);
+        $inspection = $this->inspector()->inspect($this->csvWithRows(5001), FileType::Csv, new SettingsInput());
 
-        $over = $this->inspector()->inspect(
-            $this->csvWithRows(FileInspector::MAX_ROWS + 1),
-            FileType::Csv,
-            new SettingsInput()
-        );
-        $this->assertSame(RefusalReason::TooManyRows, $over->refusal);
-        $this->assertSame(FileInspector::MAX_ROWS + 1, $over->rowCount);
-        $this->assertSame([], $over->columns);
+        $this->assertNull($inspection->refusal);
+        $this->assertSame(5001, $inspection->rowCount);
+        $this->assertCount(2, $inspection->columns);
     }
 
     public function testACsvRowNotFittingTheHeaderIsUnreadableButKeepsItsSettings(): void
@@ -308,19 +298,18 @@ class AdHocFileInspectorTest extends Unit
         $this->assertSame([['A-1', 'Chair']], $inspection->firstRows);
     }
 
-    public function testAnXlsxSheetOverTheLimitIsRefusedWithItsCountAndTheOtherSheetsStayChoosable(): void
+    public function testAnXlsxSheetOverTheCellLimitIsRefusedAndTheOtherSheetsStayChoosable(): void
     {
         $path = $this->xlsx([
-            'Big' => array_fill(0, FileInspector::MAX_ROWS + 2, ['value']),
+            'Big' => array_fill(0, 11, ['value']),
             'Small' => [['sku'], ['A-1']],
         ]);
 
-        $big = $this->inspector()->inspect($path, FileType::Xlsx, new SettingsInput());
-        $this->assertSame(RefusalReason::TooManyRows, $big->refusal);
-        $this->assertSame(FileInspector::MAX_ROWS + 1, $big->rowCount);
+        $big = $this->inspector(maxCells: 10)->inspect($path, FileType::Xlsx, new SettingsInput());
+        $this->assertSame(RefusalReason::TooManyCells, $big->refusal);
         $this->assertSame(['Big', 'Small'], $big->sheets);
 
-        $small = $this->inspector()->inspect($path, FileType::Xlsx, new SettingsInput(sheetName: 'Small'));
+        $small = $this->inspector(maxCells: 10)->inspect($path, FileType::Xlsx, new SettingsInput(sheetName: 'Small'));
         $this->assertNull($small->refusal);
         $this->assertSame(1, $small->rowCount);
     }
@@ -380,25 +369,34 @@ class AdHocFileInspectorTest extends Unit
         $this->assertSame(RefusalReason::Unreadable, $inspection->refusal);
     }
 
-    public function testAnXlsxUpToTheLimitIsTakenWithItsCount(): void
+    public function testAnXlsxOverTheFormerRowLimitIsTakenWithItsCount(): void
     {
-        $path = $this->xlsx(['Products' => array_fill(0, FileInspector::MAX_ROWS + 1, ['value'])]);
+        $path = $this->xlsx(['Products' => array_fill(0, 5002, ['value'])]);
 
         $inspection = $this->inspector()->inspect($path, FileType::Xlsx, new SettingsInput());
 
         $this->assertNull($inspection->refusal);
-        $this->assertSame(FileInspector::MAX_ROWS, $inspection->rowCount);
+        $this->assertSame(5001, $inspection->rowCount);
+    }
+
+    public function testAnXlsxUpToTheCellLimitIsTakenWithItsCount(): void
+    {
+        $path = $this->xlsx(['Products' => array_fill(0, 5, ['sku', 'name'])]);
+
+        $inspection = $this->inspector(maxCells: 10)->inspect($path, FileType::Xlsx, new SettingsInput());
+
+        $this->assertNull($inspection->refusal);
+        $this->assertSame(4, $inspection->rowCount);
     }
 
     public function testAWorkbookWithoutRowNumbersIsHeldToTheLimitByTheRowsItHas(): void
     {
-        $path = $this->xlsx(['Products' => array_fill(0, FileInspector::MAX_ROWS + 2, ['value'])]);
+        $path = $this->xlsx(['Products' => array_fill(0, 11, ['value'])]);
         $this->removeRowNumbers($path);
 
-        $inspection = $this->inspector()->inspect($path, FileType::Xlsx, new SettingsInput());
+        $inspection = $this->inspector(maxCells: 10)->inspect($path, FileType::Xlsx, new SettingsInput());
 
-        $this->assertSame(RefusalReason::TooManyRows, $inspection->refusal);
-        $this->assertSame(FileInspector::MAX_ROWS + 1, $inspection->rowCount);
+        $this->assertSame(RefusalReason::TooManyCells, $inspection->refusal);
         $this->assertSame(['Products'], $inspection->sheets);
         $this->assertSame([], $inspection->columns);
         $this->assertSame([], $inspection->firstRows);
@@ -406,13 +404,13 @@ class AdHocFileInspectorTest extends Unit
 
     public function testAWorkbookWithoutRowNumbersUpToTheLimitIsTaken(): void
     {
-        $path = $this->xlsx(['Products' => array_fill(0, FileInspector::MAX_ROWS + 1, ['value'])]);
+        $path = $this->xlsx(['Products' => array_fill(0, 10, ['value'])]);
         $this->removeRowNumbers($path);
 
-        $inspection = $this->inspector()->inspect($path, FileType::Xlsx, new SettingsInput());
+        $inspection = $this->inspector(maxCells: 10)->inspect($path, FileType::Xlsx, new SettingsInput());
 
         $this->assertNull($inspection->refusal);
-        $this->assertSame(FileInspector::MAX_ROWS, $inspection->rowCount);
+        $this->assertSame(9, $inspection->rowCount);
     }
 
     public function testASparseSheetWhoseFullGridIsTooLargeIsRefusedBeforeItsRowsAreRead(): void
@@ -444,15 +442,14 @@ class AdHocFileInspectorTest extends Unit
         $this->assertSame(RefusalReason::TooManyCells, $inspection->refusal);
     }
 
-    public function testARowClaimingAFalseNumberIsHeldToTheRowLimitByItsCells(): void
+    public function testARowClaimingAFalseNumberIsHeldToTheCellLimitByItsCells(): void
     {
         $path = $this->sparseXlsx('A5003');
         $this->replaceInSheet($path, '<row r="5003"', '<row r="2"');
 
-        $inspection = $this->inspector()->inspect($path, FileType::Xlsx, new SettingsInput());
+        $inspection = $this->inspector(maxCells: 5000)->inspect($path, FileType::Xlsx, new SettingsInput());
 
-        $this->assertSame(RefusalReason::TooManyRows, $inspection->refusal);
-        $this->assertSame(5002, $inspection->rowCount);
+        $this->assertSame(RefusalReason::TooManyCells, $inspection->refusal);
     }
 
     /**
@@ -492,18 +489,18 @@ class AdHocFileInspectorTest extends Unit
 
     public function testAFullGridOfExactlyTheLimitIsReadAndOneColumnMoreIsRefused(): void
     {
-        $atLimit = $this->inspector()->inspect(
-            $this->sparseXlsx('GR5000'),
+        $atLimit = $this->inspector(maxCells: 100_000)->inspect(
+            $this->sparseXlsx('T5000'),
             FileType::Xlsx,
             new SettingsInput(hasHeaderRow: false)
         );
 
         $this->assertNull($atLimit->refusal);
         $this->assertSame(5000, $atLimit->rowCount);
-        $this->assertCount(200, $atLimit->columns);
+        $this->assertCount(20, $atLimit->columns);
 
-        $over = $this->inspector()->inspect(
-            $this->sparseXlsx('GS5000'),
+        $over = $this->inspector(maxCells: 100_000)->inspect(
+            $this->sparseXlsx('U5000'),
             FileType::Xlsx,
             new SettingsInput(hasHeaderRow: false)
         );
@@ -649,10 +646,9 @@ class AdHocFileInspectorTest extends Unit
         $path = $this->xlsx(['Products' => [['sku'], ['A-1']]]);
         $this->replaceInSheet($path, '</sheetData>', '<row r="6000"><c r="A6000" s="0"/></row></sheetData>');
 
-        $inspection = $this->inspector()->inspect($path, FileType::Xlsx, new SettingsInput());
+        $inspection = $this->inspector(maxCells: 5000)->inspect($path, FileType::Xlsx, new SettingsInput());
 
-        $this->assertSame(RefusalReason::TooManyRows, $inspection->refusal);
-        $this->assertSame(5999, $inspection->rowCount);
+        $this->assertSame(RefusalReason::TooManyCells, $inspection->refusal);
     }
 
     public function testOnlyTheChosenSheetIsLoaded(): void
@@ -792,7 +788,28 @@ class AdHocFileInspectorTest extends Unit
         $this->assertSame(';', (new CsvDelimiterDetector())->detect($this->csv($content)));
     }
 
-    private function inspector(): FileInspector
+    public function testADownloadedFailedRowsFileIsReadAgainWithoutItsByteOrderMark(): void
+    {
+        $path = $this->csv(FailedRowsCsv::of(
+            ['Artikelnr', 'Bezeichnung'],
+            [['row' => 2, 'message' => 'Größe fehlt', 'values' => ['NH-1001', 'Übergröße']]],
+            'Zeile',
+            'Fehler'
+        ));
+
+        $inspection = $this->inspector()->inspect($path, FileType::Csv, new SettingsInput());
+
+        $this->assertStringStartsWith("\xEF\xBB\xBF", (string) file_get_contents($path), 'Excel reads it as UTF-8');
+        $this->assertNull($inspection->refusal);
+        $this->assertSame(',', $inspection->detectedDelimiter);
+        $this->assertSame(
+            ['Zeile', 'Artikelnr', 'Bezeichnung', 'Fehler'],
+            array_column($inspection->columns, 'dataIndex')
+        );
+        $this->assertSame([['2', 'NH-1001', 'Übergröße', 'Größe fehlt']], $inspection->firstRows);
+    }
+
+    private function inspector(int $maxCells = FileInspector::DEFAULT_MAX_CELLS): FileInspector
     {
         // QueueService and DeltaChecker are final and need the database, which reading rows does not touch
         $factory = new InterpreterFactory([
@@ -800,7 +817,7 @@ class AdHocFileInspectorTest extends Unit
             'xlsx' => (new \ReflectionClass(XlsxFileInterpreter::class))->newInstanceWithoutConstructor(),
         ]);
 
-        return new FileInspector(new SourceFileReader($factory), $factory, new CsvDelimiterDetector());
+        return new FileInspector(new SourceFileReader($factory), $factory, new CsvDelimiterDetector(), $maxCells);
     }
 
     private function csv(string $content): string

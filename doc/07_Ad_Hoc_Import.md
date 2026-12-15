@@ -17,7 +17,8 @@ an existing one for its mapping.
   installer creates it, and on an existing installation the bundle's migrations add it.
 - On the folder: the rights to create and save objects. Each row is checked again when it is written, with the rights
   the user has at that moment: saving or publishing an object that exists, creating one in the folder, and editing each
-  language of a localized field. A row the user may not write fails with its reason; the other rows are saved.
+  language of a localized field. The preview checks the same rights, so a row the user may not write is an error there
+  already; a row whose rights were taken away after the preview fails with its reason, and the other rows are saved.
 - Only objects the user may view can be matched, and only classes the user may create objects of can be chosen.
 
 The import writes as the user who started it, so the version history shows that user.
@@ -113,6 +114,10 @@ the objects.
 
 - **Queue:** an ad hoc import runs through the Data Importer's queue, one row after the other, so
   [queue processing](./01_Installation/README.md#queue-processing) must be set up.
+- **Check:** the preview's check runs as a Generic Execution Engine job on the `pimcore_generic_execution_engine`
+  transport. Give that transport a worker of its own: on a worker that also consumes other transports, a check waits
+  until the messages of a large import or merge are done. A check whose worker stops, out of memory for one, fails
+  after five minutes without progress.
 - **Events:** the import fires the events of a normal import (`PostPreparationEvent`, `DataObject\PreSaveEvent`,
   `DataObject\PostSaveEvent`, `DataObject\ProcessElementExceptionEvent`), see [Events](./06_Extending/02_Events.md).
   For an ad hoc import their configuration name is an empty string. A `PreSaveEvent` listener that skips the element

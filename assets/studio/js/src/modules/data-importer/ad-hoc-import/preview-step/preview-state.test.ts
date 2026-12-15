@@ -15,13 +15,9 @@ import {
   cellText,
   dryRunParameters,
   hasErrors,
-  lastPageWithin,
-  pageOf,
-  previewCounts,
+  isSkipped,
   rowTone,
-  visibleRows,
-  type DryRun,
-  type DryRunRow
+  type CheckRow
 } from './preview-state'
 
 const target = { folderId: 77, folderPath: '/Products/Outdoor', folderLabel: 'Home' }
@@ -100,7 +96,7 @@ const configuration: ImportConfiguration = {
   schedule: null
 }
 
-const row = (given: Partial<DryRunRow>): DryRunRow => ({
+const row = (given: Partial<CheckRow>): CheckRow => ({
   row: 2,
   matchValue: 'NH-1',
   action: 'update',
@@ -120,14 +116,9 @@ const invalidPrice = row({
   invalid: [{ field: 0, label: 'Price', value: '12,5,0', message: 'Price “12,5,0” is no number' }]
 })
 
-const dryRun: DryRun = {
-  matchColumn: 'SKU',
-  newObjectsFolder: '/Products/Outdoor',
-  fields: [{ key: 'price', language: null, label: 'Price' }, { key: 'color', language: null, label: 'Color' }],
-  rows: [updated, created, unmatched, invalidPrice]
-}
+const rows: CheckRow[] = [updated, created, unmatched, invalidPrice]
 
-describe('the parameters of a dry run', () => {
+describe('the parameters of a check', () => {
   it('send the columns mapped here, the column matched by included, with the file settings and the objects', () => {
     expect(dryRunParameters({ target, inspected, objects, mapWith: 'here', configuration: undefined, mapping })).toEqual({
       delimiter: ';',
@@ -210,35 +201,29 @@ describe('the parameters of a dry run', () => {
   })
 })
 
-describe('the preview of a dry run', () => {
-  it('counts what skipping the rows with errors imports', () => {
-    expect(previewCounts(dryRun, 'skip')).toEqual({ updated: 1, created: 1, withErrors: 2, imported: 2 })
+describe('the rows of a check', () => {
+  it('skips a row with errors when such rows are skipped, one without an object always', () => {
+    expect(rows.map((each) => isSkipped(each, 'skip'))).toEqual([false, false, true, true])
+    expect(rows.map((each) => isSkipped(each, 'values'))).toEqual([false, false, true, false])
   })
 
-  it('counts a row whose values its fields cannot take as imported without them, a row without an object never', () => {
-    expect(previewCounts(dryRun, 'values')).toEqual({ updated: 2, created: 1, withErrors: 2, imported: 3 })
-  })
-
-  it('never counts a row a save would refuse anyway as imported', () => {
+  it('never imports a row a save would refuse anyway', () => {
     const blocked = row({
       invalid: [{ field: null, label: 'Basics › height', value: '', message: 'Basics › height is required' }],
       blocked: true
     })
-    const counts = previewCounts({ ...dryRun, rows: [blocked] }, 'values')
 
-    expect(counts).toEqual({ updated: 0, created: 0, withErrors: 1, imported: 0 })
+    expect(isSkipped(blocked, 'values')).toBe(true)
     expect(rowTone(blocked, 'values')).toBe('error')
   })
 
   it('tells the rows with errors', () => {
-    expect(dryRun.rows.map(hasErrors)).toEqual([false, false, true, true])
-    expect(visibleRows(dryRun, true)).toEqual([unmatched, invalidPrice])
-    expect(visibleRows(dryRun, false)).toEqual(dryRun.rows)
+    expect(rows.map(hasErrors)).toEqual([false, false, true, true])
   })
 
   it('marks a skipped row as an error and one imported without values as a warning', () => {
-    expect(dryRun.rows.map((each) => rowTone(each, 'skip'))).toEqual(['none', 'none', 'error', 'error'])
-    expect(dryRun.rows.map((each) => rowTone(each, 'values'))).toEqual(['none', 'none', 'error', 'warning'])
+    expect(rows.map((each) => rowTone(each, 'skip'))).toEqual(['none', 'none', 'error', 'error'])
+    expect(rows.map((each) => rowTone(each, 'values'))).toEqual(['none', 'none', 'error', 'warning'])
   })
 
   it('shows a changed value with the one before, an unchanged one and the file\'s value as they are', () => {
@@ -250,15 +235,5 @@ describe('the preview of a dry run', () => {
     expect(cellText(invalidPrice, 0)).toBe('12,5,0')
     expect(cellText(invalidPrice, 1)).toBe('red → blue')
     expect(cellText(updated, 5)).toBe('')
-  })
-
-  it('pages the rows and keeps a page within those left', () => {
-    const rows = Array.from({ length: 250 }, (_, index) => index)
-
-    expect(pageOf(rows, 1, 100)).toHaveLength(100)
-    expect(pageOf(rows, 3, 100)).toEqual(rows.slice(200))
-    expect(lastPageWithin(3, 250, 100)).toBe(3)
-    expect(lastPageWithin(3, 40, 100)).toBe(1)
-    expect(lastPageWithin(2, 0, 100)).toBe(1)
   })
 })
