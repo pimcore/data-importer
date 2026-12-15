@@ -603,7 +603,10 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
   }, [])
 
   return (
-    <div className={ styles.tab }>
+    <div
+      className={ styles.tab }
+      data-ad-hoc-import-tab
+    >
       <DialogSteps current={ isDone(run) ? STEPS.length : step } />
       <div className={ styles.step }>
         { step === 0 && (

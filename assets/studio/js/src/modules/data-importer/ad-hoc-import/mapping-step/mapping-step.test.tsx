@@ -12,7 +12,6 @@
 import React, { useState } from 'react'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { type InspectedFile, type ObjectsSettings } from '../file-step/file-step-state'
-import { Modal } from 'antd'
 import { canContinueMapping, chooseField, createMapping, setTransformations, unfitRows, withSamples, type LoadedMapping, type Mapping } from './mapping-state'
 import { chooseStoreKey } from './mapping-choices'
 import { MappingStep } from './mapping-step'
@@ -429,21 +428,20 @@ describe('the mapping step', () => {
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
     expect(screen.queryByRole('list', { name: 'Columns of the file' })).toBeNull()
   })
-  describe('Escape in the import dialog', () => {
+  describe('Escape in the import tab', () => {
+    // what else in Studio listens for Escape, such as the tree
     const onCancel = jest.fn()
 
     const renderInDialog = (): void => {
       render(
-        <Modal
-          footer={ null }
-          onCancel={ onCancel }
-          open
-          title="Import"
-        >
+        <div data-ad-hoc-import-tab>
           <Stateful initial={ createMapping(inspected, objects, loaded) } />
-        </Modal>
+        </div>
       )
     }
+
+    beforeAll(() => { window.addEventListener('keydown', onCancel) })
+    afterAll(() => { window.removeEventListener('keydown', onCancel) })
 
     const pressEscape = (): void => {
       fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })

@@ -25,6 +25,7 @@ import {
 
 const PANEL = 'data-importer.ad-hoc-import.mapping.panel'
 const DIALOG = '[role="dialog"]'
+export const IMPORT_TAB = '[data-ad-hoc-import-tab]'
 
 export type ColumnPanelTab = 'field' | 'transformations'
 
@@ -132,11 +133,13 @@ export const ColumnPanel = ({
     panelElement.current?.focus({ preventScroll: true })
   }, [])
 
-  // Escape leaves the panel, wherever the focus is but in a dialog over the panel, which has its own
+  // Escape leaves the panel from anywhere in its own import tab, or with the focus fallen to the page; a dialog over
+  // the panel, the tree and other tabs keep their Escape
   useEffect(() => {
     const leave = (event: KeyboardEvent): void => {
       const target = event.target as Element
-      if (event.key === 'Escape' && (target === document.body || target.closest(DIALOG) === panelElement.current?.closest(DIALOG))) {
+      const inItsTab = target.closest(DIALOG) === null && target.closest(IMPORT_TAB) === panelElement.current?.closest(IMPORT_TAB)
+      if (event.key === 'Escape' && (target === document.body || inItsTab)) {
         event.stopPropagation()
         onClose()
       }
