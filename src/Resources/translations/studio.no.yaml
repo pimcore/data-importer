@@ -286,37 +286,37 @@ data-importer.mapping.advanced-modal.transformer.edit-source: Rediger kildeattri
 data-importer.mapping.advanced-modal.transformer.group.data-manipulation: Datamanipulering
 data-importer.mapping.advanced-modal.transformer.group.data-types: Datatyper
 data-importer.mapping.advanced-modal.transformer.group.load-import: Last / Importer
-data-importer.mapping.advanced-modal.transformer.type.asArray: As Array
-data-importer.mapping.advanced-modal.transformer.type.asColor: As Color
-data-importer.mapping.advanced-modal.transformer.type.asCountries: As Countries
-data-importer.mapping.advanced-modal.transformer.type.asExternalImage: As External Image
-data-importer.mapping.advanced-modal.transformer.type.asGeobounds: As Geobounds
-data-importer.mapping.advanced-modal.transformer.type.asGeopoint: As Geopoint
-data-importer.mapping.advanced-modal.transformer.type.asGeopolygon: As Geopolygon
-data-importer.mapping.advanced-modal.transformer.type.asGeopolyline: As Geopolyline
-data-importer.mapping.advanced-modal.transformer.type.asNumericRange: As Numeric Range
-data-importer.mapping.advanced-modal.transformer.type.boolean: Boolean
-data-importer.mapping.advanced-modal.transformer.type.combine: Combine
-data-importer.mapping.advanced-modal.transformer.type.conditionalConversion: Conditional Conversion
-data-importer.mapping.advanced-modal.transformer.type.date: Date
-data-importer.mapping.advanced-modal.transformer.type.explode: Explode
-data-importer.mapping.advanced-modal.transformer.type.flattenArray: Flatten Array
-data-importer.mapping.advanced-modal.transformer.type.gallery: Gallery
-data-importer.mapping.advanced-modal.transformer.type.htmlDecode: HTML Decode
-data-importer.mapping.advanced-modal.transformer.type.imageAdvanced: Image Advanced
-data-importer.mapping.advanced-modal.transformer.type.importAsset: Import Asset
-data-importer.mapping.advanced-modal.transformer.type.inputQuantityValue: Input Quantity Value
-data-importer.mapping.advanced-modal.transformer.type.inputQuantityValueArray: Input Quantity Value Array
-data-importer.mapping.advanced-modal.transformer.type.loadAsset: Load Asset
-data-importer.mapping.advanced-modal.transformer.type.loadDataObject: Load Data Object
-data-importer.mapping.advanced-modal.transformer.type.numeric: Numeric
-data-importer.mapping.advanced-modal.transformer.type.objectField: Object Field
-data-importer.mapping.advanced-modal.transformer.type.quantityValue: Quantity Value
-data-importer.mapping.advanced-modal.transformer.type.quantityValueArray: Quantity Value Array
-data-importer.mapping.advanced-modal.transformer.type.quantityValueRange: Quantity Value Range
-data-importer.mapping.advanced-modal.transformer.type.reduceArrayKeyValuePairs: Reduce Array Key-Value Pairs
-data-importer.mapping.advanced-modal.transformer.type.staticText: Static Text
-data-importer.mapping.advanced-modal.transformer.type.stringReplace: String Replace
+data-importer.mapping.advanced-modal.transformer.type.asArray: Som array
+data-importer.mapping.advanced-modal.transformer.type.asColor: Som farge
+data-importer.mapping.advanced-modal.transformer.type.asCountries: Som land
+data-importer.mapping.advanced-modal.transformer.type.asExternalImage: Som eksternt bilde
+data-importer.mapping.advanced-modal.transformer.type.asGeobounds: Som geografisk avgrensning
+data-importer.mapping.advanced-modal.transformer.type.asGeopoint: Som geopunkt
+data-importer.mapping.advanced-modal.transformer.type.asGeopolygon: Som geopolygon
+data-importer.mapping.advanced-modal.transformer.type.asGeopolyline: Som geopolylinje
+data-importer.mapping.advanced-modal.transformer.type.asNumericRange: Som tallområde
+data-importer.mapping.advanced-modal.transformer.type.boolean: Boolsk verdi
+data-importer.mapping.advanced-modal.transformer.type.combine: Kombiner
+data-importer.mapping.advanced-modal.transformer.type.conditionalConversion: Betinget konvertering
+data-importer.mapping.advanced-modal.transformer.type.date: Dato
+data-importer.mapping.advanced-modal.transformer.type.explode: Del opp
+data-importer.mapping.advanced-modal.transformer.type.flattenArray: Flat ut array
+data-importer.mapping.advanced-modal.transformer.type.gallery: Galleri
+data-importer.mapping.advanced-modal.transformer.type.htmlDecode: Dekod HTML
+data-importer.mapping.advanced-modal.transformer.type.imageAdvanced: Bilde (avansert)
+data-importer.mapping.advanced-modal.transformer.type.importAsset: Importer Asset
+data-importer.mapping.advanced-modal.transformer.type.inputQuantityValue: Mengdeverdi (inndata)
+data-importer.mapping.advanced-modal.transformer.type.inputQuantityValueArray: Array med mengdeverdier (inndata)
+data-importer.mapping.advanced-modal.transformer.type.loadAsset: Last inn Asset
+data-importer.mapping.advanced-modal.transformer.type.loadDataObject: Last inn Data Object
+data-importer.mapping.advanced-modal.transformer.type.numeric: Numerisk
+data-importer.mapping.advanced-modal.transformer.type.objectField: Objektfelt
+data-importer.mapping.advanced-modal.transformer.type.quantityValue: Mengdeverdi
+data-importer.mapping.advanced-modal.transformer.type.quantityValueArray: Array med mengdeverdier
+data-importer.mapping.advanced-modal.transformer.type.quantityValueRange: Område med mengdeverdier
+data-importer.mapping.advanced-modal.transformer.type.reduceArrayKeyValuePairs: Reduser array til nøkkel-verdi-par
+data-importer.mapping.advanced-modal.transformer.type.staticText: Statisk tekst
+data-importer.mapping.advanced-modal.transformer.type.stringReplace: Erstatt streng
 data-importer.mapping.advanced-modal.transformer.type.trim: Trim
 data-importer.mapping.advanced-modal.recalculate-result-type: Beregn transformasjonsresultattype på nytt
 data-importer.mapping.advanced-modal.step-source.label: Kildeattributt(er)
