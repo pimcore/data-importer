@@ -26,7 +26,7 @@ class AdHocImportTargetsTest extends Unit
      */
     public function testNoTargetTheImportOffersIsABlockOrAFieldCollection(): void
     {
-        $types = new TransformationDataTypeService();
+        $types = AdHocTransformations::dataTypes();
         $requested = (new \ReflectionClassConstant(MappingSuggestionService::class, 'TRANSFORMATION_RESULT_TYPES'))
             ->getValue();
 
@@ -46,7 +46,7 @@ class AdHocImportTargetsTest extends Unit
      */
     public function testNoFieldInsideABlockOrAFieldCollectionIsOffered(): void
     {
-        $types = new TransformationDataTypeService();
+        $types = AdHocTransformations::dataTypes();
         $collect = new \ReflectionMethod(TransformationDataTypeService::class, 'addTypesToAttributesArray');
 
         $inBlock = (new Data\Block())->setName('specs');

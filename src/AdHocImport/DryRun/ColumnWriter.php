@@ -34,9 +34,11 @@ final readonly class ColumnWriter implements FieldWriter
         private int|string $column,
         private ConvertedColumn $converted,
         private ?UserReferenceVisibility $references = null,
+        // the classification store target, a service: a store column writes through a clone of it
+        ?Classificationstore $storeTarget = null,
     ) {
         if ($field->storeKey !== null) {
-            $this->target = new Classificationstore();
+            $this->target = clone ($storeTarget ?? throw new \LogicException('A store column needs the classification store target.'));
             $this->target->setSettings([
                 'fieldName' => (string) $field->key,
                 'keyId' => $field->storeKey->id(),

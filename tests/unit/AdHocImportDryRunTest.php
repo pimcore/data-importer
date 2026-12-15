@@ -33,6 +33,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\StoreKey;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\TransformationChain;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\MappingApplicationScope;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\MappingApplier;
+use Pimcore\Bundle\DataImporterBundle\Mapping\DataTarget\Classificationstore as ClassificationstoreTarget;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Matching\RowMatch;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Matching\RowMatcherFactory;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Matching\RowMatchOutcome;
@@ -2195,7 +2196,8 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
                 $this->messages(),
                 new RowRights($this->messages(), AdHocDryRunMessagesTest::englishRunMessages())
             ),
-            $this->messages()
+            $this->messages(),
+            $this->tester->grabService(ClassificationstoreTarget::class)
         );
     }
 

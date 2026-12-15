@@ -113,7 +113,7 @@ final class ImportProcessingService
             if ($queueItem['jobType'] === self::JOB_TYPE_AD_HOC_ROW) {
                 ($this->adHocRowProcessor)()->processRow(
                     $queueItem['configName'],
-                    (int) $userOwner,
+                    (int) $queueItem['userOwner'],
                     $queueItem['data']
                 );
 

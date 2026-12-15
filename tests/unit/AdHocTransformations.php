@@ -31,12 +31,21 @@ use Pimcore\Bundle\DataImporterBundle\Mapping\Operator\Simple\StringReplace;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Operator\Simple\Trim;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Type\TransformationDataTypeService;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\DataTypeServiceInterface;
+use Pimcore\Model\DataObject\Classificationstore\LocalizationResolver;
 
 /**
  * The transformation chain with the operators the container registers for an ad hoc import.
  */
 final class AdHocTransformations
 {
+    // the resolver reads the database only for a classification store's keys, which these tests do not list
+    public static function dataTypes(): TransformationDataTypeService
+    {
+        return new TransformationDataTypeService(
+            (new \ReflectionClass(LocalizationResolver::class))->newInstanceWithoutConstructor()
+        );
+    }
+
     /**
      * @param list<string> $without operator types to leave out, as if no bundle registered them
      * @param array<string, OperatorInterface> $replacing operators that stand in for the registered ones
@@ -67,7 +76,7 @@ final class AdHocTransformations
         return new TransformationChain(
             new MappingConfigurationFactory(new MappingConfiguration(), $operators, []),
             $types,
-            new TransformationDataTypeService()
+            self::dataTypes()
         );
     }
 }

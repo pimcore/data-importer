@@ -42,6 +42,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\TransformationChain;
 use Pimcore\Bundle\DataImporterBundle\Exception\InvalidConfigurationException;
 use Pimcore\Bundle\DataImporterBundle\Exception\InvalidInputException;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\MappingApplier;
+use Pimcore\Bundle\DataImporterBundle\Mapping\DataTarget\Classificationstore as ClassificationstoreTarget;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Matching\MatchingConfiguration;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Matching\RowMatcherFactory;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Matching\RowMatcherInterface;
@@ -128,6 +129,7 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
         private RowMatcherFactory $rowMatcherFactory,
         private DryRunner $dryRunner,
         private DryRunMessages $messages,
+        private ClassificationstoreTarget $storeTarget,
     ) {
     }
 
@@ -665,7 +667,7 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
                 ));
             }
 
-            $writers[] = new ColumnWriter($field, $column, $converted);
+            $writers[] = new ColumnWriter($field, $column, $converted, storeTarget: $this->storeTarget);
         }
 
         return $writers;

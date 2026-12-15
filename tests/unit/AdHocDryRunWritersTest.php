@@ -23,6 +23,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\ValueError;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\StoreKey;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\PreparedMapping;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\ReferenceVisibilityInterface;
+use Pimcore\Bundle\DataImporterBundle\Mapping\DataTarget\Classificationstore;
 use Pimcore\Model\Asset\Image;
 use Pimcore\Model\DataObject\Concrete;
 use Pimcore\Model\DataObject\Data\Hotspotimage;
@@ -270,7 +271,12 @@ class AdHocDryRunWritersTest extends Unit
     public function testAClassificationStoreColumnSaysWhyAValueCannotGoIntoItsKey(): void
     {
         $field = new ImportField('specs', 'de', 'Dimensions › Width', new StoreKey(3, 7));
-        $writer = new ColumnWriter($field, 'width', new ConvertedColumn([null], [false], [true], 'numeric'));
+        $writer = new ColumnWriter(
+            $field,
+            'width',
+            new ConvertedColumn([null], [false], [true], 'numeric'),
+            storeTarget: (new \ReflectionClass(Classificationstore::class))->newInstanceWithoutConstructor()
+        );
 
         $this->assertSame($field, $writer->field());
         $this->assertSame(ValueError::NotANumber, $writer->write($this->writable(), 0, ['width' => 'wide']));
