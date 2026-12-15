@@ -38,7 +38,10 @@ jest.mock('@pimcore/studio-ui-bundle/components', () => ({
   )
 }))
 jest.mock('../../../../../../data-importer-api-slice-enhanced', () => ({
-  api: { endpoints: { bundleDataImporterDataTypeLoadClassAttributes: { initiate: () => ({}) } } }
+  api: { endpoints: { bundleDataImporterDataTypeLoadClassAttributes: { initiate: () => ({}) } } },
+  // the step's own mapping suggestions, which these tests do not ask for
+  useBundleDataImporterMappingSuggestionSuggestMutation: () => [jest.fn(), { isLoading: false }],
+  useBundleDataImporterMappingSuggestionLoadAiQuery: () => ({ isError: false })
 }))
 jest.mock('../../../../../../data-importer-api-slice.gen', () => ({
   useBundleDataImporterMappingCalculateTransformationResultTypeQuery: jest.fn(),
