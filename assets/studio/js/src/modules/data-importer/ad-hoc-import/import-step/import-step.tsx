@@ -20,6 +20,7 @@ import { importedCount, isDeciding, isDone, percentOf, shortTimeOf, skippedRowsU
 import { ResultBar } from './result-bar'
 import { DoneIcon, StepLine } from './step-line'
 import { useStyles } from './import-step.styles'
+import { useFormatCount } from '../format-count'
 
 const CARD_PADDING = { x: 'extra-large', y: 'large' } as const
 
@@ -85,12 +86,13 @@ interface ResultLineProps {
 
 const ResultLine = ({ dot, label, count, action }: ResultLineProps): React.JSX.Element => {
   const { styles } = useStyles()
+  const formatCount = useFormatCount()
 
   return (
     <div className={ styles.line }>
       <span className={ `${styles.dot} ${dot}` } />
       <span>{ label }</span>
-      <span className={ styles.lineCount }>{ count }</span>
+      <span className={ styles.lineCount }>{ formatCount(count) }</span>
       <span className={ styles.lineAction }>{ action }</span>
     </div>
   )
@@ -100,6 +102,7 @@ const Complete = ({ fileId, run, onShowList }: CompleteProps): React.JSX.Element
   const { t } = useTranslation()
   const { styles } = useStyles()
   const { openElement } = useElementHelper()
+  const formatCount = useFormatCount()
 
   return (
     <div>
@@ -114,7 +117,7 @@ const Complete = ({ fileId, run, onShowList }: CompleteProps): React.JSX.Element
               <DoneIcon />
               { t('data-importer.ad-hoc-import.result.complete') }
             </div>
-            <div className={ styles.imported }>{ importedCount(run) }</div>
+            <div className={ styles.imported }>{ formatCount(importedCount(run)) }</div>
             <div className={ styles.objectsFrom }>
               { t('data-importer.ad-hoc-import.result.objects-from', {
                 file: run.fileName,
@@ -184,6 +187,7 @@ const Complete = ({ fileId, run, onShowList }: CompleteProps): React.JSX.Element
 
 const WithFailures = ({ run }: { run: ImportRun }): React.JSX.Element => {
   const { t } = useTranslation()
+  const formatCount = useFormatCount()
   const { styles } = useStyles()
   const { styles: previewStyles } = usePreviewStyles()
 
@@ -200,11 +204,11 @@ const WithFailures = ({ run }: { run: ImportRun }): React.JSX.Element => {
       />
       <div className={ previewStyles.counts }>
         <div className={ previewStyles.count }>
-          <span className={ previewStyles.number }>{ run.updated }</span>
+          <span className={ previewStyles.number }>{ formatCount(run.updated) }</span>
           <span className={ previewStyles.label }>{ t('data-importer.ad-hoc-import.result.count.updated') }</span>
         </div>
         <div className={ previewStyles.count }>
-          <span className={ previewStyles.number }>{ run.created }</span>
+          <span className={ previewStyles.number }>{ formatCount(run.created) }</span>
           <span className={ previewStyles.label }>
             { t('data-importer.ad-hoc-import.result.count.created', {
               folder: run.newObjectsFolder,
@@ -213,11 +217,11 @@ const WithFailures = ({ run }: { run: ImportRun }): React.JSX.Element => {
           </span>
         </div>
         <div className={ `${previewStyles.count} ${styles.failedCount}` }>
-          <span className={ previewStyles.number }>{ run.failed }</span>
+          <span className={ previewStyles.number }>{ formatCount(run.failed) }</span>
           <span>{ t('data-importer.ad-hoc-import.result.count.not-saved') }</span>
         </div>
         <div className={ previewStyles.count }>
-          <span className={ previewStyles.number }>{ run.skipped }</span>
+          <span className={ previewStyles.number }>{ formatCount(run.skipped) }</span>
           <span className={ previewStyles.label }>{ t('data-importer.ad-hoc-import.result.count.skipped') }</span>
         </div>
       </div>

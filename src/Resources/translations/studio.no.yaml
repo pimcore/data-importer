@@ -558,7 +558,7 @@ data-importer.ad-hoc-import.preview.updated: blir oppdatert
 data-importer.ad-hoc-import.preview.created: 'blir opprettet i {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'rader med feil: hoppes over, kan lastes ned etterpå'
 data-importer.ad-hoc-import.preview.with-errors.values: 'rader med feil: ugyldige verdier utelates; rader som ikke kan matches eller lagres, hoppes over'
-data-importer.ad-hoc-import.preview.checked: 'Alle {{count}} rader kontrollert'
+data-importer.ad-hoc-import.preview.checked: 'Alle {{count, number}} rader kontrollert'
 data-importer.ad-hoc-import.preview.old-new: · gammel verdi → ny verdi
 data-importer.ad-hoc-import.preview.errors-only: Bare feil
 data-importer.ad-hoc-import.preview.column.row: Rad
@@ -570,11 +570,11 @@ data-importer.ad-hoc-import.preview.action.skipped: hoppet over
 data-importer.ad-hoc-import.preview.action.update-without: 'oppdater, uten {{fields}}'
 data-importer.ad-hoc-import.preview.action.create-without: 'opprett, uten {{fields}}'
 data-importer.ad-hoc-import.preview.left-unchanged: '{{field}} «{{value}}» → uendret'
-data-importer.ad-hoc-import.preview.total: 'Totalt {{total}} elementer'
+data-importer.ad-hoc-import.preview.total: 'Totalt {{total, number}} elementer'
 data-importer.ad-hoc-import.preview.rows-with-errors: Rader med feil
 data-importer.ad-hoc-import.preview.error-mode.skip: Hopp over dem
 data-importer.ad-hoc-import.preview.error-mode.values: Importer dem uten de ugyldige verdiene
-data-importer.ad-hoc-import.preview.import: 'Importer {{count}} objekter'
+data-importer.ad-hoc-import.preview.import: 'Importer {{count, number}} objekter'
 data-importer.ad-hoc-import.preview.failed: Filen kunne ikke kontrolleres.
 data-importer.ad-hoc-import.preview.check.running: 'Kontrollerer filen…'
 data-importer.ad-hoc-import.preview.check.reading: 'Leser filen…'
@@ -592,8 +592,8 @@ data-importer.ad-hoc-import.preview.check.not-accepted: Kontrollen kunne ikke st
 data-importer.ad-hoc-import.preview.check.back-to-mapping: Tilbake til mapping
 data-importer.ad-hoc-import.preview.check.file-gone: Filen finnes ikke lenger på serveren. Last den opp på nytt.
 data-importer.ad-hoc-import.preview.check.start-over: Start på nytt
-data-importer.ad-hoc-import.run.importing: 'Importerer {{count}} objekter'
-data-importer.ad-hoc-import.run.count-of: '{{done}} av {{total}}'
+data-importer.ad-hoc-import.run.importing: 'Importerer {{count, number}} objekter'
+data-importer.ad-hoc-import.run.count-of: '{{done, number}} av {{total, number}}'
 data-importer.ad-hoc-import.run.saving: Lagrer
 data-importer.ad-hoc-import.run.background: Kjører i bakgrunnen. Du kan lukke dette vinduet; Studio gir beskjed når importen er ferdig.
 data-importer.ad-hoc-import.run.close-keep-running: Lukk, fortsett å kjøre
@@ -618,8 +618,8 @@ data-importer.ad-hoc-import.result.skipped: Hoppet over i forhåndsvisningen
 data-importer.ad-hoc-import.result.open-folder: Åpne mappe
 data-importer.ad-hoc-import.result.download-rows: Last ned rader
 data-importer.ad-hoc-import.result.history: Hvert objekt beholder versjonshistorikken sin.
-data-importer.ad-hoc-import.result.not-saved_one: '{{count}} rad ble ikke lagret.'
-data-importer.ad-hoc-import.result.not-saved_other: '{{count}} rader ble ikke lagret.'
+data-importer.ad-hoc-import.result.not-saved_one: '{{count, number}} rad ble ikke lagret.'
+data-importer.ad-hoc-import.result.not-saved_other: '{{count, number}} rader ble ikke lagret.'
 data-importer.ad-hoc-import.result.others-saved: De andre er lagret, hver med sin versjonshistorikk.
 data-importer.ad-hoc-import.result.count.updated: oppdatert
 data-importer.ad-hoc-import.result.count.created: 'opprettet i {{folder}}'
@@ -628,14 +628,14 @@ data-importer.ad-hoc-import.result.count.skipped: hoppet over i forhåndsvisning
 data-importer.ad-hoc-import.result.column.row: Rad
 data-importer.ad-hoc-import.result.column.action: Handling
 data-importer.ad-hoc-import.result.column.why: Hvorfor den ikke ble lagret
-data-importer.ad-hoc-import.result.download-failed: 'Last ned mislykkede rader ({{count}})'
+data-importer.ad-hoc-import.result.download-failed: 'Last ned mislykkede rader ({{count, number}})'
 data-importer.ad-hoc-import.result.close: Lukk
 data-importer.ad-hoc-import.result.merged-as: 'Slått sammen som {{user}} · {{time}}'
 data-importer.ad-hoc-import.result.today: 'i dag {{time}}'
 data-importer.ad-hoc-import.result.show-list: 'Vis i en liste'
 data-importer.ad-hoc-import.saved-objects.title: 'Import · {{file}}'
-data-importer.ad-hoc-import.saved-objects.updated: '{{count}} oppdatert'
-data-importer.ad-hoc-import.saved-objects.created: '{{count}} opprettet'
+data-importer.ad-hoc-import.saved-objects.updated: '{{count, number}} oppdatert'
+data-importer.ad-hoc-import.saved-objects.created: '{{count, number}} opprettet'
 data-importer.ad-hoc-import.saved-objects.imported-by: 'Importert {{time}} av {{user}} · kolonner: feltene filen skrev'
 data-importer.ad-hoc-import.saved-objects.export: 'Eksporter CSV'
 data-importer.ad-hoc-import.saved-objects.filtered: 'Mappens tabell, filtrert på objektene i denne importen'
@@ -643,19 +643,19 @@ data-importer.ad-hoc-import.saved-objects.modified: 'Endret'
 data-importer.ad-hoc-import.saved-objects.path: 'Sti'
 data-importer.ad-hoc-import.saved-objects.gone: 'Objektene i denne importen kan ikke lenger listes: importen ble lukket, eller den ble avsluttet for mer enn en uke siden.'
 data-importer.ad-hoc-import.run.branch.written: Skrevet inn i en gren
-data-importer.ad-hoc-import.run.branch.objects: '{{count}} objekter'
+data-importer.ad-hoc-import.run.branch.objects: '{{count, number}} objekter'
 data-importer.ad-hoc-import.run.branch.checking: 'Kontrollerer: rettigheter, nøkler, verdier'
 data-importer.ad-hoc-import.run.branch.merging: 'Slår sammen som {{user}}'
-data-importer.ad-hoc-import.decision.cannot-be-saved_one: '{{count}} rad kan ikke lagres.'
-data-importer.ad-hoc-import.decision.cannot-be-saved_other: '{{count}} rader kan ikke lagres.'
+data-importer.ad-hoc-import.decision.cannot-be-saved_one: '{{count, number}} rad kan ikke lagres.'
+data-importer.ad-hoc-import.decision.cannot-be-saved_other: '{{count, number}} rader kan ikke lagres.'
 data-importer.ad-hoc-import.decision.nothing-merged: Ingenting er slått sammen ennå; de andre radene er klare i grenen.
 data-importer.ad-hoc-import.decision.count.ready: klare til sammenslåing
 data-importer.ad-hoc-import.decision.count.cannot-be-saved: kan ikke lagres
 data-importer.ad-hoc-import.decision.column.why: Hvorfor den ikke kan lagres
 data-importer.ad-hoc-import.decision.discard: Forkast import
 data-importer.ad-hoc-import.decision.back-to-mapping: Tilbake til mapping
-data-importer.ad-hoc-import.decision.merge_one: 'Slå sammen {{count}} rad, utelat {{failed}}'
-data-importer.ad-hoc-import.decision.merge_other: 'Slå sammen {{count}} rader, utelat {{failed}}'
+data-importer.ad-hoc-import.decision.merge_one: 'Slå sammen {{count, number}} rad, utelat {{failed, number}}'
+data-importer.ad-hoc-import.decision.merge_other: 'Slå sammen {{count, number}} rader, utelat {{failed, number}}'
 data-importer.ad-hoc-import.decision.waiting: 'En import av {{file}} til denne mappen venter på din avgjørelse.'
 data-importer.ad-hoc-import.merge.branch-name: 'Ad hoc-import: {{file}} til {{folder}}'
 data-importer.ad-hoc-import.merge.object-gone: Objektet finnes ikke lenger

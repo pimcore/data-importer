@@ -26,6 +26,7 @@ import {
   type ErrorMode
 } from './preview-state'
 import { ROW_ERROR_MARK, ROW_WARNING_MARK, useStyles } from './preview-step.styles'
+import { useFormatCount } from '../format-count'
 
 // the board's proportions inside the tab, so every column fits without a horizontal scroll
 const COLUMN_WIDTH = { row: 64, match: 120, action: 190, field: 160, rest: 240 }
@@ -56,6 +57,7 @@ export interface PreviewStepProps {
  */
 export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): React.JSX.Element => {
   const { t } = useTranslation()
+  const formatCount = useFormatCount()
   const { styles } = useStyles()
   const [errorsOnly, setErrorsOnly] = useState(false)
   const [page, setPage] = useState(1)
@@ -196,11 +198,11 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
     <div>
       <div className={ styles.counts }>
         <div className={ styles.count }>
-          <span className={ styles.number }>{ counts.updated }</span>
+          <span className={ styles.number }>{ formatCount(counts.updated) }</span>
           <span className={ styles.label }>{ t('data-importer.ad-hoc-import.preview.updated') }</span>
         </div>
         <div className={ styles.count }>
-          <span className={ styles.number }>{ counts.created }</span>
+          <span className={ styles.number }>{ formatCount(counts.created) }</span>
           <span className={ styles.label }>
             { t('data-importer.ad-hoc-import.preview.created', {
               folder: summary.newObjectsFolder,
@@ -209,7 +211,7 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
           </span>
         </div>
         <div className={ summary.withErrors > 0 ? `${styles.count} ${styles.countWithErrors}` : styles.count }>
-          <span className={ styles.number }>{ summary.withErrors }</span>
+          <span className={ styles.number }>{ formatCount(summary.withErrors) }</span>
           <span>{ t(`data-importer.ad-hoc-import.preview.with-errors.${errorMode}`) }</span>
         </div>
       </div>

@@ -558,7 +558,7 @@ data-importer.ad-hoc-import.preview.updated: do aktualizacji
 data-importer.ad-hoc-import.preview.created: 'do utworzenia w {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'wiersze z błędami: pominięte, do pobrania później'
 data-importer.ad-hoc-import.preview.with-errors.values: 'wiersze z błędami: nieprawidłowe wartości pominięte; wiersze, których nie można dopasować ani zapisać, są pomijane'
-data-importer.ad-hoc-import.preview.checked: 'Sprawdzono wszystkie wiersze ({{count}})'
+data-importer.ad-hoc-import.preview.checked: 'Sprawdzono wszystkie wiersze ({{count, number}})'
 data-importer.ad-hoc-import.preview.old-new: · stara wartość → nowa wartość
 data-importer.ad-hoc-import.preview.errors-only: Tylko błędy
 data-importer.ad-hoc-import.preview.column.row: Wiersz
@@ -570,11 +570,11 @@ data-importer.ad-hoc-import.preview.action.skipped: pominięto
 data-importer.ad-hoc-import.preview.action.update-without: 'aktualizacja, z pominięciem: {{fields}}'
 data-importer.ad-hoc-import.preview.action.create-without: 'utworzenie, z pominięciem: {{fields}}'
 data-importer.ad-hoc-import.preview.left-unchanged: '{{field}} „{{value}}” → bez zmian'
-data-importer.ad-hoc-import.preview.total: 'Łącznie elementów: {{total}}'
+data-importer.ad-hoc-import.preview.total: 'Łącznie elementów: {{total, number}}'
 data-importer.ad-hoc-import.preview.rows-with-errors: Wiersze z błędami
 data-importer.ad-hoc-import.preview.error-mode.skip: Pomiń je
 data-importer.ad-hoc-import.preview.error-mode.values: Importuj je bez nieprawidłowych wartości
-data-importer.ad-hoc-import.preview.import: 'Importuj obiekty ({{count}})'
+data-importer.ad-hoc-import.preview.import: 'Importuj obiekty ({{count, number}})'
 data-importer.ad-hoc-import.preview.failed: Nie udało się sprawdzić pliku.
 data-importer.ad-hoc-import.preview.check.running: 'Sprawdzanie pliku…'
 data-importer.ad-hoc-import.preview.check.reading: 'Odczytywanie pliku…'
@@ -592,8 +592,8 @@ data-importer.ad-hoc-import.preview.check.not-accepted: Nie udało się rozpocz�
 data-importer.ad-hoc-import.preview.check.back-to-mapping: Wróć do mapowania
 data-importer.ad-hoc-import.preview.check.file-gone: Pliku nie ma już na serwerze. Prześlij go ponownie.
 data-importer.ad-hoc-import.preview.check.start-over: Zacznij od nowa
-data-importer.ad-hoc-import.run.importing: 'Importowanie obiektów ({{count}})'
-data-importer.ad-hoc-import.run.count-of: '{{done}} z {{total}}'
+data-importer.ad-hoc-import.run.importing: 'Importowanie obiektów ({{count, number}})'
+data-importer.ad-hoc-import.run.count-of: '{{done, number}} z {{total, number}}'
 data-importer.ad-hoc-import.run.saving: Zapisywanie
 data-importer.ad-hoc-import.run.background: Działa w tle. Możesz zamknąć to okno; Studio powiadomi Cię o zakończeniu importu.
 data-importer.ad-hoc-import.run.close-keep-running: Zamknij, kontynuuj w tle
@@ -618,10 +618,10 @@ data-importer.ad-hoc-import.result.skipped: Pominięte w podglądzie
 data-importer.ad-hoc-import.result.open-folder: Otwórz folder
 data-importer.ad-hoc-import.result.download-rows: Pobierz wiersze
 data-importer.ad-hoc-import.result.history: Każdy obiekt zachowuje historię wersji.
-data-importer.ad-hoc-import.result.not-saved_one: 'Niezapisany wiersz: {{count}}.'
+data-importer.ad-hoc-import.result.not-saved_one: 'Niezapisany wiersz: {{count, number}}.'
 data-importer.ad-hoc-import.result.not-saved_few: 'Niezapisane wiersze: {{count}}.'
 data-importer.ad-hoc-import.result.not-saved_many: 'Niezapisane wiersze: {{count}}.'
-data-importer.ad-hoc-import.result.not-saved_other: 'Niezapisane wiersze: {{count}}.'
+data-importer.ad-hoc-import.result.not-saved_other: 'Niezapisane wiersze: {{count, number}}.'
 data-importer.ad-hoc-import.result.others-saved: Pozostałe zostały zapisane, każdy z własną historią wersji.
 data-importer.ad-hoc-import.result.count.updated: zaktualizowane
 data-importer.ad-hoc-import.result.count.created: 'utworzone w {{folder}}'
@@ -630,14 +630,14 @@ data-importer.ad-hoc-import.result.count.skipped: pominięte w podglądzie
 data-importer.ad-hoc-import.result.column.row: Wiersz
 data-importer.ad-hoc-import.result.column.action: Akcja
 data-importer.ad-hoc-import.result.column.why: Dlaczego nie zapisano
-data-importer.ad-hoc-import.result.download-failed: 'Pobierz niezapisane wiersze ({{count}})'
+data-importer.ad-hoc-import.result.download-failed: 'Pobierz niezapisane wiersze ({{count, number}})'
 data-importer.ad-hoc-import.result.close: Zamknij
 data-importer.ad-hoc-import.result.merged-as: 'Scalono jako {{user}} · {{time}}'
 data-importer.ad-hoc-import.result.today: 'dziś {{time}}'
 data-importer.ad-hoc-import.result.show-list: 'Pokaż na liście'
 data-importer.ad-hoc-import.saved-objects.title: 'Import · {{file}}'
-data-importer.ad-hoc-import.saved-objects.updated: 'Zaktualizowano: {{count}}'
-data-importer.ad-hoc-import.saved-objects.created: 'Utworzono: {{count}}'
+data-importer.ad-hoc-import.saved-objects.updated: 'Zaktualizowano: {{count, number}}'
+data-importer.ad-hoc-import.saved-objects.created: 'Utworzono: {{count, number}}'
 data-importer.ad-hoc-import.saved-objects.imported-by: 'Zaimportowano {{time}} przez {{user}} · kolumny: pola zapisane przez plik'
 data-importer.ad-hoc-import.saved-objects.export: 'Eksportuj CSV'
 data-importer.ad-hoc-import.saved-objects.filtered: 'Tabela folderu, przefiltrowana do obiektów tego importu'
@@ -645,23 +645,23 @@ data-importer.ad-hoc-import.saved-objects.modified: 'Zmieniono'
 data-importer.ad-hoc-import.saved-objects.path: 'Ścieżka'
 data-importer.ad-hoc-import.saved-objects.gone: 'Obiektów tego importu nie można już wyświetlić: import został zamknięty lub zakończył się ponad tydzień temu.'
 data-importer.ad-hoc-import.run.branch.written: Zapisano w gałęzi
-data-importer.ad-hoc-import.run.branch.objects: 'Obiekty: {{count}}'
+data-importer.ad-hoc-import.run.branch.objects: 'Obiekty: {{count, number}}'
 data-importer.ad-hoc-import.run.branch.checking: 'Sprawdzanie: uprawnienia, klucze, wartości'
 data-importer.ad-hoc-import.run.branch.merging: 'Scalanie jako {{user}}'
-data-importer.ad-hoc-import.decision.cannot-be-saved_one: 'Wiersz, którego nie można zapisać: {{count}}.'
+data-importer.ad-hoc-import.decision.cannot-be-saved_one: 'Wiersz, którego nie można zapisać: {{count, number}}.'
 data-importer.ad-hoc-import.decision.cannot-be-saved_few: 'Wiersze, których nie można zapisać: {{count}}.'
 data-importer.ad-hoc-import.decision.cannot-be-saved_many: 'Wiersze, których nie można zapisać: {{count}}.'
-data-importer.ad-hoc-import.decision.cannot-be-saved_other: 'Wiersze, których nie można zapisać: {{count}}.'
+data-importer.ad-hoc-import.decision.cannot-be-saved_other: 'Wiersze, których nie można zapisać: {{count, number}}.'
 data-importer.ad-hoc-import.decision.nothing-merged: Nic nie zostało jeszcze scalone; pozostałe wiersze są gotowe w gałęzi.
 data-importer.ad-hoc-import.decision.count.ready: gotowe do scalenia
 data-importer.ad-hoc-import.decision.count.cannot-be-saved: nie można zapisać
 data-importer.ad-hoc-import.decision.column.why: Dlaczego nie można zapisać
 data-importer.ad-hoc-import.decision.discard: Odrzuć import
 data-importer.ad-hoc-import.decision.back-to-mapping: Wróć do mapowania
-data-importer.ad-hoc-import.decision.merge_one: 'Scal gotowy wiersz ({{count}}), pomiń pozostałe ({{failed}})'
+data-importer.ad-hoc-import.decision.merge_one: 'Scal gotowy wiersz ({{count, number}}), pomiń pozostałe ({{failed, number}})'
 data-importer.ad-hoc-import.decision.merge_few: 'Scal gotowe wiersze ({{count}}), pomiń pozostałe ({{failed}})'
 data-importer.ad-hoc-import.decision.merge_many: 'Scal gotowe wiersze ({{count}}), pomiń pozostałe ({{failed}})'
-data-importer.ad-hoc-import.decision.merge_other: 'Scal gotowe wiersze ({{count}}), pomiń pozostałe ({{failed}})'
+data-importer.ad-hoc-import.decision.merge_other: 'Scal gotowe wiersze ({{count, number}}), pomiń pozostałe ({{failed, number}})'
 data-importer.ad-hoc-import.decision.waiting: 'Import pliku {{file}} do tego folderu czeka na Twoją decyzję.'
 data-importer.ad-hoc-import.merge.branch-name: 'Import ad hoc: {{file}} do {{folder}}'
 data-importer.ad-hoc-import.merge.object-gone: Obiekt już nie istnieje

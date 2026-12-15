@@ -117,6 +117,18 @@ describe('an import that saved every row', () => {
     expect(mockOpenElement).toHaveBeenCalledWith({ id: 7, type: 'data-object' })
   })
 
+  it('writes large counts as the language does', () => {
+    render(<ImportStep
+      fileId="file-1"
+      run={ run({ total: 20000, processed: 20000, updated: 17945, created: 1013, skipped: 1042 }) }
+      total={ 20000 }
+           />)
+
+    expect(screen.getByText('18,958')).toBeTruthy()
+    expect(within(screen.getByText('Skipped in the preview').parentElement!).getByText('1,042')).toBeTruthy()
+    expect(screen.getByText('1,013')).toBeTruthy()
+  })
+
   it('opens the updated objects in a list', () => {
     const onShowList = jest.fn()
     render(<ImportStep

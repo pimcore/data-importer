@@ -135,6 +135,26 @@ describe('the preview step', () => {
     ])
   })
 
+  it('writes large counts as the language does', () => {
+    render(<PreviewStep
+      errorMode="skip"
+      fileId="file-1"
+      summary={ summary({
+        rowCount: 20000,
+        withErrors: 1042,
+        counts: {
+          skip: { updated: 17945, created: 1013, imported: 18958, skipped: 1042 },
+          values: { updated: 17945, created: 1013, imported: 18958, skipped: 1042 }
+        }
+      }) }
+           />)
+
+    expect(screen.getByText('will be updated').previousSibling?.textContent).toBe('17,945')
+    expect(screen.getByText('will be created in /Products/Outdoor').previousSibling?.textContent).toBe('1,013')
+    expect(screen.getByText('rows with errors: skipped, downloadable afterwards').previousSibling?.textContent).toBe('1,042')
+    expect(screen.getByText('All 20,000 rows checked')).toBeTruthy()
+  })
+
   it('imports a row without the values its fields cannot take when so chosen, and still skips one without an object', () => {
     render(<PreviewStep
       errorMode="values"
