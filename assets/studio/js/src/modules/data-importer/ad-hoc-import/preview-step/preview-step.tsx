@@ -141,22 +141,8 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
         ),
         size: COLUMN_WIDTH.action
       },
-      ...summary.fields.map((field, position): ColumnDef<CheckRow> => ({
-        id: `field-${position}`,
-        header: header(field),
-        accessorFn: (row) => cellText(row, position),
-        cell: ({ getValue, row }) => (
-          <CellText
-            box={ styles.cellBox }
-            className={ styles.cell }
-            message={ rowMessage(row.original) }
-            value={ getValue<string>() }
-          />
-        ),
-        size: COLUMN_WIDTH.field
-      })),
       {
-        // what keeps a row from being saved whole, empty for one that is
+        // what keeps a row from being saved whole, empty for one that is; beside the action, not past the fields
         id: 'message',
         header: t('data-importer.ad-hoc-import.preview.column.message'),
         cell: ({ row }) => {
@@ -179,9 +165,22 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
             </CellText>
           )
         },
-        size: COLUMN_WIDTH.message,
-        meta: { autoWidth: true }
-      }
+        size: COLUMN_WIDTH.message
+      },
+      ...summary.fields.map((field, position): ColumnDef<CheckRow> => ({
+        id: `field-${position}`,
+        header: header(field),
+        accessorFn: (row) => cellText(row, position),
+        cell: ({ getValue, row }) => (
+          <CellText
+            box={ styles.cellBox }
+            className={ styles.cell }
+            message={ rowMessage(row.original) }
+            value={ getValue<string>() }
+          />
+        ),
+        size: COLUMN_WIDTH.field
+      }))
     ]
 
     // new objects named automatically have no column to show
