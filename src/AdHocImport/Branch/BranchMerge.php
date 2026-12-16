@@ -88,13 +88,13 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
 
         if (!$user instanceof User) {
             // nobody is left to merge as
-            $this->finish($run, $failures, null);
+            $this->finish($run, $failures);
 
             return;
         }
 
         if ($failures !== []) {
-            $this->waitForDecision($run, $failures, $user);
+            $this->waitForDecision($run, $failures);
 
             return;
         }
@@ -102,7 +102,7 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
         if ($run->updated + $run->created === 0) {
             // nothing went into the branch
             $this->discard($run, $user);
-            $this->finish($run, [], $user);
+            $this->finish($run, []);
 
             return;
         }
@@ -138,7 +138,7 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
         // a worker follows for long: the user's roles are read again, not taken from an earlier follow
         $user = $this->users->get($userId);
         if (!$user instanceof User) {
-            $this->finish($run, $this->storedFailures($run), null);
+            $this->finish($run, $this->storedFailures($run));
 
             return;
         }
@@ -149,7 +149,7 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
             $user
         );
         if ($status === null) {
-            $this->failRemaining($run, $user, $this->messages->mergeInterrupted($user), $lock);
+            $this->failRemaining($run, $this->messages->mergeInterrupted($user), $lock);
 
             return;
         }
@@ -182,8 +182,7 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
 
             return $this->finish(
                 $run->nothingSaved()->withNotice($this->messages->cannotGoOn($user)),
-                $this->storedFailures($run),
-                $user
+                $this->storedFailures($run)
             );
         }
 
@@ -201,7 +200,7 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
         if ($recorded === count($leftOut)) {
             $this->discard($run, $user);
 
-            return $this->finish($run, $this->storedFailures($run), $user);
+            return $this->finish($run, $this->storedFailures($run));
         }
 
         return $this->startMerge($run, $user);
@@ -248,7 +247,7 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
             $this->log($run, $exception->getMessage());
             $this->closeBranchLogged($run, $user);
 
-            return $this->failRemaining($run, $user, $this->messages->mergeProblem('other', null, $user));
+            return $this->failRemaining($run, $this->messages->mergeProblem('other', null, $user));
         }
 
         return $this->apply($run, $status, $user);
@@ -273,7 +272,7 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
         if ($run->stalled($now, self::STALLED_AFTER_SECONDS)) {
             $timedOut = $this->messages->mergeTimedOut($user);
 
-            return $this->failRemaining($run->withNotice($timedOut), $user, $timedOut, $following);
+            return $this->failRemaining($run->withNotice($timedOut), $timedOut, $following);
         }
 
         $this->runs->save($run);
@@ -301,7 +300,7 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
             $notice ??= $this->messages->mergeProblem('other', null, $user);
             $this->closeBranchLogged($run, $user);
 
-            return $this->failRemaining($run->withNotice($notice), $user, $notice, $following);
+            return $this->failRemaining($run->withNotice($notice), $notice, $following);
         }
 
         $failures = $this->storedFailures($run);
@@ -313,7 +312,7 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
             }
         }
 
-        return $this->waitForDecision($run->withNotice($notice), $failures, $user);
+        return $this->waitForDecision($run->withNotice($notice), $failures);
     }
 
     /**
@@ -356,7 +355,7 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
 
         $run = $run->withObjects(array_keys($updated), array_keys($created));
 
-        return $this->finish($run->withNotice($notice), $failures, $user);
+        return $this->finish($run->withNotice($notice), $failures);
     }
 
     /**
@@ -377,7 +376,6 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
      */
     private function failRemaining(
         RunRecord $run,
-        User $user,
         string $message,
         ?LockInterface $following = null
     ): RunRecord {
@@ -389,13 +387,13 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
             $failures[] = $row->failure($message);
         }
 
-        return $this->finish($run, $failures, $user);
+        return $this->finish($run, $failures);
     }
 
     /**
      * @param list<RowFailure> $failures
      */
-    private function waitForDecision(RunRecord $run, array $failures, User $user): RunRecord
+    private function waitForDecision(RunRecord $run, array $failures): RunRecord
     {
         $failures = self::byRow($failures);
         $this->storeFailures($run, $failures);
@@ -408,7 +406,7 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
     /**
      * @param list<RowFailure> $failures
      */
-    private function finish(RunRecord $run, array $failures, ?User $user): RunRecord
+    private function finish(RunRecord $run, array $failures): RunRecord
     {
         $failures = self::byRow($failures);
         if ($failures !== []) {

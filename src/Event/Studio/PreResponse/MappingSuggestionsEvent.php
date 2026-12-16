@@ -20,14 +20,10 @@ final class MappingSuggestionsEvent extends AbstractPreResponseEvent
 {
     public const string EVENT_NAME = 'pre_response.data_importer.mapping_suggestions';
 
-    public function __construct(
-        private readonly MappingSuggestionsResponse $mappingSuggestions
-    ) {
-        parent::__construct($mappingSuggestions);
-    }
-
     public function getMappingSuggestions(): MappingSuggestionsResponse
     {
-        return $this->mappingSuggestions;
+        assert($this->responseObject instanceof MappingSuggestionsResponse);
+
+        return $this->responseObject;
     }
 }
