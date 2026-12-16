@@ -374,6 +374,7 @@ data-importer.ad-hoc-import.file.drop: Dra en XLSX- eller CSV-fil från din dato
 data-importer.ad-hoc-import.file.remove: Ta bort fil
 data-importer.ad-hoc-import.file.cancel-upload: Avbryt uppladdning
 data-importer.ad-hoc-import.file.summary: '{{rows}} rader · {{columns}} kolumner · {{size}}'
+data-importer.ad-hoc-import.file.summary-one: '1 rad · {{columns}} kolumner · {{size}}'
 data-importer.ad-hoc-import.file.progress: '{{percent}} % · {{loaded}} av {{total}}'
 data-importer.ad-hoc-import.refused.too-many-cells-hint: Dela upp filen, eller importera den med en Data Importer-konfiguration i Data Hub.
 data-importer.ad-hoc-import.refused.too-many-cells: Det här bladet sträcker sig för långt för en ad hoc-import.
@@ -414,6 +415,7 @@ data-importer.ad-hoc-import.mapping.filter.all: 'Att importera {{count}}'
 data-importer.ad-hoc-import.mapping.filter.mapped: 'Mappade {{count}}'
 data-importer.ad-hoc-import.mapping.filter.open: 'Ej mappade {{count}}'
 data-importer.ad-hoc-import.mapping.use-all-suggestions: 'Använd alla {{count}} förslag'
+data-importer.ad-hoc-import.mapping.use-suggestion-one: Använd förslaget
 data-importer.ad-hoc-import.mapping.required: 'Obligatoriska fält:'
 data-importer.ad-hoc-import.mapping.columns: Filens kolumner
 data-importer.ad-hoc-import.mapping.field-of: 'Fält för {{column}}'
@@ -594,7 +596,11 @@ data-importer.ad-hoc-import.preview.updated: kommer att uppdateras
 data-importer.ad-hoc-import.preview.created: 'kommer att skapas i {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'rader med fel: hoppas över, kan laddas ner efteråt'
 data-importer.ad-hoc-import.preview.with-errors.values: 'rader med fel: ogiltiga värden utelämnas'
+data-importer.ad-hoc-import.preview.with-errors.values-partly: 'rader med fel: {{leftOut, number}} utan de ogiltiga värdena, {{skipped, number}} hoppas över'
+data-importer.ad-hoc-import.preview.with-errors.values-one: 'rad med fel: ogiltiga värden utelämnas'
+data-importer.ad-hoc-import.preview.with-errors.skip-one: 'rad med fel: hoppas över, kan laddas ner efteråt'
 data-importer.ad-hoc-import.preview.checked: 'Alla {{count, number}} rader kontrollerade'
+data-importer.ad-hoc-import.preview.checked-one: 1 rad kontrollerad
 data-importer.ad-hoc-import.preview.errors-only: Endast fel
 data-importer.ad-hoc-import.preview.column.row: Rad
 data-importer.ad-hoc-import.preview.column.action: Handling
@@ -610,6 +616,7 @@ data-importer.ad-hoc-import.preview.rows-with-errors: Rader med fel
 data-importer.ad-hoc-import.preview.error-mode.skip: Hoppa över dem
 data-importer.ad-hoc-import.preview.error-mode.values: Importera dem utan de ogiltiga värdena
 data-importer.ad-hoc-import.preview.import: 'Importera {{count, number}} dataobjekt'
+data-importer.ad-hoc-import.preview.import-one: Importera 1 dataobjekt
 data-importer.ad-hoc-import.preview.failed: Filen kunde inte kontrolleras.
 data-importer.ad-hoc-import.preview.check.running: 'Kontrollerar filen…'
 data-importer.ad-hoc-import.preview.check.reading: 'Läser filen…'
@@ -628,6 +635,7 @@ data-importer.ad-hoc-import.preview.check.back-to-mapping: Tillbaka till mapping
 data-importer.ad-hoc-import.preview.check.file-gone: Filen finns inte längre på servern. Ladda upp den igen.
 data-importer.ad-hoc-import.preview.check.start-over: Börja om
 data-importer.ad-hoc-import.run.importing: 'Importerar {{count, number}} dataobjekt'
+data-importer.ad-hoc-import.run.importing-one: Importerar 1 dataobjekt
 data-importer.ad-hoc-import.run.count-of: '{{done, number}} av {{total, number}}'
 data-importer.ad-hoc-import.run.saving: Sparar
 data-importer.ad-hoc-import.run.background: Körs i bakgrunden. Du kan stänga det här fönstret; Studio meddelar dig när importen är klar.
@@ -643,6 +651,7 @@ data-importer.ad-hoc-import.run.save-failed: 'Sparandet misslyckades: {{reason}}
 data-importer.ad-hoc-import.run.save-failed-unknown: Sparandet misslyckades; applikationsloggen har detaljerna
 data-importer.ad-hoc-import.result.complete: Importen är klar
 data-importer.ad-hoc-import.result.objects-from: 'dataobjekt importerade från {{file}}'
+data-importer.ad-hoc-import.result.objects-from-one: 'dataobjekt importerat från {{file}}'
 data-importer.ad-hoc-import.result.saved-as: 'Sparat som {{user}} · {{time}}'
 data-importer.ad-hoc-import.result.updated: Uppdaterades
 data-importer.ad-hoc-import.result.created-in: 'Skapades i {{folder}}'
@@ -676,6 +685,7 @@ data-importer.ad-hoc-import.saved-objects.path: 'Sökväg'
 data-importer.ad-hoc-import.saved-objects.gone: 'Den här importens dataobjekt kan inte längre listas: importen stängdes eller avslutades för mer än en vecka sedan.'
 data-importer.ad-hoc-import.run.branch.written: Skrivet till en gren
 data-importer.ad-hoc-import.run.branch.objects: '{{count, number}} dataobjekt'
+data-importer.ad-hoc-import.run.branch.objects-one: 1 dataobjekt
 data-importer.ad-hoc-import.run.branch.checking: 'Kontrollerar: behörigheter, nycklar, värden'
 data-importer.ad-hoc-import.run.branch.merging: 'Sammanfogar som {{user}}'
 data-importer.ad-hoc-import.decision.cannot-be-saved_one: '{{count, number}} rad kan inte sparas.'

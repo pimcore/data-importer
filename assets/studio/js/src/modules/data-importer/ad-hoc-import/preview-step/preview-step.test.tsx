@@ -155,6 +155,24 @@ describe('the preview step', () => {
     expect(screen.getByText('All 20,000 rows checked')).toBeTruthy()
   })
 
+  it('counts a single row in the singular', () => {
+    render(<PreviewStep
+      errorMode="skip"
+      fileId="file-1"
+      summary={ summary({
+        rowCount: 1,
+        withErrors: 1,
+        counts: {
+          skip: { updated: 0, created: 0, imported: 0, skipped: 1 },
+          values: { updated: 0, created: 0, imported: 0, skipped: 1 }
+        }
+      }) }
+           />)
+
+    expect(screen.getByText('row with errors: skipped, downloadable afterwards').previousSibling?.textContent).toBe('1')
+    expect(screen.getByText('1 row checked')).toBeTruthy()
+  })
+
   it('imports a row without the values its fields cannot take when so chosen, and still skips one without an object', () => {
     render(<PreviewStep
       errorMode="values"
