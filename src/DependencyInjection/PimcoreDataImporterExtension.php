@@ -12,9 +12,9 @@
 
 namespace Pimcore\Bundle\DataImporterBundle\DependencyInjection;
 
+use Pimcore\Bundle\DataHubBundle\DependencyInjection\ConfigProposalLane;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckHandler;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileInspector;
-use Pimcore\Bundle\DataHubBundle\DependencyInjection\ConfigProposalLane;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Interpreter\XlsxFileInterpreter;
 use Pimcore\Bundle\DataImporterBundle\EventListener\DataImporterListener;
 use Pimcore\Bundle\DataImporterBundle\Maintenance\RestartQueueWorkersTask;
