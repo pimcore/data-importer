@@ -50,7 +50,6 @@ final class RunProcessor implements AdHocRowProcessorInterface // NOSONAR php:S1
         private readonly RowImporter $rowImporter,
         private readonly RowWriterInterface $writer,
         private readonly RunMessages $messages,
-        private readonly RunNotifier $notifier,
         private readonly CurrentUser $currentUser,
         private readonly LoggerInterface $logger,
         private readonly ?BranchMergeInterface $branchMerge = null,
@@ -216,11 +215,6 @@ final class RunProcessor implements AdHocRowProcessorInterface // NOSONAR php:S1
         $this->attempt($run, function () use ($run): void {
             $this->files->deleteUpload($run->userId, $run->fileId, $run->type);
         });
-        if ($user instanceof User) {
-            $this->attempt($run, function () use ($run, $failures, $user): void {
-                $this->notifier->notify($run, $failures, $user);
-            });
-        }
     }
 
     private function forgetPlan(): void
@@ -283,11 +277,6 @@ final class RunProcessor implements AdHocRowProcessorInterface // NOSONAR php:S1
         $this->attempt($run, function () use ($run): void {
             $this->files->deleteUpload($run->userId, $run->fileId, $run->type);
         });
-        if ($user instanceof User) {
-            $this->attempt($run, function () use ($run, $failures, $user): void {
-                $this->notifier->notify($run, $failures, $user);
-            });
-        }
     }
 
     /**

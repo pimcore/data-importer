@@ -22,7 +22,6 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RecordedRow;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RowFailure;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RowImporter;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunMessages;
-use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunNotifier;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunRecord;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunStoreInterface;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\WorkerMemory;
@@ -69,7 +68,6 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
     public function __construct(
         private RunStoreInterface $runs,
         private FileStore $files,
-        private RunNotifier $notifier,
         private RunMessages $messages,
         private MessageBusInterface $bus,
         private EventDispatcherInterface $eventDispatcher,
@@ -400,7 +398,6 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
         $this->storeFailures($run, $failures);
         $run = $run->waitingForDecision(time());
         $this->runs->save($run);
-        $this->notifier->notifyDecision($run, $failures, $user);
 
         return $run;
     }
@@ -422,9 +419,6 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
             $this->files->deleteUpload($run->userId, $run->fileId, $run->type);
         } catch (\Throwable $throwable) { // NOSONAR php:S2221 the run has ended, whatever keeps its file
             $this->log($run, $throwable->getMessage());
-        }
-        if ($user instanceof User) {
-            $this->notifier->notify($run, $failures, $user);
         }
 
         return $run;

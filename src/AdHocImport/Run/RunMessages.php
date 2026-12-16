@@ -34,9 +34,6 @@ final readonly class RunMessages
 
     private const string MERGE = 'data-importer.ad-hoc-import.merge.';
 
-    // what a notification lists before it only counts, so a failed run stays readable
-    private const int NOTIFIED_ROWS = 20;
-
     public function __construct(
         private TranslatorInterface $translator,
     ) {
@@ -133,75 +130,6 @@ final readonly class RunMessages
     public function mergeTimedOut(User $user): string
     {
         return $this->say($user, self::MERGE . 'timed-out', []);
-    }
-
-    public function decisionTitle(RunRecord $run, User $user): string
-    {
-        return $this->say($user, self::MERGE . 'decision.title', ['{{file}}' => $run->fileName]);
-    }
-
-    /**
-     * @param list<RowFailure> $failures
-     */
-    public function decisionText(RunRecord $run, array $failures, User $user): string
-    {
-        return implode("\n", [
-            $this->say($user, self::MERGE . 'decision.summary', [
-                '{{ready}}' => (string) ($run->updated + $run->created),
-                '{{failed}}' => (string) $run->failed,
-                '{{folder}}' => $run->targetFolder,
-            ]),
-            ...$this->rowLines($failures, $user),
-        ]);
-    }
-
-    public function notificationTitle(RunRecord $run, User $user): string
-    {
-        return $this->say($user, self::RUN . 'notification.title', ['{{file}}' => $run->fileName]);
-    }
-
-    /**
-     * @param list<RowFailure> $failures
-     */
-    public function notificationText(RunRecord $run, array $failures, User $user): string
-    {
-        $lines = [$this->say($user, self::RUN . 'notification.summary', [
-            '{{updated}}' => (string) $run->updated,
-            '{{created}}' => (string) $run->created,
-            '{{folder}}' => $run->newObjectsFolder,
-            '{{failed}}' => (string) $run->failed,
-            '{{skipped}}' => (string) $run->skipped,
-        ])];
-        if ($run->notice !== null) {
-            $lines[] = $run->notice;
-        }
-
-        return implode("\n", [...$lines, ...$this->rowLines($failures, $user)]);
-    }
-
-    /**
-     * @param list<RowFailure> $failures
-     *
-     * @return list<string>
-     */
-    private function rowLines(array $failures, User $user): array
-    {
-        $lines = [];
-        foreach (array_slice($failures, 0, self::NOTIFIED_ROWS) as $failure) {
-            $lines[] = $this->say($user, self::RUN . 'notification.row', [
-                '{{row}}' => (string) $failure->row,
-                '{{value}}' => $failure->matchValue,
-                '{{reason}}' => $failure->message,
-            ]);
-        }
-
-        if (count($failures) > self::NOTIFIED_ROWS) {
-            $lines[] = $this->say($user, self::RUN . 'notification.more', [
-                '{{count}}' => (string) (count($failures) - self::NOTIFIED_ROWS),
-            ]);
-        }
-
-        return $lines;
     }
 
     /**

@@ -117,7 +117,6 @@ services:
 
     Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RowImporter: ~
     Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunMessages: ~
-    Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunNotifier: ~
     Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\CurrentUser: ~
 
     Pimcore\Bundle\DataImporterBundle\AdHocImport\CsvDelimiterDetector: ~

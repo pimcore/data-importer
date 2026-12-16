@@ -628,10 +628,6 @@ data-importer.ad-hoc-import.run.cannot-go-on: L'import n'a pas pu se poursuivre 
 data-importer.ad-hoc-import.run.must-be-unique: Une valeur doit être unique, et un autre objet la possède déjà
 data-importer.ad-hoc-import.run.save-failed: 'Échec de l''enregistrement: {{reason}}'
 data-importer.ad-hoc-import.run.save-failed-unknown: Échec de l'enregistrement; le journal d'application contient les détails
-data-importer.ad-hoc-import.run.notification.title: 'Import de {{file}} terminé'
-data-importer.ad-hoc-import.run.notification.summary: '{{updated}} mis à jour, {{created}} créés dans {{folder}}, {{failed}} non enregistrés, {{skipped}} ignorés dans l''aperçu.'
-data-importer.ad-hoc-import.run.notification.row: 'Ligne {{row}} · {{value}}: {{reason}}'
-data-importer.ad-hoc-import.run.notification.more: 'Et {{count}} de plus.'
 data-importer.ad-hoc-import.result.complete: Import terminé
 data-importer.ad-hoc-import.result.objects-from: 'objets importés depuis {{file}}'
 data-importer.ad-hoc-import.result.saved-as: 'Enregistré en tant que {{user}} · {{time}}'
@@ -687,8 +683,6 @@ data-importer.ad-hoc-import.merge.missing-new-object: Elle fait référence à u
 data-importer.ad-hoc-import.merge.interrupted: L'import s'est terminé avant l'enregistrement de cette ligne
 data-importer.ad-hoc-import.merge.notice: 'L''import n''a pas pu être fusionné: {{reason}}'
 data-importer.ad-hoc-import.merge.timed-out: La fusion ne s'est pas terminée à temps. Demandez à un administrateur de vérifier le worker d'arrière-plan.
-data-importer.ad-hoc-import.merge.decision.title: 'Import de {{file}}: votre décision est requise'
-data-importer.ad-hoc-import.merge.decision.summary: '{{ready}} lignes sont prêtes, {{failed}} ne peuvent pas être enregistrées. Rien n''est encore fusionné. Utilisez « Importer un fichier… » sur {{folder}} pour décider.'
 
 # Change Control review
 data-importer.review.status.added: ajouté

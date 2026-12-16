@@ -28,7 +28,6 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RowFailure;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RowImporter;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RowWrite;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RowWriterInterface;
-use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunNotifier;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunProcessor;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunRecord;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunStoreInterface;
@@ -38,8 +37,6 @@ use Pimcore\Bundle\DataImporterBundle\Resolver\Matching\RowMatch;
 use Pimcore\Bundle\DataImporterBundle\Resolver\Matching\RowMatchOutcome;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportDryRunServiceInterface;
 use Pimcore\Bundle\StaticResolverBundle\Models\User\UserResolverInterface;
-use Pimcore\Bundle\StudioBackendBundle\Notification\Schema\SendNotificationParameters;
-use Pimcore\Bundle\StudioBackendBundle\Notification\Service\SendNotificationServiceInterface;
 use Pimcore\Cache\RuntimeCache;
 use Pimcore\Model\DataObject\Concrete;
 use Pimcore\Model\User;
@@ -66,8 +63,6 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
 
     private RunStoreInterface $runs;
 
-    /** @var list<SendNotificationParameters> */
-    private array $notifications = [];
 
     protected function _before(): void
     {
@@ -75,7 +70,6 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
         mkdir($this->storage);
         $this->files = AdHocCsvFiles::store($this->storage);
         $this->runs = AdHocRunFixtures::memoryStore();
-        $this->notifications = [];
     }
 
     protected function _after(): void
@@ -121,14 +115,6 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
             $users->method('getById')->willReturn($user);
         }
 
-        $notifications = $this->createStub(SendNotificationServiceInterface::class);
-        $notifications->method('sendNotification')->willReturnCallback(
-            function (SendNotificationParameters $parameters, ?object $sender): void {
-                $this->assertNull($sender, 'a user sent themselves nothing, and Studio skips that');
-                $this->notifications[] = $parameters;
-            }
-        );
-
         $events = new EventDispatcher();
         $writer ??= new DirectRowWriter($events, new NullLogger());
 
@@ -147,7 +133,6 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
             ),
             $writer,
             AdHocRunFixtures::runMessages(),
-            new RunNotifier($notifications, AdHocRunFixtures::runMessages(), new NullLogger()),
             new CurrentUser($users),
             new NullLogger(),
             $branchMerge
@@ -301,7 +286,6 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
             $this->files->findType(AdHocRunFixtures::USER_ID, $fileId),
             'the upload stays'
         );
-        $this->assertSame([], $this->notifications);
 
         $processor->processRow($this->queue($fileId), AdHocRunFixtures::USER_ID, $this->item(1));
 
@@ -311,9 +295,6 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
         $this->assertFalse($run->isRunning());
         $this->assertNotNull($run->finishedAt);
         $this->assertNull($this->files->findType(AdHocRunFixtures::USER_ID, $fileId), self::UPLOAD_DELETED);
-        $this->assertCount(1, $this->notifications);
-        $this->assertSame(AdHocRunFixtures::USER_ID, $this->notifications[0]->getRecipientId());
-        $this->assertStringContainsString('autumn.csv', $this->notifications[0]->getTitle());
         $this->assertNull($this->files->readFailedRows(AdHocRunFixtures::USER_ID, $fileId), 'nothing failed');
     }
 
@@ -345,7 +326,6 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
         $this->assertSame('update', $stored['rows'][0]['action']);
         $this->assertSame(['SKU-1', 'Chair'], $stored['rows'][0]['values']);
         $this->assertStringContainsString('may-not-save', $stored['rows'][0]['message']);
-        $this->assertStringContainsString("\n", $this->notifications[0]->getMessage(), 'the notification lists it');
     }
 
     public function testValuesThePreviewLeftOutReachTheWriterPerRow(): void
@@ -562,7 +542,6 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
         $run = $this->runs->find(AdHocRunFixtures::USER_ID, $fileId);
         $this->assertSame(1, $run->failed);
         $this->assertFalse($run->isRunning());
-        $this->assertCount(1, $this->notifications);
     }
 
     public function testAPhpErrorBuildingThePlanFailsEveryRowAndTheRunEnds(): void
@@ -596,8 +575,6 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
         $this->assertSame(1, $run->failed);
         $this->assertFalse($run->isRunning());
         $this->assertNotNull($run->finishedAt);
-        $this->assertCount(1, $this->notifications, 'the failure is still told');
-        $this->assertStringContainsString('may-not-save', $this->notifications[0]->getMessage());
     }
 
     public function testARunEndsEvenIfItsFailuresCannotBeKeptOrRead(): void
@@ -673,7 +650,6 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
         $this->assertSame(1, $run->failed);
         $this->assertFalse($run->isRunning());
         $this->assertNull($this->files->findType(AdHocRunFixtures::USER_ID, $fileId), self::UPLOAD_DELETED);
-        $this->assertCount(1, $this->notifications);
     }
 
     public function testARightTakenAwayBetweenTwoRowsRefusesTheNextRow(): void
@@ -768,7 +744,6 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
         $this->assertCount(1, $stored['rows']);
         $this->assertSame(['SKU-2', 'Lamp'], $stored['rows'][0]['values']);
         $this->assertSame(self::CLOSE_FAILURE, $stored['rows'][0]['message']);
-        $this->assertStringContainsString(self::CLOSE_FAILURE, $this->notifications[0]->getMessage());
     }
 
     public function testARunEndsAndTellsTheUserEvenIfItsWriterCannotClose(): void
@@ -785,7 +760,6 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
         $run = $this->runs->find(AdHocRunFixtures::USER_ID, $fileId);
         $this->assertSame([1, 0], [$run->updated, $run->failed]);
         $this->assertFalse($run->isRunning());
-        $this->assertCount(1, $this->notifications);
     }
 
     public function testTheRowsOfABranchRunAreHandedToTheMergeOnceTheLastIsWritten(): void
@@ -820,7 +794,6 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
             $this->files->findType(AdHocRunFixtures::USER_ID, $fileId),
             'the file stays for a decision'
         );
-        $this->assertSame([], $this->notifications);
     }
 
     public function testABranchRunWhoseMergeCannotGoOnEndsWithNothingSaved(): void
@@ -877,7 +850,6 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
         $rows = array_column($stored['rows'] ?? [], 'message', 'row');
         $this->assertSame([2, 3], array_keys($rows), 'the row in the branch is not saved either');
         $this->assertSame(AdHocRunFixtures::runMessages()->cannotGoOn($user), $rows[2]);
-        $this->assertCount(1, $this->notifications);
     }
 
     public function testABranchRunOfAUserDeletedMeanwhileWhoseMergeFailsForgetsItsRows(): void
@@ -898,7 +870,6 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
         $this->assertCount(1, $calls, 'nobody is left to close the branch as');
         $this->assertSame(RunRecord::DONE, $this->runs->find(AdHocRunFixtures::USER_ID, $fileId)?->state);
         $this->assertSame([], $this->runs->recorded($run));
-        $this->assertSame([], $this->notifications);
     }
 
     public function testAQueueItemOfAnEndedOrUnknownRunIsIgnored(): void
@@ -970,7 +941,7 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
         $this->assertStringContainsString('cannot-go-on', $stored['rows'][0]['message']);
     }
 
-    public function testAUserDeletedMeanwhileFailsTheRowsWithoutANotification(): void
+    public function testAUserDeletedMeanwhileFailsTheRows(): void
     {
         $fileId = $this->storedFile();
         $this->storeRun($fileId, 1);
@@ -981,6 +952,5 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
         $run = $this->runs->find(AdHocRunFixtures::USER_ID, $fileId);
         $this->assertSame(1, $run->failed);
         $this->assertFalse($run->isRunning());
-        $this->assertSame([], $this->notifications);
     }
 }

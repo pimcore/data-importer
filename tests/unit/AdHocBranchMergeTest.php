@@ -23,15 +23,12 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\CurrentUser;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\MergeFollowMessage;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RecordedRow;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RowFailure;
-use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunNotifier;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunRecord;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunStoreInterface;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\WorkerMemory;
 use Pimcore\Bundle\DataImporterBundle\Event\DataObject\PostSaveEvent;
 use Pimcore\Bundle\StaticResolverBundle\Models\DataObject\ConcreteObjectResolverInterface;
 use Pimcore\Bundle\StaticResolverBundle\Models\User\UserResolverInterface;
-use Pimcore\Bundle\StudioBackendBundle\Notification\Schema\SendNotificationParameters;
-use Pimcore\Bundle\StudioBackendBundle\Notification\Service\SendNotificationServiceInterface;
 use Pimcore\Cache\RuntimeCache;
 use Pimcore\Contracts\ChangeControl\ConflictPolicy;
 use Pimcore\Contracts\ChangeControl\Exception\BranchNotFoundException;
@@ -75,11 +72,6 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
 
     private string $fileId;
 
-    /** @var list<string> the notifications' titles */
-    private array $notified = [];
-
-    /** @var list<string> the notifications' texts */
-    private array $notifiedTexts = [];
 
     /** @var list<Envelope> */
     private array $dispatched = [];
@@ -125,14 +117,6 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
 
     private function merge(bool $userExists = true): BranchMerge
     {
-        $notifications = $this->createStub(SendNotificationServiceInterface::class);
-        $notifications->method('sendNotification')->willReturnCallback(
-            function (SendNotificationParameters $parameters): void {
-                $this->notified[] = $parameters->getTitle();
-                $this->notifiedTexts[] = $parameters->getMessage();
-            }
-        );
-
         $bus = $this->createStub(MessageBusInterface::class);
         $bus->method('dispatch')->willReturnCallback(function (object $message, array $stamps): Envelope {
             if ($this->busFailure !== null) {
@@ -186,7 +170,6 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
         return new BranchMerge(
             $this->runs,
             $this->files,
-            new RunNotifier($notifications, $messages, $logger),
             $messages,
             $bus,
             $events,
@@ -391,10 +374,6 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
         );
         $this->assertSame([], $this->runs->recorded($run));
         $this->assertFalse($this->uploadExists(), 'the file goes once the import is merged');
-        $this->assertSame(
-            ['data-importer.ad-hoc-import.run.notification.title {"{{file}}":"autumn.csv"}'],
-            $this->notified
-        );
     }
 
     public function testAnObjectThatAlreadyHoldsTheFilesValuesCountsAsUpdated(): void
@@ -448,14 +427,6 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
         $this->assertNotNull($run->waitingSince);
         $this->assertSame([5 => 'You may not save objects in /Products/Archive'], $this->failures());
         $this->assertTrue($this->uploadExists(), 'the file stays until the user decided');
-        $this->assertSame(
-            ['data-importer.ad-hoc-import.merge.decision.title {"{{file}}":"autumn.csv"}'],
-            $this->notified
-        );
-        $this->assertStringContainsString(
-            '"{{ready}}":"3","{{failed}}":"1","{{folder}}":"/Products/Outdoor"',
-            $this->notifiedTexts[0]
-        );
     }
 
     public function testARefusedMergeNamesTheRowOfEachProblemInTheImportsOwnWords(): void
@@ -487,7 +458,7 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
         );
         $this->assertStringNotContainsString(
             'SQLSTATE',
-            (string) json_encode([$run->toArray(), $this->failures(), $this->notifiedTexts])
+            (string) json_encode([$run->toArray(), $this->failures()])
         );
         $this->assertStringContainsString('SQLSTATE', implode("\n", $this->logged), 'the reason goes to the log');
         $this->assertSame(['merge'], $this->branches->calls, 'the branch stays open for the decision');
@@ -525,7 +496,6 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
 
         $this->assertSame(RunRecord::DONE, $this->stored()->state);
         $this->assertStringContainsString('disk gone', implode("\n", $this->logged));
-        $this->assertCount(1, $this->notified, 'the user is still told');
     }
 
     public function testMergingWithoutTheRowsThatCannotBeSavedTakesOnlyTheirObjectsOut(): void
@@ -581,11 +551,6 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
         $this->assertSame(
             [2 => self::MAY_NOT_SAVE, 3 => 'data-importer.ad-hoc-import.merge.object-gone'],
             $this->failures()
-        );
-        $this->assertSame(
-            ['data-importer.ad-hoc-import.merge.decision.title {"{{file}}":"autumn.csv"}'],
-            $this->notified,
-            'the user is asked again'
         );
     }
 
@@ -771,7 +736,7 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
         $this->assertSame([], $this->branches->calls, 'nobody is left to ask as');
     }
 
-    public function testRowsWrittenForAUserDeletedMeanwhileEndWithoutAMergeOrANotification(): void
+    public function testRowsWrittenForAUserDeletedMeanwhileEndWithoutAMerge(): void
     {
         $this->merge()->rowsWritten(
             $this->branchRun(),
@@ -783,7 +748,6 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
         $this->assertSame([], $this->branches->calls, 'nobody is left to merge as');
         $this->assertSame(RunRecord::DONE, $this->stored()->state);
         $this->assertSame([2 => 'no'], $this->failures());
-        $this->assertSame([], $this->notified);
         $this->assertFalse($this->uploadExists());
     }
 

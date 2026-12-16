@@ -628,10 +628,6 @@ data-importer.ad-hoc-import.run.cannot-go-on: Importen kunde inte fortsätta med
 data-importer.ad-hoc-import.run.must-be-unique: Ett värde måste vara unikt, och ett annat objekt har det
 data-importer.ad-hoc-import.run.save-failed: 'Sparandet misslyckades: {{reason}}'
 data-importer.ad-hoc-import.run.save-failed-unknown: Sparandet misslyckades; applikationsloggen har detaljerna
-data-importer.ad-hoc-import.run.notification.title: 'Importen av {{file}} är klar'
-data-importer.ad-hoc-import.run.notification.summary: '{{updated}} uppdaterade, {{created}} skapade i {{folder}}, {{failed}} inte sparade, {{skipped}} överhoppade i förhandsvisningen.'
-data-importer.ad-hoc-import.run.notification.row: 'Rad {{row}} · {{value}}: {{reason}}'
-data-importer.ad-hoc-import.run.notification.more: 'Och {{count}} till.'
 data-importer.ad-hoc-import.result.complete: Importen är klar
 data-importer.ad-hoc-import.result.objects-from: 'objekt importerade från {{file}}'
 data-importer.ad-hoc-import.result.saved-as: 'Sparat som {{user}} · {{time}}'
@@ -687,8 +683,6 @@ data-importer.ad-hoc-import.merge.missing-new-object: Den hänvisar till ett obj
 data-importer.ad-hoc-import.merge.interrupted: Importen avslutades innan den här raden sparades
 data-importer.ad-hoc-import.merge.notice: 'Importen kunde inte sammanfogas: {{reason}}'
 data-importer.ad-hoc-import.merge.timed-out: Sammanfogningen blev inte klar i tid. Be en administratör kontrollera bakgrundsprocessen.
-data-importer.ad-hoc-import.merge.decision.title: 'Import av {{file}}: ditt beslut behövs'
-data-importer.ad-hoc-import.merge.decision.summary: '{{ready}} rader är redo, {{failed}} kan inte sparas. Inget är sammanfogat än. Använd "Importera fil…" på {{folder}} för att avgöra.'
 
 # Change Control review
 data-importer.review.status.added: tillagd

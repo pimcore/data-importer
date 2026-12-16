@@ -628,10 +628,6 @@ data-importer.ad-hoc-import.run.cannot-go-on: Importen kunne ikke fortsette med 
 data-importer.ad-hoc-import.run.must-be-unique: En verdi må være unik, og et annet objekt har den
 data-importer.ad-hoc-import.run.save-failed: 'Lagring mislyktes: {{reason}}'
 data-importer.ad-hoc-import.run.save-failed-unknown: Lagring mislyktes; detaljene står i applikasjonsloggen
-data-importer.ad-hoc-import.run.notification.title: 'Import av {{file}} fullført'
-data-importer.ad-hoc-import.run.notification.summary: '{{updated}} oppdatert, {{created}} opprettet i {{folder}}, {{failed}} ikke lagret, {{skipped}} hoppet over i forhåndsvisningen.'
-data-importer.ad-hoc-import.run.notification.row: 'Rad {{row}} · {{value}}: {{reason}}'
-data-importer.ad-hoc-import.run.notification.more: 'Og {{count}} til.'
 data-importer.ad-hoc-import.result.complete: Import fullført
 data-importer.ad-hoc-import.result.objects-from: 'objekter importert fra {{file}}'
 data-importer.ad-hoc-import.result.saved-as: 'Lagret som {{user}} · {{time}}'
@@ -687,8 +683,6 @@ data-importer.ad-hoc-import.merge.missing-new-object: Den viser til et objekt so
 data-importer.ad-hoc-import.merge.interrupted: Importen ble avsluttet før denne raden ble lagret
 data-importer.ad-hoc-import.merge.notice: 'Importen kunne ikke slås sammen: {{reason}}'
 data-importer.ad-hoc-import.merge.timed-out: Sammenslåingen ble ikke ferdig i tide. Be en administrator om å kontrollere bakgrunnsprosessen.
-data-importer.ad-hoc-import.merge.decision.title: 'Import av {{file}}: din avgjørelse trengs'
-data-importer.ad-hoc-import.merge.decision.summary: '{{ready}} rader er klare, {{failed}} kan ikke lagres. Ingenting er slått sammen ennå. Bruk «Importer fil…» på {{folder}} for å avgjøre.'
 
 # Change Control review
 data-importer.review.status.added: lagt til

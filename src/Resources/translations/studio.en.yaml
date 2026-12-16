@@ -627,10 +627,6 @@ data-importer.ad-hoc-import.run.cannot-go-on: The import could not go on with th
 data-importer.ad-hoc-import.run.must-be-unique: A value must be unique, and another object holds it
 data-importer.ad-hoc-import.run.save-failed: 'Saving failed: {{reason}}'
 data-importer.ad-hoc-import.run.save-failed-unknown: Saving failed; the application log has the details
-data-importer.ad-hoc-import.run.notification.title: 'Import of {{file}} finished'
-data-importer.ad-hoc-import.run.notification.summary: '{{updated}} updated, {{created}} created in {{folder}}, {{failed}} not saved, {{skipped}} skipped in the preview.'
-data-importer.ad-hoc-import.run.notification.row: 'Row {{row}} · {{value}}: {{reason}}'
-data-importer.ad-hoc-import.run.notification.more: 'And {{count}} more.'
 data-importer.ad-hoc-import.result.complete: Import complete
 data-importer.ad-hoc-import.result.objects-from: 'objects imported from {{file}}'
 data-importer.ad-hoc-import.result.saved-as: 'Saved as {{user}} · {{time}}'
@@ -686,8 +682,6 @@ data-importer.ad-hoc-import.merge.missing-new-object: It refers to an object the
 data-importer.ad-hoc-import.merge.interrupted: The import ended before this row was saved
 data-importer.ad-hoc-import.merge.notice: 'The import could not be merged: {{reason}}'
 data-importer.ad-hoc-import.merge.timed-out: The merge did not finish in time. Ask an administrator to check the background worker.
-data-importer.ad-hoc-import.merge.decision.title: 'Import of {{file}}: your decision is needed'
-data-importer.ad-hoc-import.merge.decision.summary: '{{ready}} rows are ready, {{failed}} cannot be saved. Nothing is merged yet. Use "Import file…" on {{folder}} to decide.'
 
 # Change Control review
 data-importer.review.status.added: added

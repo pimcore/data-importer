@@ -628,10 +628,6 @@ data-importer.ad-hoc-import.run.cannot-go-on: Import nie mógł być kontynuowan
 data-importer.ad-hoc-import.run.must-be-unique: Wartość musi być unikalna, a ma ją już inny obiekt
 data-importer.ad-hoc-import.run.save-failed: 'Zapis nie powiódł się: {{reason}}'
 data-importer.ad-hoc-import.run.save-failed-unknown: Zapis nie powiódł się; szczegóły znajdziesz w logu aplikacji
-data-importer.ad-hoc-import.run.notification.title: 'Import pliku {{file}} zakończony'
-data-importer.ad-hoc-import.run.notification.summary: 'Zaktualizowane: {{updated}}, utworzone w {{folder}}: {{created}}, niezapisane: {{failed}}, pominięte w podglądzie: {{skipped}}.'
-data-importer.ad-hoc-import.run.notification.row: 'Wiersz {{row}} · {{value}}: {{reason}}'
-data-importer.ad-hoc-import.run.notification.more: 'Oraz kolejne: {{count}}.'
 data-importer.ad-hoc-import.result.complete: Import zakończony
 data-importer.ad-hoc-import.result.objects-from: 'zaimportowane obiekty z pliku {{file}}'
 data-importer.ad-hoc-import.result.saved-as: 'Zapisano jako {{user}} · {{time}}'
@@ -693,5 +689,3 @@ data-importer.ad-hoc-import.merge.missing-new-object: Odwołuje się do obiektu,
 data-importer.ad-hoc-import.merge.interrupted: Import zakończył się przed zapisaniem tego wiersza
 data-importer.ad-hoc-import.merge.notice: 'Nie udało się scalić importu: {{reason}}'
 data-importer.ad-hoc-import.merge.timed-out: Scalanie nie zakończyło się na czas. Poproś administratora o sprawdzenie workera działającego w tle.
-data-importer.ad-hoc-import.merge.decision.title: 'Import pliku {{file}}: potrzebna Twoja decyzja'
-data-importer.ad-hoc-import.merge.decision.summary: 'Gotowe wiersze: {{ready}}, wiersze niemożliwe do zapisania: {{failed}}. Nic nie zostało jeszcze scalone. Aby zdecydować, użyj opcji „Importuj plik…” na folderze {{folder}}.'

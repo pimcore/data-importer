@@ -628,10 +628,6 @@ data-importer.ad-hoc-import.run.cannot-go-on: L'importazione non ha potuto prose
 data-importer.ad-hoc-import.run.must-be-unique: Un valore deve essere univoco e un altro oggetto lo contiene già
 data-importer.ad-hoc-import.run.save-failed: 'Salvataggio non riuscito: {{reason}}'
 data-importer.ad-hoc-import.run.save-failed-unknown: Salvataggio non riuscito; i dettagli sono nell'Application Log
-data-importer.ad-hoc-import.run.notification.title: 'Importazione di {{file}} terminata'
-data-importer.ad-hoc-import.run.notification.summary: '{{updated}} aggiornati, {{created}} creati in {{folder}}, {{failed}} non salvati, {{skipped}} saltati nell''anteprima.'
-data-importer.ad-hoc-import.run.notification.row: 'Riga {{row}} · {{value}}: {{reason}}'
-data-importer.ad-hoc-import.run.notification.more: 'E altri {{count}}.'
 data-importer.ad-hoc-import.result.complete: Importazione completata
 data-importer.ad-hoc-import.result.objects-from: 'oggetti importati da {{file}}'
 data-importer.ad-hoc-import.result.saved-as: 'Salvato come {{user}} · {{time}}'
@@ -687,8 +683,6 @@ data-importer.ad-hoc-import.merge.missing-new-object: Fa riferimento a un oggett
 data-importer.ad-hoc-import.merge.interrupted: L'importazione è terminata prima che questa riga fosse salvata
 data-importer.ad-hoc-import.merge.notice: 'Impossibile unire l''importazione: {{reason}}'
 data-importer.ad-hoc-import.merge.timed-out: L'unione non è terminata in tempo. Chiedere a un amministratore di controllare il worker in background.
-data-importer.ad-hoc-import.merge.decision.title: 'Importazione di {{file}}: è necessaria la Sua decisione'
-data-importer.ad-hoc-import.merge.decision.summary: '{{ready}} righe sono pronte, {{failed}} non possono essere salvate. Non è ancora stato unito nulla. Usare "Importa file…" su {{folder}} per decidere.'
 
 # Change Control review
 data-importer.review.status.added: aggiunto

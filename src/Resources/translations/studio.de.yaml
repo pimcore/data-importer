@@ -628,10 +628,6 @@ data-importer.ad-hoc-import.run.cannot-go-on: Der Import konnte mit dieser Datei
 data-importer.ad-hoc-import.run.must-be-unique: Ein Wert muss eindeutig sein, und ein anderes Objekt enthält ihn bereits
 data-importer.ad-hoc-import.run.save-failed: 'Speichern fehlgeschlagen: {{reason}}'
 data-importer.ad-hoc-import.run.save-failed-unknown: Speichern fehlgeschlagen; das Application Log enthält die Details
-data-importer.ad-hoc-import.run.notification.title: 'Import von {{file}} abgeschlossen'
-data-importer.ad-hoc-import.run.notification.summary: '{{updated}} aktualisiert, {{created}} in {{folder}} erstellt, {{failed}} nicht gespeichert, {{skipped}} in der Vorschau übersprungen.'
-data-importer.ad-hoc-import.run.notification.row: 'Zeile {{row}} · {{value}}: {{reason}}'
-data-importer.ad-hoc-import.run.notification.more: 'Und {{count}} weitere.'
 data-importer.ad-hoc-import.result.complete: Import abgeschlossen
 data-importer.ad-hoc-import.result.objects-from: 'Objekte aus {{file}} importiert'
 data-importer.ad-hoc-import.result.saved-as: 'Gespeichert als {{user}} · {{time}}'
@@ -687,8 +683,6 @@ data-importer.ad-hoc-import.merge.missing-new-object: Sie verweist auf ein Objek
 data-importer.ad-hoc-import.merge.interrupted: Der Import endete, bevor diese Zeile gespeichert wurde
 data-importer.ad-hoc-import.merge.notice: 'Der Import konnte nicht zusammengeführt werden: {{reason}}'
 data-importer.ad-hoc-import.merge.timed-out: Das Zusammenführen wurde nicht rechtzeitig abgeschlossen. Bitten Sie einen Administrator, den Background-Worker zu prüfen.
-data-importer.ad-hoc-import.merge.decision.title: 'Import von {{file}}: Ihre Entscheidung ist erforderlich'
-data-importer.ad-hoc-import.merge.decision.summary: '{{ready}} Zeilen sind bereit, {{failed}} können nicht gespeichert werden. Noch ist nichts zusammengeführt. Verwenden Sie „Datei importieren…“ auf {{folder}}, um zu entscheiden.'
 
 # Change Control review
 data-importer.review.status.added: hinzugefügt

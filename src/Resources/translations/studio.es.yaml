@@ -628,10 +628,6 @@ data-importer.ad-hoc-import.run.cannot-go-on: La importación no pudo continuar 
 data-importer.ad-hoc-import.run.must-be-unique: Un valor debe ser único y otro objeto ya lo tiene
 data-importer.ad-hoc-import.run.save-failed: 'Error al guardar: {{reason}}'
 data-importer.ad-hoc-import.run.save-failed-unknown: Error al guardar; el registro de la aplicación contiene los detalles
-data-importer.ad-hoc-import.run.notification.title: 'Importación de {{file}} finalizada'
-data-importer.ad-hoc-import.run.notification.summary: '{{updated}} actualizados, {{created}} creados en {{folder}}, {{failed}} no guardados, {{skipped}} omitidos en la vista previa.'
-data-importer.ad-hoc-import.run.notification.row: 'Fila {{row}} · {{value}}: {{reason}}'
-data-importer.ad-hoc-import.run.notification.more: 'Y {{count}} más.'
 data-importer.ad-hoc-import.result.complete: Importación completada
 data-importer.ad-hoc-import.result.objects-from: 'objetos importados de {{file}}'
 data-importer.ad-hoc-import.result.saved-as: 'Guardado como {{user}} · {{time}}'
@@ -687,8 +683,6 @@ data-importer.ad-hoc-import.merge.missing-new-object: Hace referencia a un objet
 data-importer.ad-hoc-import.merge.interrupted: La importación terminó antes de guardar esta fila
 data-importer.ad-hoc-import.merge.notice: 'No se pudo fusionar la importación: {{reason}}'
 data-importer.ad-hoc-import.merge.timed-out: La fusión no terminó a tiempo. Pida a un administrador que compruebe el proceso en segundo plano.
-data-importer.ad-hoc-import.merge.decision.title: 'Importación de {{file}}: se necesita su decisión'
-data-importer.ad-hoc-import.merge.decision.summary: '{{ready}} filas están listas, {{failed}} no se pueden guardar. Aún no se ha fusionado nada. Use "Importar archivo…" en {{folder}} para decidir.'
 
 # Change Control review
 data-importer.review.status.added: añadido
