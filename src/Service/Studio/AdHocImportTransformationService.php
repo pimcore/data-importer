@@ -15,10 +15,12 @@ namespace Pimcore\Bundle\DataImporterBundle\Service\Studio;
 
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileInspector;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileStore;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\LoadByField;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\SettingsInput;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\TransformationAllowList;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\TransformationChain;
 use Pimcore\Bundle\DataImporterBundle\Exception\InvalidConfigurationException;
+use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportLoadByFieldResponse;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportStoredValuesParameters;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportStoredValuesResponse;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportTransformationParameters;
@@ -28,6 +30,7 @@ use Pimcore\Bundle\DataImporterBundle\Service\Studio\Traits\CurrentUserResolverT
 use Pimcore\Bundle\StudioBackendBundle\Class\Service\ClassDefinitionServiceInterface;
 use Pimcore\Bundle\StudioBackendBundle\Exception\Api\InvalidArgumentException;
 use Pimcore\Bundle\StudioBackendBundle\Security\Service\SecurityServiceInterface;
+use Pimcore\Tool;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -73,6 +76,49 @@ final readonly class AdHocImportTransformationService implements AdHocImportTran
         ));
     }
 
+    public function loadByFieldOptions(string $classId, string $field): AdHocImportLoadByFieldResponse
+    {
+        $user = $this->resolveCurrentUser();
+        $this->assertMayCreate($classId);
+        $this->assertOffered($field, $this->offeredFields($classId));
+
+        $classes = [];
+        foreach (LoadByField::classes(LoadByField::target($classId, $field), $user) as $id => $class) {
+            $classes[] = [
+                'id' => $id,
+                'name' => (string) $class->getName(),
+                'fields' => array_values(LoadByField::fields($class)),
+            ];
+        }
+
+        return new AdHocImportLoadByFieldResponse($classes, array_values(Tool::getValidLanguages()));
+    }
+
+    /**
+     * The fields the mapping offers.
+     *
+     * @return list<string>
+     */
+    private function offeredFields(string $classId): array
+    {
+        return array_values(array_diff(
+            array_column($this->mappingSuggestionService->loadTargets($classId), 'key'),
+            AdHocImportMappingService::NO_MAPPING_TARGETS
+        ));
+    }
+
+    /**
+     * @param list<string> $fields
+     *
+     * @throws NotFoundHttpException
+     */
+    private function assertOffered(string $field, array $fields): void
+    {
+        if (!in_array($field, $fields, true)) {
+            throw new NotFoundHttpException(sprintf('Field %s not found', $field));
+        }
+    }
+
     /**
      * Every column's transformations on its values in the first rows, the file read once.
      *
@@ -85,20 +131,15 @@ final readonly class AdHocImportTransformationService implements AdHocImportTran
         $user = $this->resolveCurrentUser();
         $this->assertMayCreate($classId);
 
-        // the fields the mapping offers
-        $fields = array_diff(
-            array_column($this->mappingSuggestionService->loadTargets($classId), 'key'),
-            AdHocImportMappingService::NO_MAPPING_TARGETS
-        );
+        $fields = $this->offeredFields($classId);
         $pipelines = [];
         foreach ($columns as $column) {
-            if (!in_array($column['field'], $fields, true)) {
-                throw new NotFoundHttpException(sprintf('Field %s not found', $column['field']));
-            }
+            $this->assertOffered($column['field'], $fields);
             $steps = [];
             foreach ($column['transformationPipeline'] as $position => $step) {
                 $steps[] = TransformationAllowList::step($step, $position + 1);
             }
+            LoadByField::assertSteps($steps, LoadByField::target($classId, $column['field']), $user, false);
             $pipelines[] = $steps;
         }
 

@@ -27,6 +27,7 @@ use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\InspectFileC
 use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\ListConfigurationsController;
 use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\ListRunObjectsController;
 use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\ListWaitingRunsController;
+use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\LoadByFieldOptionsController;
 use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\LoadClassificationStoreKeysController;
 use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\LoadMappingController;
 use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\LoadRunController;
@@ -81,6 +82,12 @@ class AdHocImportEndpointsTest extends Unit
             'load_classification_store_keys',
             'GET',
             '/ad-hoc-import/classification-store-keys',
+        ],
+        LoadByFieldOptionsController::class => [
+            'loadByFieldOptions',
+            'load_by_field_options',
+            'GET',
+            '/ad-hoc-import/load-by-field',
         ],
         ListConfigurationsController::class => [
             'listConfigurations',

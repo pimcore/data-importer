@@ -31,6 +31,7 @@ use Pimcore\Bundle\StudioBackendBundle\Response\ElementIcon;
 use Pimcore\Bundle\StudioBackendBundle\Security\Service\SecurityServiceInterface;
 use Pimcore\Bundle\StudioBackendBundle\Util\Constant\ElementIconTypes;
 use Pimcore\Model\User;
+use Pimcore\Tool;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class AdHocImportTransformationServiceTest extends Unit
@@ -207,6 +208,29 @@ class AdHocImportTransformationServiceTest extends Unit
         );
     }
 
+    public function testWhatAnObjectIsFoundByIsForbiddenForAClassTheUserMayNotCreate(): void
+    {
+        $this->expectException(ForbiddenException::class);
+
+        $this->service(['OTHER'])->loadByFieldOptions('PROD', 'name');
+    }
+
+    public function testWhatAnObjectIsFoundByIsNotFoundForAFieldTheMappingDoesNotOffer(): void
+    {
+        $this->expectException(NotFoundHttpException::class);
+        $this->expectExceptionMessage('Field key not found');
+
+        $this->service()->loadByFieldOptions('PROD', 'key');
+    }
+
+    public function testAFieldThatTakesNoObjectsFindsThemByNothing(): void
+    {
+        $options = $this->service()->loadByFieldOptions('PROD', 'name');
+
+        $this->assertSame([], $options->getClasses());
+        $this->assertSame(array_values(Tool::getValidLanguages()), $options->getLanguages());
+    }
+
     public function testAnotherUsersFileIsNotFound(): void
     {
         $fileId = $this->storedCsv(self::CSV);
@@ -231,6 +255,22 @@ class AdHocImportTransformationServiceTest extends Unit
         $this->service()->previewTransformations(
             $fileId,
             new AdHocImportTransformationParameters('PROD', 'name', 'name', [['type' => 'trim'], ['type' => 'combine']])
+        );
+    }
+
+    public function testFindingAnObjectByAFieldIsCheckedAgainstTheFieldTheColumnGoesInto(): void
+    {
+        $fileId = $this->storedCsv(self::CSV);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Transformation 1: only a relation to data objects');
+
+        $this->service()->previewTransformations(
+            $fileId,
+            new AdHocImportTransformationParameters('PROD', 'name', 'name', [[
+                'type' => 'loadDataObject',
+                'settings' => ['loadStrategy' => 'attribute', 'attributeDataObjectClassId' => 'PROD'],
+            ]])
         );
     }
 
