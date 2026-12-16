@@ -1414,6 +1414,7 @@ describe('the preview step', () => {
         matchField: 'sku',
         matchLanguage: null,
         newObjectsFolder: null,
+        publishNewObjects: false,
         columns: [
           { column: 'Artikelnr', field: 'sku', language: null, transformationPipeline: [] },
           { column: 'Bezeichnung', field: 'title', language: null, transformationPipeline: [] }

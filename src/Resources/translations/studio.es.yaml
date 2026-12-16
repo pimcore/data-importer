@@ -359,6 +359,15 @@ data-importer.ad-hoc-import.cancel: Cancelar
 data-importer.ad-hoc-import.back: Atrás
 data-importer.ad-hoc-import.next: Siguiente
 data-importer.ad-hoc-import.next-preview: 'Siguiente: Vista previa'
+data-importer.ad-hoc-import.blocked.no-file: Elige primero un archivo.
+data-importer.ad-hoc-import.blocked.reading: Se está leyendo el archivo.
+data-importer.ad-hoc-import.blocked.unreadable: El archivo no se puede importar tal como está.
+data-importer.ad-hoc-import.blocked.no-rows: El archivo no tiene filas para importar.
+data-importer.ad-hoc-import.blocked.no-class: Elige la clase de los objetos.
+data-importer.ad-hoc-import.blocked.no-key-column: Elige la columna que da nombre a los objetos nuevos.
+data-importer.ad-hoc-import.blocked.no-match-column: Elige la columna para buscar coincidencias.
+data-importer.ad-hoc-import.blocked.no-match-field: Elige el campo para buscar coincidencias.
+data-importer.ad-hoc-import.blocked.configuration: Elige una configuración que se ajuste al archivo.
 data-importer.ad-hoc-import.file.title: Archivo
 data-importer.ad-hoc-import.file.drop: Arrastre y suelte aquí un archivo XLSX o CSV, o haga clic para elegir uno
 data-importer.ad-hoc-import.file.remove: Quitar archivo
@@ -395,6 +404,8 @@ data-importer.ad-hoc-import.objects.create-only-hint: Cada fila crea un objeto n
 data-importer.ad-hoc-import.objects.new-objects-in: Objetos nuevos en
 data-importer.ad-hoc-import.objects.optional: (opcional)
 data-importer.ad-hoc-import.objects.new-objects-hint: 'Vacío: la carpeta en la que hizo clic.'
+data-importer.ad-hoc-import.objects.publish-new: Publicar objetos nuevos
+data-importer.ad-hoc-import.objects.publish-new-hint: 'Desactivado: los objetos nuevos se guardan sin publicar. Los existentes conservan su estado. Publicar requiere el permiso de publicación y todos los campos obligatorios.'
 data-importer.ad-hoc-import.mapping.map-here: Asignar las columnas aquí
 data-importer.ad-hoc-import.mapping.use-configuration: Usar una configuración del Data Importer
 data-importer.ad-hoc-import.mapping.filter.all: 'A importar {{count}}'
@@ -622,6 +633,7 @@ data-importer.ad-hoc-import.run.background: Se ejecuta en segundo plano. Puede c
 data-importer.ad-hoc-import.run.close-keep-running: Cerrar y seguir en ejecución
 data-importer.ad-hoc-import.run.may-not-save: 'No puede guardar objetos en {{folder}}'
 data-importer.ad-hoc-import.run.may-not-create: 'No puede crear objetos en {{folder}}'
+data-importer.ad-hoc-import.run.may-not-publish: 'No puedes publicar objetos en {{folder}}'
 data-importer.ad-hoc-import.run.may-not-edit-language: 'No puede editar el idioma {{language}} de los objetos en {{folder}}'
 data-importer.ad-hoc-import.run.left-out-by-listener: Un listener de la importación omitió esta fila
 data-importer.ad-hoc-import.run.cannot-go-on: La importación no pudo continuar con este archivo

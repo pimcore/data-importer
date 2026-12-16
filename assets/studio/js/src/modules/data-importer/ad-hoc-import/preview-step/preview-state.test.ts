@@ -46,7 +46,8 @@ const objects: ObjectsSettings = {
   matchBy: 'field',
   matchField: 'sku',
   matchColumn: 'SKU',
-  newObjectsFolder: null
+  newObjectsFolder: null,
+  publishNew: false
 }
 
 const mappingRow = (given: Partial<MappingRow>): MappingRow => ({
@@ -133,6 +134,7 @@ describe('the parameters of a check', () => {
       matchField: 'sku',
       matchLanguage: null,
       newObjectsFolder: null,
+      publishNewObjects: false,
       columns: [
         { column: 'SKU', field: 'sku', language: null, transformationPipeline: [] },
         { column: 'Name', field: 'name', language: 'de', transformationPipeline: [{ type: 'trim', settings: { mode: 'both' } }] }

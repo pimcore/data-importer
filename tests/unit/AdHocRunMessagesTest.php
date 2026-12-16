@@ -25,7 +25,8 @@ class AdHocRunMessagesTest extends Unit
     {
         $catalogue = Yaml::parseFile(self::CATALOGUE);
         $keys = [
-            'run.may-not-save', 'run.may-not-create', 'run.may-not-edit-language', 'run.left-out-by-listener',
+            'run.may-not-save', 'run.may-not-create', 'run.may-not-publish', 'run.may-not-edit-language',
+            'run.left-out-by-listener',
             'run.cannot-go-on', 'run.must-be-unique', 'run.save-failed', 'run.save-failed-unknown',
             'merge.branch-name', 'merge.object-gone', 'merge.invalid-value', 'merge.missing-new-object',
             'merge.interrupted', 'merge.notice', 'merge.timed-out',

@@ -31,6 +31,7 @@ import { forgetImportTab, setImportTabState, titlePath, type AdHocImportWidgetPr
 import { settingsOf } from './file-step/file-settings'
 import { FileStep } from './file-step/file-step'
 import {
+  blockReason,
   canContinue,
   hasAcceptedExtension,
   initialObjects,
@@ -373,6 +374,16 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
     ? !isInspecting && canContinue(phase, objects)
     : canMapOn()
 
+  // why Next is not open: the file step's reason, or a configuration the file does not fit; the mapping's own count says the rest
+  const blockedText = (): string | undefined => {
+    if (step === 0) {
+      const reason = isInspecting ? 'reading' : blockReason(phase, objects)
+      return reason === null ? undefined : t(`data-importer.ad-hoc-import.blocked.${reason}`)
+    }
+
+    return configurationMapping.mapWith === 'configuration' ? t('data-importer.ad-hoc-import.blocked.configuration') : undefined
+  }
+
   const onRemoveFile = (): void => {
     deleteStoredFile()
     reset()
@@ -601,6 +612,7 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
 
     return (
       <StepFooter
+        blocked={ blockedText() }
         canGoOn={ canGoOn }
         isFirstStep={ step === 0 }
         onBack={ back }

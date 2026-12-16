@@ -9,6 +9,7 @@
  */
 
 import {
+  blockReason,
   canContinue,
   fieldName,
   fileBadge,
@@ -172,5 +173,21 @@ describe('fieldName', () => {
 
   it('keeps a title that is nothing but its key', () => {
     expect(fieldName(' [series]', 'series')).toBe(' [series]')
+  })
+})
+
+describe('why the file step cannot go on', () => {
+  const empty: FilePhase = { kind: 'empty' }
+  const inspected = { kind: 'inspected', file: { name: 'a.csv', size: 1 }, inspected: { fileId: 'f', rowCount: 2, columns: [], firstRows: [] } } as unknown as FilePhase
+
+  it.each([
+    [empty, { ...initialObjects, classId: 'PROD', matchColumn: 'A' }, 'no-file'],
+    [inspected, initialObjects, 'no-class'],
+    [inspected, { ...initialObjects, classId: 'PROD' }, 'no-key-column'],
+    [inspected, { ...initialObjects, classId: 'PROD', matchBy: 'id' as const }, 'no-match-column'],
+    [inspected, { ...initialObjects, classId: 'PROD', matchBy: 'field' as const, matchColumn: 'A' }, 'no-match-field'],
+    [inspected, { ...initialObjects, classId: 'PROD', matchColumn: 'A' }, null]
+  ])('names the first thing missing', (phase, objects, reason) => {
+    expect(blockReason(phase, objects)).toBe(reason)
   })
 })

@@ -46,8 +46,8 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Merges a run's branch as the user who started it, at once when every row went in. Changed objects keep whether they
- * are published and new ones stay unpublished; the file wins over what changed on an object meanwhile. What the merge
- * cannot save is told per row of the file, in the import's own words.
+ * are published, new ones are published when the user chose so; the file wins over what changed on an object
+ * meanwhile. What the merge cannot save is told per row of the file, in the import's own words.
  *
  * @internal
  */
@@ -238,7 +238,10 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
                 BranchRowWriter::branchOf($run),
                 BranchRowWriter::context($run),
                 $user,
-                MergeMode::Save,
+                // objects that exist keep whether they are published either way
+                ($run->parameters['publishNewObjects'] ?? false) === true
+                    ? MergeMode::SaveAndPublishNew
+                    : MergeMode::Save,
                 ConflictPolicy::BranchWins
             );
         } catch (ChangeControlExceptionInterface $exception) {

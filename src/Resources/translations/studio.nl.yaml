@@ -359,6 +359,15 @@ data-importer.ad-hoc-import.cancel: Annuleren
 data-importer.ad-hoc-import.back: Terug
 data-importer.ad-hoc-import.next: Volgende
 data-importer.ad-hoc-import.next-preview: 'Volgende: Voorbeeld'
+data-importer.ad-hoc-import.blocked.no-file: Kies eerst een bestand.
+data-importer.ad-hoc-import.blocked.reading: Het bestand wordt gelezen.
+data-importer.ad-hoc-import.blocked.unreadable: Het bestand kan zo niet worden geïmporteerd.
+data-importer.ad-hoc-import.blocked.no-rows: Het bestand heeft geen rijen om te importeren.
+data-importer.ad-hoc-import.blocked.no-class: Kies de klasse van de objecten.
+data-importer.ad-hoc-import.blocked.no-key-column: Kies de kolom die de nieuwe objecten een naam geeft.
+data-importer.ad-hoc-import.blocked.no-match-column: Kies de kolom om op te matchen.
+data-importer.ad-hoc-import.blocked.no-match-field: Kies het veld om op te matchen.
+data-importer.ad-hoc-import.blocked.configuration: Kies een configuratie die bij het bestand past.
 data-importer.ad-hoc-import.file.title: Bestand
 data-importer.ad-hoc-import.file.drop: Sleep een XLSX- of CSV-bestand hierheen, of klik om er een te kiezen
 data-importer.ad-hoc-import.file.remove: Bestand verwijderen
@@ -395,6 +404,8 @@ data-importer.ad-hoc-import.objects.create-only-hint: Elke rij maakt een nieuw o
 data-importer.ad-hoc-import.objects.new-objects-in: Nieuwe objecten in
 data-importer.ad-hoc-import.objects.optional: (optioneel)
 data-importer.ad-hoc-import.objects.new-objects-hint: 'Leeg: de map waarop je hebt geklikt.'
+data-importer.ad-hoc-import.objects.publish-new: Nieuwe objecten publiceren
+data-importer.ad-hoc-import.objects.publish-new-hint: 'Uit: nieuwe objecten worden ongepubliceerd opgeslagen. Bestaande objecten behouden hun status. Publiceren vereist het publicatierecht en alle verplichte velden.'
 data-importer.ad-hoc-import.mapping.map-here: Kolommen hier mappen
 data-importer.ad-hoc-import.mapping.use-configuration: Een Data Importer-configuratie gebruiken
 data-importer.ad-hoc-import.mapping.filter.all: 'Te importeren {{count}}'
@@ -622,6 +633,7 @@ data-importer.ad-hoc-import.run.background: Draait op de achtergrond. Je kunt di
 data-importer.ad-hoc-import.run.close-keep-running: Sluiten, laten doorlopen
 data-importer.ad-hoc-import.run.may-not-save: 'Je mag geen objecten opslaan in {{folder}}'
 data-importer.ad-hoc-import.run.may-not-create: 'Je mag geen objecten aanmaken in {{folder}}'
+data-importer.ad-hoc-import.run.may-not-publish: 'Je mag geen objecten publiceren in {{folder}}'
 data-importer.ad-hoc-import.run.may-not-edit-language: 'Je mag de taal {{language}} van objecten in {{folder}} niet bewerken'
 data-importer.ad-hoc-import.run.left-out-by-listener: Een listener van de import heeft deze rij weggelaten
 data-importer.ad-hoc-import.run.cannot-go-on: De import kon niet verder met dit bestand

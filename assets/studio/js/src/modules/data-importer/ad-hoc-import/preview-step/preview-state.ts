@@ -57,7 +57,8 @@ export const dryRunParameters = ({
     matchColumn: chosen.matchColumn ?? '',
     matchField: chosen.matchBy === 'field' ? chosen.matchField : null,
     matchLanguage: chosen.matchLanguage,
-    newObjectsFolder: chosen.newObjectsFolder
+    newObjectsFolder: chosen.newObjectsFolder,
+    publishNewObjects: chosen.publishNew
   }
 
   if (mapWith === 'configuration' && configuration !== undefined) {

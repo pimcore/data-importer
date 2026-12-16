@@ -49,6 +49,11 @@ final readonly class RunMessages
         return $this->say($user, self::RUN . 'may-not-create', ['{{folder}}' => $folder]);
     }
 
+    public function mayNotPublish(string $folder, User $user): string
+    {
+        return $this->say($user, self::RUN . 'may-not-publish', ['{{folder}}' => $folder]);
+    }
+
     public function mayNotEditLanguage(string $language, string $folder, User $user): string
     {
         return $this->say($user, self::RUN . 'may-not-edit-language', [

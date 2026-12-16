@@ -11,7 +11,7 @@
 import React, { useEffect, useMemo } from 'react'
 import { createStyles, useTranslation } from '@pimcore/studio-ui-bundle/app'
 import { api as classDefinitionApi } from '@pimcore/studio-ui-bundle/api/class-definition'
-import { Flex, Form, FormKit, Icon, ManyToOneRelationPath, Segmented, Select, Tooltip } from '@pimcore/studio-ui-bundle/components'
+import { Flex, Form, FormKit, Icon, ManyToOneRelationPath, Segmented, Select, Switch, Tooltip } from '@pimcore/studio-ui-bundle/components'
 import { useBundleDataImporterAdHocImportLoadMatchFieldsQuery } from '../../data-importer-api-slice-enhanced'
 import { parseClassAttribute } from '../../components/tabs/steps/mapping-step/hooks/use-mapping-step-loader.types'
 import { filterByLabel } from '../../utils/select-utils'
@@ -52,7 +52,7 @@ export interface ObjectsPanelProps {
 export const ObjectsPanel = ({ inspected, objects, onChange }: ObjectsPanelProps): React.JSX.Element => {
   const { t } = useTranslation()
   const { styles } = useStyles()
-  const { classId, matchBy, matchField, matchColumn, newObjectsFolder } = objects
+  const { classId, matchBy, matchField, matchColumn, newObjectsFolder, publishNew } = objects
 
   const { data: classes, isLoading: isLoadingClasses } = classDefinitionApi.endpoints.classDefinitionCollectionCreatable.useQuery({})
   const classOptions = useMemo(
@@ -98,6 +98,7 @@ export const ObjectsPanel = ({ inspected, objects, onChange }: ObjectsPanelProps
       <Form.Item
         htmlFor="ad-hoc-import-class"
         label={ t('data-importer.ad-hoc-import.objects.class') }
+        required
         style={ FORM_ITEM_STYLE }
       >
         <Select
@@ -115,6 +116,7 @@ export const ObjectsPanel = ({ inspected, objects, onChange }: ObjectsPanelProps
       <Form.Item
         extra={ t(createsOnly ? 'data-importer.ad-hoc-import.objects.create-only-hint' : 'data-importer.ad-hoc-import.objects.match-hint') }
         label={ t('data-importer.ad-hoc-import.objects.match-by') }
+        required
         style={ FORM_ITEM_STYLE }
       >
         <Flex
@@ -188,6 +190,17 @@ export const ObjectsPanel = ({ inspected, objects, onChange }: ObjectsPanelProps
           onChange={ (next) => { onChange({ ...objects, newObjectsFolder: next }) } }
           value={ newObjectsFolder }
           width={ FOLDER_WIDTH }
+        />
+      </Form.Item>
+
+      <Form.Item
+        extra={ t('data-importer.ad-hoc-import.objects.publish-new-hint') }
+        style={ FORM_ITEM_STYLE }
+      >
+        <Switch
+          checked={ publishNew }
+          labelRight={ t('data-importer.ad-hoc-import.objects.publish-new') }
+          onChange={ (next: boolean) => { onChange({ ...objects, publishNew: next }) } }
         />
       </Form.Item>
     </FormKit.Panel>

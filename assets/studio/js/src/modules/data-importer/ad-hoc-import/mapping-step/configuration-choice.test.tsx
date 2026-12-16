@@ -49,7 +49,7 @@ const inspected: InspectedFile = {
   firstRows: [['NH-1', 'Jacke', '12.50']]
 }
 
-const objects: ObjectsSettings = { classId: 'PROD', matchBy: 'field', matchField: 'sku', matchColumn: 'Artikelnr', newObjectsFolder: null }
+const objects: ObjectsSettings = { classId: 'PROD', matchBy: 'field', matchField: 'sku', matchColumn: 'Artikelnr', newObjectsFolder: null, publishNew: false }
 
 const loaded: LoadedMapping = {
   fields: [{ key: 'price', title: 'Price', localized: false, mandatory: false, transformationResultType: 'default', takesColumnAsIs: true, group: [], classificationStore: false }],

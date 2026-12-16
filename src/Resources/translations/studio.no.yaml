@@ -359,6 +359,15 @@ data-importer.ad-hoc-import.cancel: Avbryt
 data-importer.ad-hoc-import.back: Tilbake
 data-importer.ad-hoc-import.next: Neste
 data-importer.ad-hoc-import.next-preview: 'Neste: Forhåndsvisning'
+data-importer.ad-hoc-import.blocked.no-file: Velg en fil først.
+data-importer.ad-hoc-import.blocked.reading: Filen leses.
+data-importer.ad-hoc-import.blocked.unreadable: Filen kan ikke importeres slik den er.
+data-importer.ad-hoc-import.blocked.no-rows: Filen har ingen rader å importere.
+data-importer.ad-hoc-import.blocked.no-class: Velg klassen til objektene.
+data-importer.ad-hoc-import.blocked.no-key-column: Velg kolonnen som gir de nye objektene navn.
+data-importer.ad-hoc-import.blocked.no-match-column: Velg kolonnen det skal matches på.
+data-importer.ad-hoc-import.blocked.no-match-field: Velg feltet det skal matches på.
+data-importer.ad-hoc-import.blocked.configuration: Velg en konfigurasjon som passer til filen.
 data-importer.ad-hoc-import.file.title: Fil
 data-importer.ad-hoc-import.file.drop: Dra og slipp en XLSX- eller CSV-fil her, eller klikk for å velge en
 data-importer.ad-hoc-import.file.remove: Fjern fil
@@ -395,6 +404,8 @@ data-importer.ad-hoc-import.objects.create-only-hint: Hver rad oppretter et nytt
 data-importer.ad-hoc-import.objects.new-objects-in: Nye objekter i
 data-importer.ad-hoc-import.objects.optional: (valgfritt)
 data-importer.ad-hoc-import.objects.new-objects-hint: 'Tom: mappen du klikket på.'
+data-importer.ad-hoc-import.objects.publish-new: Publiser nye objekter
+data-importer.ad-hoc-import.objects.publish-new-hint: 'Av: nye objekter lagres upublisert. Eksisterende objekter beholder statusen sin. Publisering krever publiseringsrettighet og alle obligatoriske felt.'
 data-importer.ad-hoc-import.mapping.map-here: Tilordne kolonnene her
 data-importer.ad-hoc-import.mapping.use-configuration: Bruk en Data Importer-konfigurasjon
 data-importer.ad-hoc-import.mapping.filter.all: 'Til import {{count}}'
@@ -622,6 +633,7 @@ data-importer.ad-hoc-import.run.background: Kjører i bakgrunnen. Du kan lukke d
 data-importer.ad-hoc-import.run.close-keep-running: Lukk, fortsett å kjøre
 data-importer.ad-hoc-import.run.may-not-save: 'Du har ikke lov til å lagre objekter i {{folder}}'
 data-importer.ad-hoc-import.run.may-not-create: 'Du har ikke lov til å opprette objekter i {{folder}}'
+data-importer.ad-hoc-import.run.may-not-publish: 'Du kan ikke publisere objekter i {{folder}}'
 data-importer.ad-hoc-import.run.may-not-edit-language: 'Du har ikke lov til å redigere språket {{language}} for objekter i {{folder}}'
 data-importer.ad-hoc-import.run.left-out-by-listener: En listener for importen utelot denne raden
 data-importer.ad-hoc-import.run.cannot-go-on: Importen kunne ikke fortsette med denne filen

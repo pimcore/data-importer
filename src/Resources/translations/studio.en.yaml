@@ -359,6 +359,15 @@ data-importer.ad-hoc-import.cancel: Cancel
 data-importer.ad-hoc-import.back: Back
 data-importer.ad-hoc-import.next: Next
 data-importer.ad-hoc-import.next-preview: 'Next: Preview'
+data-importer.ad-hoc-import.blocked.no-file: Choose a file first.
+data-importer.ad-hoc-import.blocked.reading: The file is being read.
+data-importer.ad-hoc-import.blocked.unreadable: The file cannot be imported as it is.
+data-importer.ad-hoc-import.blocked.no-rows: The file has no rows to import.
+data-importer.ad-hoc-import.blocked.no-class: Choose the class of the objects.
+data-importer.ad-hoc-import.blocked.no-key-column: Choose the column that names the new objects.
+data-importer.ad-hoc-import.blocked.no-match-column: Choose the column to match by.
+data-importer.ad-hoc-import.blocked.no-match-field: Choose the field to match by.
+data-importer.ad-hoc-import.blocked.configuration: Choose a configuration that fits the file.
 data-importer.ad-hoc-import.file.title: File
 data-importer.ad-hoc-import.file.drop: Drag and drop an XLSX or CSV file here, or click to choose one
 data-importer.ad-hoc-import.file.remove: Remove file
@@ -395,6 +404,8 @@ data-importer.ad-hoc-import.objects.create-only-hint: Each row creates a new obj
 data-importer.ad-hoc-import.objects.new-objects-in: New objects in
 data-importer.ad-hoc-import.objects.optional: (optional)
 data-importer.ad-hoc-import.objects.new-objects-hint: 'Empty: the folder you clicked.'
+data-importer.ad-hoc-import.objects.publish-new: Publish new objects
+data-importer.ad-hoc-import.objects.publish-new-hint: 'Off: new objects are saved unpublished. Objects that exist keep whether they are published. Publishing needs the publish right and every required field.'
 data-importer.ad-hoc-import.mapping.map-here: Map the columns here
 data-importer.ad-hoc-import.mapping.use-configuration: Use a Data Importer configuration
 data-importer.ad-hoc-import.mapping.filter.all: 'To import {{count}}'
@@ -621,6 +632,7 @@ data-importer.ad-hoc-import.run.background: 'Runs in the background. You can clo
 data-importer.ad-hoc-import.run.close-keep-running: 'Close, keep running'
 data-importer.ad-hoc-import.run.may-not-save: 'You may not save objects in {{folder}}'
 data-importer.ad-hoc-import.run.may-not-create: 'You may not create objects in {{folder}}'
+data-importer.ad-hoc-import.run.may-not-publish: 'You may not publish objects in {{folder}}'
 data-importer.ad-hoc-import.run.may-not-edit-language: 'You may not edit the language {{language}} of objects in {{folder}}'
 data-importer.ad-hoc-import.run.left-out-by-listener: A listener of the import left this row out
 data-importer.ad-hoc-import.run.cannot-go-on: The import could not go on with this file

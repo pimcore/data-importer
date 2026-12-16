@@ -32,10 +32,12 @@ export interface ObjectsSettings {
   matchColumn?: string
   // the path of a folder; null: the folder the import started from
   newObjectsFolder: string | null
+  // whether the objects the import creates go live; the ones it updates keep whether they are
+  publishNew: boolean
 }
 
 // a file of new objects is the most common one: nothing to match until asked for
-export const initialObjects: ObjectsSettings = { matchBy: 'none', newObjectsFolder: null }
+export const initialObjects: ObjectsSettings = { matchBy: 'none', newObjectsFolder: null, publishNew: false }
 
 export const ACCEPTED_EXTENSIONS = ['.xlsx', '.csv']
 
@@ -79,23 +81,37 @@ export const keepMatchColumn = (objects: ObjectsSettings, before: InspectedFile,
   return isSameColumn ? objects : { ...objects, matchColumn: undefined }
 }
 
+// why the file step cannot go on yet, as the key of its reason; null when it can
+export type BlockReason = 'no-file' | 'unreadable' | 'no-rows' | 'no-class' | 'no-key-column' | 'no-match-column' | 'no-match-field'
+
+export const blockReason = (phase: FilePhase, objects: ObjectsSettings): BlockReason | null => {
+  if (phase.kind !== 'inspected' || phase.inspected.fileId === undefined || phase.inspected.fileId === null) {
+    return 'no-file'
+  }
+  const { inspected } = phase
+  if (inspected.refusal !== undefined && inspected.refusal !== null) {
+    return 'unreadable'
+  }
+  if (inspected.rowCount === 0) {
+    return 'no-rows'
+  }
+  if (objects.classId === undefined) {
+    return 'no-class'
+  }
+  if (objects.matchBy === 'field' && objects.matchField === undefined) {
+    return 'no-match-field'
+  }
+  if (objects.matchColumn === undefined) {
+    return objects.matchBy === 'none' ? 'no-key-column' : 'no-match-column'
+  }
+
+  return null
+}
+
 /**
  * What the next steps need: an accepted file with rows, a class and what to match by, or the column to name new objects by.
  */
-export const canContinue = (phase: FilePhase, objects: ObjectsSettings): boolean => {
-  if (phase.kind !== 'inspected') {
-    return false
-  }
-
-  const { inspected } = phase
-
-  return inspected.fileId !== undefined && inspected.fileId !== null &&
-    (inspected.refusal === undefined || inspected.refusal === null) &&
-    inspected.rowCount > 0 &&
-    objects.classId !== undefined &&
-    objects.matchColumn !== undefined &&
-    (objects.matchBy !== 'field' || objects.matchField !== undefined)
-}
+export const canContinue = (phase: FilePhase, objects: ObjectsSettings): boolean => blockReason(phase, objects) === null
 
 export const fileBadge = (phase: FilePhase & { kind: 'uploading' | 'inspected' }): string =>
   (phase.file.name.split('.').pop() ?? '').toUpperCase().slice(0, 4)

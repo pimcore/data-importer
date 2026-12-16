@@ -359,6 +359,15 @@ data-importer.ad-hoc-import.cancel: Anuluj
 data-importer.ad-hoc-import.back: Wstecz
 data-importer.ad-hoc-import.next: Dalej
 data-importer.ad-hoc-import.next-preview: 'Dalej: Podgląd'
+data-importer.ad-hoc-import.blocked.no-file: Najpierw wybierz plik.
+data-importer.ad-hoc-import.blocked.reading: Plik jest odczytywany.
+data-importer.ad-hoc-import.blocked.unreadable: Pliku nie można zaimportować w tej postaci.
+data-importer.ad-hoc-import.blocked.no-rows: Plik nie ma wierszy do zaimportowania.
+data-importer.ad-hoc-import.blocked.no-class: Wybierz klasę obiektów.
+data-importer.ad-hoc-import.blocked.no-key-column: Wybierz kolumnę, która nadaje nazwy nowym obiektom.
+data-importer.ad-hoc-import.blocked.no-match-column: Wybierz kolumnę do dopasowania.
+data-importer.ad-hoc-import.blocked.no-match-field: Wybierz pole do dopasowania.
+data-importer.ad-hoc-import.blocked.configuration: Wybierz konfigurację pasującą do pliku.
 data-importer.ad-hoc-import.file.title: Plik
 data-importer.ad-hoc-import.file.drop: Przeciągnij i upuść tutaj plik XLSX lub CSV albo kliknij, aby go wybrać
 data-importer.ad-hoc-import.file.remove: Usuń plik
@@ -395,6 +404,8 @@ data-importer.ad-hoc-import.objects.create-only-hint: Każdy wiersz tworzy nowy 
 data-importer.ad-hoc-import.objects.new-objects-in: Nowe obiekty w
 data-importer.ad-hoc-import.objects.optional: (opcjonalnie)
 data-importer.ad-hoc-import.objects.new-objects-hint: 'Puste: kliknięty folder.'
+data-importer.ad-hoc-import.objects.publish-new: Publikuj nowe obiekty
+data-importer.ad-hoc-import.objects.publish-new-hint: 'Wyłączone: nowe obiekty są zapisywane jako nieopublikowane. Istniejące obiekty zachowują swój status. Publikowanie wymaga uprawnienia do publikacji i wszystkich pól wymaganych.'
 data-importer.ad-hoc-import.mapping.map-here: Zmapuj kolumny tutaj
 data-importer.ad-hoc-import.mapping.use-configuration: Użyj konfiguracji Data Importer
 data-importer.ad-hoc-import.mapping.filter.all: 'Do importu {{count}}'
@@ -622,6 +633,7 @@ data-importer.ad-hoc-import.run.background: Działa w tle. Możesz zamknąć to 
 data-importer.ad-hoc-import.run.close-keep-running: Zamknij, kontynuuj w tle
 data-importer.ad-hoc-import.run.may-not-save: 'Nie możesz zapisywać obiektów w {{folder}}'
 data-importer.ad-hoc-import.run.may-not-create: 'Nie możesz tworzyć obiektów w {{folder}}'
+data-importer.ad-hoc-import.run.may-not-publish: 'Nie możesz publikować obiektów w {{folder}}'
 data-importer.ad-hoc-import.run.may-not-edit-language: 'Nie możesz edytować języka {{language}} obiektów w {{folder}}'
 data-importer.ad-hoc-import.run.left-out-by-listener: Listener importu pominął ten wiersz
 data-importer.ad-hoc-import.run.cannot-go-on: Import nie mógł być kontynuowany z tym plikiem

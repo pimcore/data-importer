@@ -76,7 +76,8 @@ use Symfony\Component\Uid\Uuid;
  *     matchField: string|null,
  *     matchLanguage: string|null,
  *     matchColumn: string,
- *     newObjectsFolder: string|null
+ *     newObjectsFolder: string|null,
+ *     publishNew: bool
  * }
  * @phpstan-type Checked array{
  *     type: FileType,
@@ -363,7 +364,8 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
                 $objects['matchBy'] === AdHocImportDryRunParameters::MATCH_BY_FIELD ? $objects['matchField'] : null,
                 $objects['matchLanguage'] ?? '',
                 $newObjectPath === $targetPath ? null : $newObjectPath,
-                $objects['matchBy'] === AdHocImportDryRunParameters::MATCH_BY_NONE
+                $objects['matchBy'] === AdHocImportDryRunParameters::MATCH_BY_NONE,
+                $objects['publishNew']
             ));
         } catch (InvalidConfigurationException $exception) {
             throw new InvalidArgumentException($exception->getMessage(), $exception);
@@ -503,6 +505,7 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
             'matchLanguage' => $parameters->getMatchLanguage(),
             'matchColumn' => $parameters->getMatchColumn(),
             'newObjectsFolder' => $parameters->getNewObjectsFolder(),
+            'publishNew' => $parameters->getPublishNewObjects(),
         ];
     }
 
@@ -537,6 +540,8 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
             'matchLanguage' => $configuration['matchLanguage'],
             'matchColumn' => $matchColumn,
             'newObjectsFolder' => $configuration['newObjectsFolder'],
+            // whether new objects are published is the file step's choice, whatever the configuration publishes
+            'publishNew' => $parameters->getPublishNewObjects(),
         ];
     }
 

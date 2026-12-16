@@ -144,6 +144,12 @@ final readonly class AdHocImportDryRunParameters
             nullable: true
         )]
         private ?string $sheetName = null,
+        #[Property(
+            description: 'Whether the objects the import creates are published; the objects it updates keep theirs',
+            type: 'boolean',
+            example: false
+        )]
+        private bool $publishNewObjects = false,
     ) {
     }
 
@@ -217,6 +223,11 @@ final readonly class AdHocImportDryRunParameters
     public function getConfigurationColumns(): array
     {
         return $this->configurationColumns;
+    }
+
+    public function getPublishNewObjects(): bool
+    {
+        return $this->publishNewObjects;
     }
 
     public function toSettingsInput(): SettingsInput

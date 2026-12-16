@@ -359,6 +359,15 @@ data-importer.ad-hoc-import.cancel: Annuler
 data-importer.ad-hoc-import.back: Retour
 data-importer.ad-hoc-import.next: Suivant
 data-importer.ad-hoc-import.next-preview: 'Suivant: Aperçu'
+data-importer.ad-hoc-import.blocked.no-file: Choisissez d'abord un fichier.
+data-importer.ad-hoc-import.blocked.reading: Le fichier est en cours de lecture.
+data-importer.ad-hoc-import.blocked.unreadable: Le fichier ne peut pas être importé tel quel.
+data-importer.ad-hoc-import.blocked.no-rows: Le fichier n'a aucune ligne à importer.
+data-importer.ad-hoc-import.blocked.no-class: Choisissez la classe des objets.
+data-importer.ad-hoc-import.blocked.no-key-column: Choisissez la colonne qui nomme les nouveaux objets.
+data-importer.ad-hoc-import.blocked.no-match-column: Choisissez la colonne de correspondance.
+data-importer.ad-hoc-import.blocked.no-match-field: Choisissez le champ de correspondance.
+data-importer.ad-hoc-import.blocked.configuration: Choisissez une configuration adaptée au fichier.
 data-importer.ad-hoc-import.file.title: Fichier
 data-importer.ad-hoc-import.file.drop: Glissez-déposez un fichier XLSX ou CSV ici, ou cliquez pour en choisir un
 data-importer.ad-hoc-import.file.remove: Retirer le fichier
@@ -395,6 +404,8 @@ data-importer.ad-hoc-import.objects.create-only-hint: Chaque ligne crée un nouv
 data-importer.ad-hoc-import.objects.new-objects-in: Nouveaux objets dans
 data-importer.ad-hoc-import.objects.optional: (facultatif)
 data-importer.ad-hoc-import.objects.new-objects-hint: 'Vide: le dossier sur lequel vous avez cliqué.'
+data-importer.ad-hoc-import.objects.publish-new: Publier les nouveaux objets
+data-importer.ad-hoc-import.objects.publish-new-hint: 'Désactivé : les nouveaux objets sont enregistrés non publiés. Les objets existants gardent leur état. Publier exige le droit de publication et tous les champs obligatoires.'
 data-importer.ad-hoc-import.mapping.map-here: Mapper les colonnes ici
 data-importer.ad-hoc-import.mapping.use-configuration: Utiliser une configuration Data Importer
 data-importer.ad-hoc-import.mapping.filter.all: 'À importer {{count}}'
@@ -622,6 +633,7 @@ data-importer.ad-hoc-import.run.background: S'exécute en arrière-plan. Vous po
 data-importer.ad-hoc-import.run.close-keep-running: Fermer, poursuivre l'exécution
 data-importer.ad-hoc-import.run.may-not-save: 'Vous ne pouvez pas enregistrer d''objets dans {{folder}}'
 data-importer.ad-hoc-import.run.may-not-create: 'Vous ne pouvez pas créer d''objets dans {{folder}}'
+data-importer.ad-hoc-import.run.may-not-publish: 'Vous ne pouvez pas publier d''objets dans {{folder}}'
 data-importer.ad-hoc-import.run.may-not-edit-language: 'Vous ne pouvez pas modifier la langue {{language}} des objets dans {{folder}}'
 data-importer.ad-hoc-import.run.left-out-by-listener: Un listener de l'import a écarté cette ligne
 data-importer.ad-hoc-import.run.cannot-go-on: L'import n'a pas pu se poursuivre avec ce fichier

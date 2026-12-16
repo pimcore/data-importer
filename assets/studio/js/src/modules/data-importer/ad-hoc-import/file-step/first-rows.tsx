@@ -10,6 +10,7 @@
 
 import React, { useMemo } from 'react'
 import { type ColumnDef } from '@tanstack/react-table'
+import { createStyles } from '@pimcore/studio-ui-bundle/app'
 import { Grid } from '@pimcore/studio-ui-bundle/components'
 import { type InspectedFile } from './file-step-state'
 
@@ -18,12 +19,22 @@ const COLUMN_WIDTH = 160
 
 type Row = Array<string | null>
 
+// only the grid scrolls sideways, not the step around it
+const useStyles = createStyles(({ css }) => ({
+  scroller: css`
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+  `
+}))
+
 export interface FirstRowsProps {
   inspected: InspectedFile
   isLoading: boolean
 }
 
 export const FirstRows = ({ inspected, isLoading }: FirstRowsProps): React.JSX.Element => {
+  const { styles } = useStyles()
   const columns = useMemo<Array<ColumnDef<Row>>>(() => inspected.columns.map(({ label }, position) => ({
     id: `column-${position}`,
     header: label,
@@ -32,11 +43,13 @@ export const FirstRows = ({ inspected, isLoading }: FirstRowsProps): React.JSX.E
   })), [inspected.columns])
 
   return (
-    <Grid
-      columns={ columns }
-      data={ inspected.firstRows }
-      isLoading={ isLoading }
-      size="small"
-    />
+    <div className={ styles.scroller }>
+      <Grid
+        columns={ columns }
+        data={ inspected.firstRows }
+        isLoading={ isLoading }
+        size="small"
+      />
+    </div>
   )
 }

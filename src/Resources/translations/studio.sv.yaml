@@ -359,6 +359,15 @@ data-importer.ad-hoc-import.cancel: Avbryt
 data-importer.ad-hoc-import.back: Tillbaka
 data-importer.ad-hoc-import.next: Nästa
 data-importer.ad-hoc-import.next-preview: 'Nästa: Förhandsvisning'
+data-importer.ad-hoc-import.blocked.no-file: Välj en fil först.
+data-importer.ad-hoc-import.blocked.reading: Filen läses.
+data-importer.ad-hoc-import.blocked.unreadable: Filen kan inte importeras som den är.
+data-importer.ad-hoc-import.blocked.no-rows: Filen har inga rader att importera.
+data-importer.ad-hoc-import.blocked.no-class: Välj objektens klass.
+data-importer.ad-hoc-import.blocked.no-key-column: Välj kolumnen som namnger de nya objekten.
+data-importer.ad-hoc-import.blocked.no-match-column: Välj kolumnen att matcha på.
+data-importer.ad-hoc-import.blocked.no-match-field: Välj fältet att matcha på.
+data-importer.ad-hoc-import.blocked.configuration: Välj en konfiguration som passar filen.
 data-importer.ad-hoc-import.file.title: Fil
 data-importer.ad-hoc-import.file.drop: Dra och släpp en XLSX- eller CSV-fil här, eller klicka för att välja en
 data-importer.ad-hoc-import.file.remove: Ta bort fil
@@ -395,6 +404,8 @@ data-importer.ad-hoc-import.objects.create-only-hint: Varje rad skapar ett nytt 
 data-importer.ad-hoc-import.objects.new-objects-in: Nya objekt i
 data-importer.ad-hoc-import.objects.optional: (valfritt)
 data-importer.ad-hoc-import.objects.new-objects-hint: 'Tomt: mappen du klickade på.'
+data-importer.ad-hoc-import.objects.publish-new: Publicera nya objekt
+data-importer.ad-hoc-import.objects.publish-new-hint: 'Av: nya objekt sparas opublicerade. Befintliga objekt behåller sin status. Publicering kräver publiceringsrätt och alla obligatoriska fält.'
 data-importer.ad-hoc-import.mapping.map-here: Mappa kolumnerna här
 data-importer.ad-hoc-import.mapping.use-configuration: Använd en Data Importer-konfiguration
 data-importer.ad-hoc-import.mapping.filter.all: 'Att importera {{count}}'
@@ -622,6 +633,7 @@ data-importer.ad-hoc-import.run.background: Körs i bakgrunden. Du kan stänga d
 data-importer.ad-hoc-import.run.close-keep-running: Stäng, fortsätt köra
 data-importer.ad-hoc-import.run.may-not-save: 'Du får inte spara objekt i {{folder}}'
 data-importer.ad-hoc-import.run.may-not-create: 'Du får inte skapa objekt i {{folder}}'
+data-importer.ad-hoc-import.run.may-not-publish: 'Du får inte publicera objekt i {{folder}}'
 data-importer.ad-hoc-import.run.may-not-edit-language: 'Du får inte redigera språket {{language}} för objekt i {{folder}}'
 data-importer.ad-hoc-import.run.left-out-by-listener: En lyssnare i importen utelämnade den här raden
 data-importer.ad-hoc-import.run.cannot-go-on: Importen kunde inte fortsätta med den här filen

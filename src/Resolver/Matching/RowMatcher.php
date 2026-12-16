@@ -235,6 +235,10 @@ final class RowMatcher implements RowMatcherInterface
         $element = $this->resolver->loadOrCreateAndPrepareElement([self::OBJECT_ID_INDEX => null]);
         $element->setKey($key);
         $element->setParent($this->newObjectFolder);
+        // published before the check, so that it checks what saving a published object needs
+        if ($element instanceof Concrete) {
+            $element->setPublished($this->configuration->publishNew);
+        }
 
         return new RowMatch(RowMatchOutcome::New, $value, $element);
     }

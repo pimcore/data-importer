@@ -1483,6 +1483,8 @@ export type BundleDataImporterAdHocImportDryRunParameters = {
     hasHeaderRow?: boolean;
     /** XLSX: the sheet; empty for the first one */
     sheetName?: string | null;
+    /** Whether the objects the import creates are published; the objects it updates keep theirs */
+    publishNewObjects?: boolean;
 };
 export type BundleDataImporterAdHocImportDryRunResponse = {
     /** How the column holding the match value is called */

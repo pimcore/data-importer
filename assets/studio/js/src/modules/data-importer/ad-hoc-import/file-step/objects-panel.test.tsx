@@ -92,4 +92,13 @@ describe('ObjectsPanel', () => {
     expect(screen.getByRole('combobox', { name: 'from column' })).toBeTruthy()
     expect(screen.queryByRole('combobox', { name: 'key from column' })).toBeNull()
   })
+  it('publishes new objects only when switched on', () => {
+    const onObjects = jest.fn()
+    render(<Stateful onObjects={ onObjects } />)
+
+    expect(screen.getByText('Off: new objects are saved unpublished. Objects that exist keep whether they are published. Publishing needs the publish right and every required field.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Publish new objects' }))
+
+    expect(onObjects).toHaveBeenLastCalledWith(expect.objectContaining({ publishNew: true }))
+  })
 })
