@@ -179,7 +179,8 @@ const Complete = ({ fileId, run, onShowList }: CompleteProps): React.JSX.Element
             ) }
           </div>
         </div>
-        <div className={ styles.resultFootnote }>{ t('data-importer.ad-hoc-import.result.history') }</div>
+        { /* only a data object that was there before has a version to go back to */ }
+        { run.updated > 0 && <div className={ styles.resultFootnote }>{ t('data-importer.ad-hoc-import.result.history') }</div> }
       </Card>
     </div>
   )

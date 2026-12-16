@@ -647,7 +647,7 @@ data-importer.ad-hoc-import.result.created-in: 'Creati in {{folder}}'
 data-importer.ad-hoc-import.result.skipped: Saltati nell'anteprima
 data-importer.ad-hoc-import.result.open-folder: Apri cartella
 data-importer.ad-hoc-import.result.download-rows: Scarica righe
-data-importer.ad-hoc-import.result.history: Ogni oggetto dati conserva la propria cronologia delle versioni.
+data-importer.ad-hoc-import.result.history: Per annullare una modifica, apri l’oggetto dati e ripristina la versione precedente in «Versioni».
 data-importer.ad-hoc-import.result.not-saved_one: '{{count, number}} riga non è stata salvata.'
 data-importer.ad-hoc-import.result.not-saved_other: '{{count, number}} righe non sono state salvate.'
 data-importer.ad-hoc-import.result.others-saved: Le altre sono salvate, ciascuna con la propria cronologia delle versioni.

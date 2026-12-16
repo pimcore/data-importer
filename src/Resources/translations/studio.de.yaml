@@ -647,7 +647,7 @@ data-importer.ad-hoc-import.result.created-in: 'Erstellt in {{folder}}'
 data-importer.ad-hoc-import.result.skipped: In der Vorschau übersprungen
 data-importer.ad-hoc-import.result.open-folder: Ordner öffnen
 data-importer.ad-hoc-import.result.download-rows: Zeilen herunterladen
-data-importer.ad-hoc-import.result.history: Jedes Datenobjekt behält seine Versionshistorie.
+data-importer.ad-hoc-import.result.history: Um eine Änderung rückgängig zu machen, öffnen Sie das Datenobjekt und stellen Sie unter „Versionen“ die vorherige Version wieder her.
 data-importer.ad-hoc-import.result.not-saved_one: '{{count, number}} Zeile wurde nicht gespeichert.'
 data-importer.ad-hoc-import.result.not-saved_other: '{{count, number}} Zeilen wurden nicht gespeichert.'
 data-importer.ad-hoc-import.result.others-saved: Die übrigen sind gespeichert, jeweils mit ihrer Versionshistorie.

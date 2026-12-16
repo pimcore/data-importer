@@ -647,7 +647,7 @@ data-importer.ad-hoc-import.result.created-in: 'Aangemaakt in {{folder}}'
 data-importer.ad-hoc-import.result.skipped: Overgeslagen in het voorbeeld
 data-importer.ad-hoc-import.result.open-folder: Map openen
 data-importer.ad-hoc-import.result.download-rows: Rijen downloaden
-data-importer.ad-hoc-import.result.history: Elk gegevensobject behoudt zijn versiegeschiedenis.
+data-importer.ad-hoc-import.result.history: Om een wijziging ongedaan te maken, open je het gegevensobject en zet je onder ‘Versies’ de vorige versie terug.
 data-importer.ad-hoc-import.result.not-saved_one: '{{count, number}} rij is niet opgeslagen.'
 data-importer.ad-hoc-import.result.not-saved_other: '{{count, number}} rijen zijn niet opgeslagen.'
 data-importer.ad-hoc-import.result.others-saved: De andere zijn opgeslagen, elk met zijn versiegeschiedenis.

@@ -646,7 +646,7 @@ data-importer.ad-hoc-import.result.created-in: 'Created in {{folder}}'
 data-importer.ad-hoc-import.result.skipped: Skipped in the preview
 data-importer.ad-hoc-import.result.open-folder: Open folder
 data-importer.ad-hoc-import.result.download-rows: Download rows
-data-importer.ad-hoc-import.result.history: Every data object keeps its version history.
+data-importer.ad-hoc-import.result.history: To undo a change, open the data object and restore its previous version under Versions.
 data-importer.ad-hoc-import.result.not-saved_one: '{{count, number}} row was not saved.'
 data-importer.ad-hoc-import.result.not-saved_other: '{{count, number}} rows were not saved.'
 data-importer.ad-hoc-import.result.others-saved: The others are saved, each with its version history.

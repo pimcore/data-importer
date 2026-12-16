@@ -11,7 +11,7 @@
 import React, { useMemo, useState } from 'react'
 import { type ColumnDef } from '@tanstack/react-table'
 import { useTranslation } from '@pimcore/studio-ui-bundle/app'
-import { Flex, Grid, Pagination, Skeleton, Switch, Tooltip } from '@pimcore/studio-ui-bundle/components'
+import { Flex, Grid, Pagination, Skeleton, Switch } from '@pimcore/studio-ui-bundle/components'
 import { useBundleDataImporterAdHocImportListCheckRowsQuery } from '../../data-importer-api-slice-enhanced'
 import { CheckProblem } from './check-problem'
 import { messageOf, statusCodeOf, type CheckSummary, type RequestError } from './check-state'
@@ -25,30 +25,13 @@ import {
 } from './preview-state'
 import { ROW_ERROR_MARK, ROW_WARNING_MARK, useStyles } from './preview-step.styles'
 import { useFormatCount } from '../format-count'
+import { CellText, RowMessageFrame } from './preview-cells'
 
 // every field in a column of its own; the grid scrolls sideways once they pass the tab's width
 const COLUMN_WIDTH = { row: 64, match: 180, action: 150, field: 180, message: 240 }
 
 // while loading the grid shows empty placeholder rows; one id for all of them would leave them behind on the next page
 const rowId = (row: Partial<CheckRow>, index: number): string => row.row === undefined ? `loading-${index}` : String(row.row)
-
-// one line, cut off at the column's edge; the whole text on hover, or the row's message on a row with one. The grid makes
-// a cell's child a flex box, where no ellipsis works: the text sits in a span of its own
-const CellText = ({ box, className, value, tip, children }: { box: string, className: string, value: string, tip?: string, children?: React.ReactNode }): React.JSX.Element => {
-  const hasTip = tip !== undefined && tip !== ''
-  const cell = (
-    <span className={ box }>
-      <span
-        className={ className }
-        title={ hasTip ? undefined : value }
-      >
-        { children ?? value }
-      </span>
-    </span>
-  )
-
-  return hasTip ? <Tooltip title={ tip }>{ cell }</Tooltip> : cell
-}
 
 export interface PreviewStepProps {
   // the file whose finished check the rows come from
@@ -124,7 +107,7 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
           <CellText
             box={ styles.cellBox }
             className={ `${styles.cell} ${styles.rowNumber}` }
-            tip={ rowMessage(row.original) }
+            message={ rowMessage(row.original) }
             value={ getValue<string>() }
           />
         ),
@@ -138,7 +121,7 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
           <CellText
             box={ styles.cellBox }
             className={ `${styles.cell} ${styles.matchValue}` }
-            tip={ rowMessage(row.original) }
+            message={ rowMessage(row.original) }
             value={ getValue<string>() }
           />
         ),
@@ -151,7 +134,7 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
           <CellText
             box={ styles.cellBox }
             className={ styles.cell }
-            tip={ rowMessage(row.original) }
+            message={ rowMessage(row.original) }
             value={ actionText(row.original) }
           />
         ),
@@ -165,7 +148,7 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
           <CellText
             box={ styles.cellBox }
             className={ styles.cell }
-            tip={ rowMessage(row.original) }
+            message={ rowMessage(row.original) }
             value={ getValue<string>() }
           />
         ),
@@ -188,7 +171,7 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
             <CellText
               box={ styles.cellBox }
               className={ styles.cell }
-              tip={ value }
+              message={ value }
               value={ value }
             >
               <span className={ toneClass }>{ value }</span>
@@ -237,7 +220,8 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
         <span className={ styles.checkedTitle }>
           { t('data-importer.ad-hoc-import.preview.checked', { count: summary.rowCount }) }
         </span>
-        <span className={ styles.hint }>{ t('data-importer.ad-hoc-import.preview.old-new') }</span>
+        { /* only an updated row shows an old value */ }
+        { counts.updated > 0 && <span className={ styles.hint }>{ t('data-importer.ad-hoc-import.preview.old-new') }</span> }
         <Switch
           checked={ errorsOnly }
           labelRight={ t('data-importer.ad-hoc-import.preview.errors-only') }
@@ -247,17 +231,19 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
       </div>
       { rowsError === undefined
         ? (
-          <div className={ styles.table }>
-            <Grid
-              autoWidth
-              className={ styles.grid }
-              columns={ columns }
-              data={ rows?.items ?? [] }
-              isLoading={ isFetching }
-              setRowId={ rowId }
-              size="small"
-            />
-          </div>
+          <RowMessageFrame>
+            <div className={ styles.table }>
+              <Grid
+                autoWidth
+                className={ styles.grid }
+                columns={ columns }
+                data={ rows?.items ?? [] }
+                isLoading={ isFetching }
+                setRowId={ rowId }
+                size="small"
+              />
+            </div>
+          </RowMessageFrame>
           )
         : (
           <CheckProblem

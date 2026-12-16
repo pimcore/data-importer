@@ -63,7 +63,8 @@ describe('the preview grid', () => {
   // the step fills the tab and the rows take what the counts and the pager leave
   it('gives the rows the height the tab leaves', () => {
     expect(styles.step).toMatch(/flex: 1 1 auto;/)
-    expect(styles.table).toMatch(/flex: 1 1 0;/)
+    expect(styles.tableFrame).toMatch(/flex: 1 1 0;/)
+    expect(styles.tableFrame).toMatch(/overflow: hidden;/)
     expect(styles.table).toMatch(/overflow: auto;/)
     expect(styles.table).not.toMatch(/clamp/)
   })

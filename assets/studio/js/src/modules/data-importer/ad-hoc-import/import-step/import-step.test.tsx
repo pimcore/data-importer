@@ -105,7 +105,7 @@ describe('an import that saved every row', () => {
     expect(screen.getByText('309')).toBeTruthy()
     expect(screen.getByText('data objects imported from northhike-autumn.xlsx')).toBeTruthy()
     expect(screen.getByText(/^Saved as Jo Doe · /)).toBeTruthy()
-    expect(screen.getByText('Every data object keeps its version history.')).toBeTruthy()
+    expect(screen.getByText('To undo a change, open the data object and restore its previous version under Versions.')).toBeTruthy()
     expect(within(screen.getByText('Skipped in the preview').parentElement!).getByText('3')).toBeTruthy()
     expect(screen.getByText('Created in /Products/Outdoor')).toBeTruthy()
     expect(screen.getByTestId('result-bar').children).toHaveLength(3)
@@ -153,6 +153,7 @@ describe('an import that saved every row', () => {
            />)
 
     expect(screen.queryByRole('button', { name: 'Show in a list' })).toBeNull()
+    expect(screen.queryByText(/^To undo a change/)).toBeNull()
   })
 
   it('draws each outcome of the result bar by its share', () => {

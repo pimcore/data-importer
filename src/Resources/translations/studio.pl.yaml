@@ -647,7 +647,7 @@ data-importer.ad-hoc-import.result.created-in: 'Utworzone w {{folder}}'
 data-importer.ad-hoc-import.result.skipped: Pominięte w podglądzie
 data-importer.ad-hoc-import.result.open-folder: Otwórz folder
 data-importer.ad-hoc-import.result.download-rows: Pobierz wiersze
-data-importer.ad-hoc-import.result.history: Każdy obiekt danych zachowuje historię wersji.
+data-importer.ad-hoc-import.result.history: Aby cofnąć zmianę, otwórz obiekt danych i przywróć poprzednią wersję w zakładce Wersje.
 data-importer.ad-hoc-import.result.not-saved_one: 'Niezapisany wiersz: {{count, number}}.'
 data-importer.ad-hoc-import.result.not-saved_few: 'Niezapisane wiersze: {{count, number}}.'
 data-importer.ad-hoc-import.result.not-saved_many: 'Niezapisane wiersze: {{count, number}}.'

@@ -88,10 +88,24 @@ export const useStyles = createStyles(({ token, css }) => ({
     color: ${token.Colors.Brand.Warning.colorWarningText};
   `,
   // the rows scroll in the height left, so the footer stays in view
-  table: css`
+  // the frame does not scroll, so the pointer's anchor never widens what the table scrolls over
+  tableFrame: css`
+    position: relative;
+    display: flex;
     flex: 1 1 0;
     min-height: 160px;
+    overflow: hidden;
+  `,
+  table: css`
+    flex: 1 1 auto;
+    min-width: 0;
     overflow: auto;
+  `,
+  pointer: css`
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
   `,
   // Studio's grid takes no class per row, a row is tinted through what its cells hold
   grid: css`

@@ -647,7 +647,7 @@ data-importer.ad-hoc-import.result.created-in: 'Créés dans {{folder}}'
 data-importer.ad-hoc-import.result.skipped: Ignorés dans l'aperçu
 data-importer.ad-hoc-import.result.open-folder: Ouvrir le dossier
 data-importer.ad-hoc-import.result.download-rows: Télécharger les lignes
-data-importer.ad-hoc-import.result.history: Chaque objet de données conserve son historique des versions.
+data-importer.ad-hoc-import.result.history: Pour annuler une modification, ouvrez l’objet de données et restaurez sa version précédente sous « Versions ».
 data-importer.ad-hoc-import.result.not-saved_one: '{{count, number}} ligne n''a pas été enregistrée.'
 data-importer.ad-hoc-import.result.not-saved_other: '{{count, number}} lignes n''ont pas été enregistrées.'
 data-importer.ad-hoc-import.result.others-saved: Les autres sont enregistrées, chacune avec son historique des versions.

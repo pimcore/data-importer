@@ -42,6 +42,7 @@ export const useStyles = createStyles(({ token, css }) => ({
   result: css`
     &.ant-card {
       position: relative;
+      max-width: 960px;
       overflow: hidden;
     }
   `,

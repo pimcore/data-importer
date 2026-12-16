@@ -647,7 +647,7 @@ data-importer.ad-hoc-import.result.created-in: 'Creados en {{folder}}'
 data-importer.ad-hoc-import.result.skipped: Omitidos en la vista previa
 data-importer.ad-hoc-import.result.open-folder: Abrir carpeta
 data-importer.ad-hoc-import.result.download-rows: Descargar filas
-data-importer.ad-hoc-import.result.history: Cada objeto de datos conserva su historial de versiones.
+data-importer.ad-hoc-import.result.history: Para deshacer un cambio, abra el objeto de datos y restaure su versión anterior en «Versiones».
 data-importer.ad-hoc-import.result.not-saved_one: '{{count, number}} fila no se guardó.'
 data-importer.ad-hoc-import.result.not-saved_other: '{{count, number}} filas no se guardaron.'
 data-importer.ad-hoc-import.result.others-saved: Las demás están guardadas, cada una con su historial de versiones.

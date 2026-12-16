@@ -647,7 +647,7 @@ data-importer.ad-hoc-import.result.created-in: 'Opprettet i {{folder}}'
 data-importer.ad-hoc-import.result.skipped: Hoppet over i forhåndsvisningen
 data-importer.ad-hoc-import.result.open-folder: Åpne mappe
 data-importer.ad-hoc-import.result.download-rows: Last ned rader
-data-importer.ad-hoc-import.result.history: Hvert dataobjekt beholder versjonshistorikken sin.
+data-importer.ad-hoc-import.result.history: Angre en endring ved å åpne dataobjektet og gjenopprette forrige versjon under Versjoner.
 data-importer.ad-hoc-import.result.not-saved_one: '{{count, number}} rad ble ikke lagret.'
 data-importer.ad-hoc-import.result.not-saved_other: '{{count, number}} rader ble ikke lagret.'
 data-importer.ad-hoc-import.result.others-saved: De andre er lagret, hver med sin versjonshistorikk.
