@@ -594,7 +594,6 @@ data-importer.ad-hoc-import.preview.created: 'kommer att skapas i {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'rader med fel: hoppas över, kan laddas ner efteråt'
 data-importer.ad-hoc-import.preview.with-errors.values: 'rader med fel: ogiltiga värden utelämnas'
 data-importer.ad-hoc-import.preview.checked: 'Alla {{count, number}} rader kontrollerade'
-data-importer.ad-hoc-import.preview.old-new: · gammalt värde → nytt värde
 data-importer.ad-hoc-import.preview.errors-only: Endast fel
 data-importer.ad-hoc-import.preview.column.row: Rad
 data-importer.ad-hoc-import.preview.column.action: Handling

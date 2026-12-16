@@ -593,7 +593,6 @@ data-importer.ad-hoc-import.preview.created: 'will be created in {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'rows with errors: skipped, downloadable afterwards'
 data-importer.ad-hoc-import.preview.with-errors.values: 'rows with errors: invalid values left out'
 data-importer.ad-hoc-import.preview.checked: 'All {{count, number}} rows checked'
-data-importer.ad-hoc-import.preview.old-new: '· old value → new value'
 data-importer.ad-hoc-import.preview.errors-only: Errors only
 data-importer.ad-hoc-import.preview.column.row: Row
 data-importer.ad-hoc-import.preview.column.action: Action

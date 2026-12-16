@@ -52,6 +52,8 @@ export interface MappingRow {
   // the column finds the objects; its field is the one they are matched by, or none for the object ID. A column that
   // only names new objects finds none and is mapped like any other
   isMatch: boolean
+  // the match column finds the objects by their key, which no field holds
+  matchesKey?: boolean
   transformations: TransformationStep[]
   // the server's answer whether the transformations lead into the field; unknown until they are applied
   fits?: boolean
@@ -152,6 +154,7 @@ export const createMapping = (
       skipped: false,
       suggestion: isMatch ? undefined : suggestionOf.get(dataIndex),
       isMatch,
+      ...(isMatch && objects.matchBy === 'field' && objects.matchField === MATCH_KEY ? { matchesKey: true } : {}),
       transformations: []
     }
   })

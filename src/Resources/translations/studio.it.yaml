@@ -594,7 +594,6 @@ data-importer.ad-hoc-import.preview.created: 'verranno creati in {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'righe con errori: saltate, scaricabili in seguito'
 data-importer.ad-hoc-import.preview.with-errors.values: 'righe con errori: valori non validi esclusi'
 data-importer.ad-hoc-import.preview.checked: 'Tutte le {{count, number}} righe controllate'
-data-importer.ad-hoc-import.preview.old-new: · valore precedente → nuovo valore
 data-importer.ad-hoc-import.preview.errors-only: Solo errori
 data-importer.ad-hoc-import.preview.column.row: Riga
 data-importer.ad-hoc-import.preview.column.action: Azione

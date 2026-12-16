@@ -594,7 +594,6 @@ data-importer.ad-hoc-import.preview.created: 'seront créés dans {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'lignes avec erreurs: ignorées, téléchargeables ensuite'
 data-importer.ad-hoc-import.preview.with-errors.values: 'lignes avec erreurs: valeurs non valides omises'
 data-importer.ad-hoc-import.preview.checked: 'Toutes les {{count, number}} lignes vérifiées'
-data-importer.ad-hoc-import.preview.old-new: · ancienne valeur → nouvelle valeur
 data-importer.ad-hoc-import.preview.errors-only: Erreurs uniquement
 data-importer.ad-hoc-import.preview.column.row: Ligne
 data-importer.ad-hoc-import.preview.column.action: Action

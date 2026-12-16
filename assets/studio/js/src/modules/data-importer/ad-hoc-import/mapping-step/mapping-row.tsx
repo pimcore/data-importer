@@ -87,7 +87,7 @@ type FieldCellProps = Pick<MappingRowViewProps, 'row' | 'mapping' | 'fields' | '
 const FieldCell = ({ row, mapping, fields, languages, onChange, onOpenField, onPickStoreKey }: FieldCellProps): React.JSX.Element => {
   const { t } = useTranslation()
   const { styles } = useStyles()
-  const { column, label, choice, suggestion, isMatch, auto } = row
+  const { column, label, choice, suggestion, isMatch, matchesKey, auto } = row
   const field = fields.find(({ key }) => key === choice?.field)
   const openLabel = t(`${MAPPING}.field-of`, { column: label, interpolation: { escapeValue: false } })
 
@@ -99,7 +99,7 @@ const FieldCell = ({ row, mapping, fields, languages, onChange, onOpenField, onP
         gap="small"
       >
         <span className={ styles.fieldIcon }><Icon value={ iconOf(field) } /></span>
-        <span className={ styles.fieldName }>{ field?.title ?? t(`${MAPPING}.object-id`) }</span>
+        <span className={ styles.fieldName }>{ field?.title ?? t(matchesKey === true ? 'data-importer.ad-hoc-import.objects.match-key' : `${MAPPING}.object-id`) }</span>
         <span className={ styles.crumb }>{ field?.group.join(' › ') }</span>
       </Flex>
     )

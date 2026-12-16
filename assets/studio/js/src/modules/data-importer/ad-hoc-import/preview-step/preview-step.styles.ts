@@ -55,10 +55,6 @@ export const useStyles = createStyles(({ token, css }) => ({
   checkedTitle: css`
     font-weight: ${token.fontWeightStrong};
   `,
-  hint: css`
-    color: ${token.colorTextTertiary};
-    flex-grow: 1;
-  `,
   // the grid's flex box around a cell's text, padded as its own cells are
   cellBox: css`
     align-items: center;

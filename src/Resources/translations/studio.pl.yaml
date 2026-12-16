@@ -594,7 +594,6 @@ data-importer.ad-hoc-import.preview.created: 'do utworzenia w {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'wiersze z błędami: pominięte, do pobrania później'
 data-importer.ad-hoc-import.preview.with-errors.values: 'wiersze z błędami: nieprawidłowe wartości pominięte'
 data-importer.ad-hoc-import.preview.checked: 'Sprawdzono wszystkie wiersze ({{count, number}})'
-data-importer.ad-hoc-import.preview.old-new: · stara wartość → nowa wartość
 data-importer.ad-hoc-import.preview.errors-only: Tylko błędy
 data-importer.ad-hoc-import.preview.column.row: Wiersz
 data-importer.ad-hoc-import.preview.column.action: Akcja

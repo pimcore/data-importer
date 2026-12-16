@@ -594,7 +594,6 @@ data-importer.ad-hoc-import.preview.created: 'werden in {{folder}} erstellt'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'Zeilen mit Fehlern: übersprungen, danach herunterladbar'
 data-importer.ad-hoc-import.preview.with-errors.values: 'Zeilen mit Fehlern: ungültige Werte ausgelassen'
 data-importer.ad-hoc-import.preview.checked: 'Alle {{count, number}} Zeilen geprüft'
-data-importer.ad-hoc-import.preview.old-new: · alter Wert → neuer Wert
 data-importer.ad-hoc-import.preview.errors-only: Nur Fehler
 data-importer.ad-hoc-import.preview.column.row: Zeile
 data-importer.ad-hoc-import.preview.column.action: Aktion

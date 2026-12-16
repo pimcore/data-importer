@@ -247,6 +247,13 @@ describe('the mapping step', () => {
     expect(within(matchRowOf('Artikelnr')).getByText('Data object ID')).toBeTruthy()
   })
 
+  it('shows the key for a match column when matching by it', () => {
+    render(<Stateful initial={ createMapping(inspected, { ...objects, matchField: 'key' }, loaded) } />)
+
+    expect(within(matchRowOf('Artikelnr')).getByText('Key')).toBeTruthy()
+    expect(within(matchRowOf('Artikelnr')).queryByText('Data object ID')).toBeNull()
+  })
+
   it('takes the auto mark away once the field is changed by hand', () => {
     renderStep()
 

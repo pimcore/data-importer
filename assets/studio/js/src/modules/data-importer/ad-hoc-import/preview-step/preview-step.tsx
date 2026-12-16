@@ -220,8 +220,6 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
         <span className={ styles.checkedTitle }>
           { t('data-importer.ad-hoc-import.preview.checked', { count: summary.rowCount }) }
         </span>
-        { /* only an updated row shows an old value */ }
-        { counts.updated > 0 && <span className={ styles.hint }>{ t('data-importer.ad-hoc-import.preview.old-new') }</span> }
         <Switch
           checked={ errorsOnly }
           labelRight={ t('data-importer.ad-hoc-import.preview.errors-only') }

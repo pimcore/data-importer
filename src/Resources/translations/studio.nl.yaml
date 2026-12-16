@@ -594,7 +594,6 @@ data-importer.ad-hoc-import.preview.created: 'worden aangemaakt in {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'rijen met fouten: overgeslagen, achteraf te downloaden'
 data-importer.ad-hoc-import.preview.with-errors.values: 'rijen met fouten: ongeldige waarden weggelaten'
 data-importer.ad-hoc-import.preview.checked: 'Alle {{count, number}} rijen gecontroleerd'
-data-importer.ad-hoc-import.preview.old-new: · oude waarde → nieuwe waarde
 data-importer.ad-hoc-import.preview.errors-only: Alleen fouten
 data-importer.ad-hoc-import.preview.column.row: Rij
 data-importer.ad-hoc-import.preview.column.action: Actie
