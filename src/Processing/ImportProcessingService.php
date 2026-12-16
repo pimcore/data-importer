@@ -34,7 +34,6 @@ use Pimcore\Model\Element\Service as ElementService;
 use Pimcore\Model\Tool\TmpStore;
 use Pimcore\Model\Version;
 use Psr\Log\LoggerAwareTrait;
-use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
@@ -90,7 +89,7 @@ final class ImportProcessingService
         private readonly ApplicationLogger $applicationLogger,
         private readonly EventDispatcherInterface $eventDispatcher,
         private readonly ImportStopper $importStopper,
-        #[AutowireServiceClosure(AdHocRowProcessorInterface::class)]
+        // returns the AdHocRowProcessorInterface, wired in services.yml
         private readonly \Closure $adHocRowProcessor,
     ) {
         $this->configLoader = new ConfigurationPreparationService();
@@ -129,22 +128,7 @@ final class ImportProcessingService
                 return;
             }
 
-            if (empty($this->loggingConfigCache[$configName])) {
-                $this->loggingConfigCache[$configName] = $config['processingConfig']['logging'] ?? [];
-            }
-
-            if (empty($this->versioningConfigCache[$configName])) {
-                $this->versioningConfigCache[$configName] = $config['processingConfig']['disableVersioning'] ?? false;
-            }
-
-            //init resolver and mapping
-            if (empty($this->mappingConfigurationCache[$configName])) {
-                $this->mappingConfigurationCache[$configName] = $this->mappingConfigurationFactory->loadMappingConfiguration($configName, $config['mappingConfig']);
-            }
-
-            if (empty($this->resolverCache[$configName])) {
-                $this->resolverCache[$configName] = $this->resolverFactory->loadResolver($config['resolverConfig']);
-            }
+            $this->cacheConfiguration($configName, $config);
 
             $failed = !$this->runQueueJob(
                 $queueItem,
@@ -172,6 +156,26 @@ final class ImportProcessingService
             }
 
             $this->queueService->markQueueEntryAsProcessed($id);
+        }
+    }
+
+    private function cacheConfiguration(string $configName, array $config): void
+    {
+        if (empty($this->loggingConfigCache[$configName])) {
+            $this->loggingConfigCache[$configName] = $config['processingConfig']['logging'] ?? [];
+        }
+
+        if (empty($this->versioningConfigCache[$configName])) {
+            $this->versioningConfigCache[$configName] = $config['processingConfig']['disableVersioning'] ?? false;
+        }
+
+        //init resolver and mapping
+        if (empty($this->mappingConfigurationCache[$configName])) {
+            $this->mappingConfigurationCache[$configName] = $this->mappingConfigurationFactory->loadMappingConfiguration($configName, $config['mappingConfig']);
+        }
+
+        if (empty($this->resolverCache[$configName])) {
+            $this->resolverCache[$configName] = $this->resolverFactory->loadResolver($config['resolverConfig']);
         }
     }
 

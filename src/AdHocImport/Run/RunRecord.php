@@ -21,7 +21,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileType;
  *
  * @internal
  */
-final readonly class RunRecord
+final readonly class RunRecord // NOSONAR php:S1448 a run's stored state and every step it takes
 {
     // its rows are being written
     public const string RUNNING = 'running';

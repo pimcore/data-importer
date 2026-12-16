@@ -239,7 +239,11 @@ final readonly class TransformationChain
                         $failed,
                         $user,
                         $lost,
-                        loads: $this->loads($steps[$position])
+                        loads: in_array(
+                            $steps[$position]['type'],
+                            [TransformationAllowList::LOAD_OBJECT, TransformationAllowList::LOAD_ASSET],
+                            true
+                        )
                     );
                 } catch (InvalidConfigurationException $exception) {
                     $type = null;
@@ -518,16 +522,6 @@ final readonly class TransformationChain
         }
 
         return [$data, $failed, $lost];
-    }
-
-    /**
-     * @param array{type: string, settings: array<string, string>} $step
-     */
-    private function loads(array $step): bool
-    {
-        $loaders = [TransformationAllowList::LOAD_OBJECT, TransformationAllowList::LOAD_ASSET];
-
-        return in_array($step['type'], $loaders, true);
     }
 
     /**

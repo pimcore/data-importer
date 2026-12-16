@@ -34,7 +34,7 @@ use Symfony\Component\Uid\Uuid;
  *
  * @internal
  */
-final class FileStore
+final class FileStore // NOSONAR php:S1448 every file of a user goes through one lock and one path scheme
 {
     use TemporaryFileHelperTrait;
 

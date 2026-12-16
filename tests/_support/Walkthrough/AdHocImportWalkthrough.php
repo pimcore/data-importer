@@ -28,7 +28,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
  * objects, or through a Change Control branch. Every check reads back from the database. The data stays, so a run can
  * be opened in Studio afterwards.
  */
-final class AdHocImportWalkthrough
+final class AdHocImportWalkthrough // NOSONAR php:S1448 the walkthrough's steps and the checks they share
 {
     // the values a row tries to write into the object the user may not write
     private const string LOCKED_VALUES = 'Changed;Gesperrt;1';

@@ -38,7 +38,10 @@ final readonly class ColumnWriter implements FieldWriter
         ?Classificationstore $storeTarget = null,
     ) {
         if ($field->storeKey !== null) {
-            $this->target = clone ($storeTarget ?? throw new \LogicException('A store column needs the classification store target.'));
+            if ($storeTarget === null) {
+                throw new \LogicException('A store column needs the classification store target.');
+            }
+            $this->target = clone $storeTarget;
             $this->target->setSettings([
                 'fieldName' => (string) $field->key,
                 'keyId' => $field->storeKey->id(),
