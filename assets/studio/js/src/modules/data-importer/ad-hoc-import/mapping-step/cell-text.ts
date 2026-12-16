@@ -26,7 +26,9 @@ export const cellText = (t: Translate, cell: BundleDataImporterAdHocImportTransf
 
   // a load that finds nothing, or not all a list names, is told apart from an empty value
   if (cell.notFound) {
-    return cell.items.length === 0 ? t(`${PREFIX}.not-found`) : `${cell.items.join(', ')} ${t(`${PREFIX}.not-all-found`)}`
+    const notAllFound = t(`${PREFIX}.not-all-found`)
+
+    return cell.items.length === 0 ? t(`${PREFIX}.not-found`) : `${cell.items.join(', ')} ${notAllFound}`
   }
 
   return cell.items.length === 0 ? t(`${PREFIX}.empty`) : cell.items.join(', ')

@@ -28,6 +28,8 @@ use Pimcore\Model\User;
  */
 class AdHocTransformationLoadTest extends Unit
 {
+    private const string NO_SUCH_ID = '999999999';
+
     // a 1×1 transparent PNG
     private const string PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAAS'
         . 'UVORK5CYII=';
@@ -67,7 +69,7 @@ class AdHocTransformationLoadTest extends Unit
             $this->results(
                 TransformationAllowList::LOAD_OBJECT,
                 'id',
-                [(string) $this->object->getId(), '999999999', '']
+                [(string) $this->object->getId(), self::NO_SUCH_ID, '']
             )
         );
         $this->assertSame(
@@ -82,7 +84,7 @@ class AdHocTransformationLoadTest extends Unit
 
         $this->assertSame(
             [[$path], []],
-            $this->results(TransformationAllowList::LOAD_ASSET, 'id', [(string) $this->image->getId(), '999999999'])
+            $this->results(TransformationAllowList::LOAD_ASSET, 'id', [(string) $this->image->getId(), self::NO_SUCH_ID])
         );
         $this->assertSame(
             [[$path], []],
@@ -125,7 +127,7 @@ class AdHocTransformationLoadTest extends Unit
         $admin->setAdmin(true);
 
         $result = $chain->run(
-            [(string) $this->object->getId(), '999999999', ''],
+            [(string) $this->object->getId(), self::NO_SUCH_ID, ''],
             [TransformationAllowList::step(['type' => TransformationAllowList::LOAD_OBJECT], 1)],
             [Types::DATA_OBJECT],
             $admin
