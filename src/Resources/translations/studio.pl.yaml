@@ -374,6 +374,7 @@ data-importer.ad-hoc-import.file.drop: Przeciągnij tutaj plik XLSX lub CSV z ko
 data-importer.ad-hoc-import.file.remove: Usuń plik
 data-importer.ad-hoc-import.file.cancel-upload: Anuluj przesyłanie
 data-importer.ad-hoc-import.file.summary: 'Wiersze: {{rows}} · kolumny: {{columns}} · {{size}}'
+data-importer.ad-hoc-import.file.summary-one: 'Wiersze: 1 · kolumny: {{columns}} · {{size}}'
 data-importer.ad-hoc-import.file.progress: '{{percent}} % · {{loaded}} z {{total}}'
 data-importer.ad-hoc-import.refused.too-many-cells-hint: Podziel plik lub zaimportuj go za pomocą konfiguracji Data Importer w Data Hub.
 data-importer.ad-hoc-import.refused.too-many-cells: Ten arkusz jest zbyt duży dla importu ad hoc.
@@ -414,6 +415,7 @@ data-importer.ad-hoc-import.mapping.filter.all: 'Do importu {{count}}'
 data-importer.ad-hoc-import.mapping.filter.mapped: 'Zmapowane {{count}}'
 data-importer.ad-hoc-import.mapping.filter.open: 'Niezmapowane {{count}}'
 data-importer.ad-hoc-import.mapping.use-all-suggestions: 'Użyj wszystkich sugestii ({{count}})'
+data-importer.ad-hoc-import.mapping.use-suggestion-one: Użyj sugestii
 data-importer.ad-hoc-import.mapping.required: 'Wymagane pola:'
 data-importer.ad-hoc-import.mapping.columns: Kolumny pliku
 data-importer.ad-hoc-import.mapping.field-of: 'Pole dla {{column}}'
@@ -594,7 +596,11 @@ data-importer.ad-hoc-import.preview.updated: do aktualizacji
 data-importer.ad-hoc-import.preview.created: 'do utworzenia w {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'wiersze z błędami: pominięte, do pobrania później'
 data-importer.ad-hoc-import.preview.with-errors.values: 'wiersze z błędami: nieprawidłowe wartości pominięte'
+data-importer.ad-hoc-import.preview.with-errors.values-partly: 'wiersze z błędami: bez nieprawidłowych wartości: {{leftOut, number}}, pominięte: {{skipped, number}}'
+data-importer.ad-hoc-import.preview.with-errors.values-one: 'wiersz z błędami: nieprawidłowe wartości pominięte'
+data-importer.ad-hoc-import.preview.with-errors.skip-one: 'wiersz z błędami: pominięty, do pobrania później'
 data-importer.ad-hoc-import.preview.checked: 'Sprawdzono wszystkie wiersze ({{count, number}})'
+data-importer.ad-hoc-import.preview.checked-one: Sprawdzono 1 wiersz
 data-importer.ad-hoc-import.preview.errors-only: Tylko błędy
 data-importer.ad-hoc-import.preview.column.row: Wiersz
 data-importer.ad-hoc-import.preview.column.action: Akcja
@@ -610,6 +616,7 @@ data-importer.ad-hoc-import.preview.rows-with-errors: Wiersze z błędami
 data-importer.ad-hoc-import.preview.error-mode.skip: Pomiń je
 data-importer.ad-hoc-import.preview.error-mode.values: Importuj je bez nieprawidłowych wartości
 data-importer.ad-hoc-import.preview.import: 'Importuj obiekty danych ({{count, number}})'
+data-importer.ad-hoc-import.preview.import-one: Importuj 1 obiekt danych
 data-importer.ad-hoc-import.preview.failed: Nie udało się sprawdzić pliku.
 data-importer.ad-hoc-import.preview.check.running: 'Sprawdzanie pliku…'
 data-importer.ad-hoc-import.preview.check.reading: 'Odczytywanie pliku…'
@@ -628,6 +635,7 @@ data-importer.ad-hoc-import.preview.check.back-to-mapping: Wróć do mapowania
 data-importer.ad-hoc-import.preview.check.file-gone: Pliku nie ma już na serwerze. Prześlij go ponownie.
 data-importer.ad-hoc-import.preview.check.start-over: Zacznij od nowa
 data-importer.ad-hoc-import.run.importing: 'Importowanie obiektów danych ({{count, number}})'
+data-importer.ad-hoc-import.run.importing-one: Importowanie 1 obiektu danych
 data-importer.ad-hoc-import.run.count-of: '{{done, number}} z {{total, number}}'
 data-importer.ad-hoc-import.run.saving: Zapisywanie
 data-importer.ad-hoc-import.run.background: Działa w tle. Możesz zamknąć to okno; Studio powiadomi Cię o zakończeniu importu.
@@ -643,6 +651,7 @@ data-importer.ad-hoc-import.run.save-failed: 'Zapis nie powiódł się: {{reason
 data-importer.ad-hoc-import.run.save-failed-unknown: Zapis nie powiódł się; szczegóły znajdziesz w logu aplikacji
 data-importer.ad-hoc-import.result.complete: Import zakończony
 data-importer.ad-hoc-import.result.objects-from: 'zaimportowane obiekty danych z pliku {{file}}'
+data-importer.ad-hoc-import.result.objects-from-one: 'zaimportowany obiekt danych z pliku {{file}}'
 data-importer.ad-hoc-import.result.saved-as: 'Zapisano jako {{user}} · {{time}}'
 data-importer.ad-hoc-import.result.updated: Zaktualizowane
 data-importer.ad-hoc-import.result.created-in: 'Utworzone w {{folder}}'
@@ -678,6 +687,7 @@ data-importer.ad-hoc-import.saved-objects.path: 'Ścieżka'
 data-importer.ad-hoc-import.saved-objects.gone: 'Obiektów danych tego importu nie można już wyświetlić: import został zamknięty lub zakończył się ponad tydzień temu.'
 data-importer.ad-hoc-import.run.branch.written: Zapisano w gałęzi
 data-importer.ad-hoc-import.run.branch.objects: 'Obiekty danych: {{count, number}}'
+data-importer.ad-hoc-import.run.branch.objects-one: 1 obiekt danych
 data-importer.ad-hoc-import.run.branch.checking: 'Sprawdzanie: uprawnienia, klucze, wartości'
 data-importer.ad-hoc-import.run.branch.merging: 'Scalanie jako {{user}}'
 data-importer.ad-hoc-import.decision.cannot-be-saved_one: 'Wiersz, którego nie można zapisać: {{count, number}}.'

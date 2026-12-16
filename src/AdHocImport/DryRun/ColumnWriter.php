@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun;
 
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\ConvertedColumn;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\ValueText;
 use Pimcore\Bundle\DataImporterBundle\Mapping\DataTarget\Classificationstore;
 use Pimcore\Bundle\DataImporterBundle\Mapping\DataTarget\DataTargetInterface;
 use Pimcore\Bundle\DataImporterBundle\Mapping\DataTarget\Direct;
@@ -98,6 +99,15 @@ final readonly class ColumnWriter implements FieldWriter
         $value = $row[$this->column] ?? null;
 
         return is_scalar($value) && (string) $value !== '' ? (string) $value : null;
+    }
+
+    public function writtenValue(int $index, User $viewer): ?string
+    {
+        if ($this->converted->failed[$index] ?? true) {
+            return null;
+        }
+
+        return ValueText::of($this->converted->values[$index] ?? null, $viewer);
     }
 
     public function forUser(User $user): self

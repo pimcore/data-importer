@@ -52,7 +52,7 @@ const Running = ({ run, total }: { run: ImportRun | undefined, total: number }):
       contentPadding={ CARD_PADDING }
     >
       <div className={ styles.header }>
-        <span className={ styles.title }>{ t('data-importer.ad-hoc-import.run.importing', { count }) }</span>
+        <span className={ styles.title }>{ t(count === 1 ? 'data-importer.ad-hoc-import.run.importing-one' : 'data-importer.ad-hoc-import.run.importing', { count }) }</span>
         <span className={ styles.muted }>{ progress }</span>
       </div>
       <Progress
@@ -119,7 +119,7 @@ const Complete = ({ fileId, run, onShowList }: CompleteProps): React.JSX.Element
             </div>
             <div className={ styles.imported }>{ formatCount(importedCount(run)) }</div>
             <div className={ styles.objectsFrom }>
-              { t('data-importer.ad-hoc-import.result.objects-from', {
+              { t(importedCount(run) === 1 ? 'data-importer.ad-hoc-import.result.objects-from-one' : 'data-importer.ad-hoc-import.result.objects-from', {
                 file: run.fileName,
                 interpolation: { escapeValue: false }
               }) }

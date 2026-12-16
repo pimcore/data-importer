@@ -17,6 +17,7 @@ import { CheckProblem } from './check-problem'
 import { messageOf, statusCodeOf, type CheckSummary, type RequestError } from './check-state'
 import {
   cellText,
+  errorsText,
   isSkipped,
   PAGE_SIZE,
   rowTone,
@@ -140,22 +141,8 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
         ),
         size: COLUMN_WIDTH.action
       },
-      ...summary.fields.map((field, position): ColumnDef<CheckRow> => ({
-        id: `field-${position}`,
-        header: header(field),
-        accessorFn: (row) => cellText(row, position),
-        cell: ({ getValue, row }) => (
-          <CellText
-            box={ styles.cellBox }
-            className={ styles.cell }
-            message={ rowMessage(row.original) }
-            value={ getValue<string>() }
-          />
-        ),
-        size: COLUMN_WIDTH.field
-      })),
       {
-        // what keeps a row from being saved whole, empty for one that is
+        // what keeps a row from being saved whole, empty for one that is; beside the action, not past the fields
         id: 'message',
         header: t('data-importer.ad-hoc-import.preview.column.message'),
         cell: ({ row }) => {
@@ -178,9 +165,22 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
             </CellText>
           )
         },
-        size: COLUMN_WIDTH.message,
-        meta: { autoWidth: true }
-      }
+        size: COLUMN_WIDTH.message
+      },
+      ...summary.fields.map((field, position): ColumnDef<CheckRow> => ({
+        id: `field-${position}`,
+        header: header(field),
+        accessorFn: (row) => cellText(row, position),
+        cell: ({ getValue, row }) => (
+          <CellText
+            box={ styles.cellBox }
+            className={ styles.cell }
+            message={ rowMessage(row.original) }
+            value={ getValue<string>() }
+          />
+        ),
+        size: COLUMN_WIDTH.field
+      }))
     ]
 
     // new objects named automatically have no column to show
@@ -192,6 +192,7 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
   }
 
   const counts = summary.counts[errorMode]
+  const errors = errorsText(summary, errorMode)
   // the pages stay while the next one loads
   const totalItems = (rows ?? lastRows)?.totalItems ?? 0
 
@@ -213,12 +214,12 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
         </div>
         <div className={ summary.withErrors > 0 ? `${styles.count} ${styles.countWithErrors}` : styles.count }>
           <span className={ styles.number }>{ formatCount(summary.withErrors) }</span>
-          <span>{ t(`data-importer.ad-hoc-import.preview.with-errors.${errorMode}`) }</span>
+          <span>{ t(errors.key, errors.values) }</span>
         </div>
       </div>
       <div className={ styles.checked }>
         <span className={ styles.checkedTitle }>
-          { t('data-importer.ad-hoc-import.preview.checked', { count: summary.rowCount }) }
+          { summary.rowCount === 1 ? t('data-importer.ad-hoc-import.preview.checked-one') : t('data-importer.ad-hoc-import.preview.checked', { count: summary.rowCount }) }
         </span>
         <Switch
           checked={ errorsOnly }

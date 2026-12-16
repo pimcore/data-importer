@@ -374,6 +374,7 @@ data-importer.ad-hoc-import.file.drop: Arrastre aquí un archivo XLSX o CSV desd
 data-importer.ad-hoc-import.file.remove: Quitar archivo
 data-importer.ad-hoc-import.file.cancel-upload: Cancelar subida
 data-importer.ad-hoc-import.file.summary: '{{rows}} filas · {{columns}} columnas · {{size}}'
+data-importer.ad-hoc-import.file.summary-one: '1 fila · {{columns}} columnas · {{size}}'
 data-importer.ad-hoc-import.file.progress: '{{percent}} % · {{loaded}} de {{total}}'
 data-importer.ad-hoc-import.refused.too-many-cells-hint: Divida el archivo o impórtelo con una configuración del Data Importer en el Data Hub.
 data-importer.ad-hoc-import.refused.too-many-cells: Esta hoja es demasiado extensa para una importación ad hoc.
@@ -414,6 +415,7 @@ data-importer.ad-hoc-import.mapping.filter.all: 'A importar {{count}}'
 data-importer.ad-hoc-import.mapping.filter.mapped: 'Asignadas {{count}}'
 data-importer.ad-hoc-import.mapping.filter.open: 'Sin asignar {{count}}'
 data-importer.ad-hoc-import.mapping.use-all-suggestions: 'Usar las {{count}} sugerencias'
+data-importer.ad-hoc-import.mapping.use-suggestion-one: Usar la sugerencia
 data-importer.ad-hoc-import.mapping.required: 'Campos obligatorios:'
 data-importer.ad-hoc-import.mapping.columns: Columnas del archivo
 data-importer.ad-hoc-import.mapping.field-of: 'Campo para {{column}}'
@@ -594,7 +596,11 @@ data-importer.ad-hoc-import.preview.updated: se actualizarán
 data-importer.ad-hoc-import.preview.created: 'se crearán en {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'filas con errores: se omiten y se pueden descargar después'
 data-importer.ad-hoc-import.preview.with-errors.values: 'filas con errores: se omiten los valores no válidos'
+data-importer.ad-hoc-import.preview.with-errors.values-partly: 'filas con errores: {{leftOut, number}} sin los valores no válidos, {{skipped, number}} omitidas'
+data-importer.ad-hoc-import.preview.with-errors.values-one: 'fila con errores: se omiten los valores no válidos'
+data-importer.ad-hoc-import.preview.with-errors.skip-one: 'fila con errores: se omite y se puede descargar después'
 data-importer.ad-hoc-import.preview.checked: 'Comprobadas las {{count, number}} filas'
+data-importer.ad-hoc-import.preview.checked-one: 1 fila comprobada
 data-importer.ad-hoc-import.preview.errors-only: Solo errores
 data-importer.ad-hoc-import.preview.column.row: Fila
 data-importer.ad-hoc-import.preview.column.action: Acción
@@ -610,6 +616,7 @@ data-importer.ad-hoc-import.preview.rows-with-errors: Filas con errores
 data-importer.ad-hoc-import.preview.error-mode.skip: Omitirlas
 data-importer.ad-hoc-import.preview.error-mode.values: Importarlas sin los valores no válidos
 data-importer.ad-hoc-import.preview.import: 'Importar {{count, number}} objetos de datos'
+data-importer.ad-hoc-import.preview.import-one: Importar 1 objeto de datos
 data-importer.ad-hoc-import.preview.failed: No se pudo comprobar el archivo.
 data-importer.ad-hoc-import.preview.check.running: 'Comprobando el archivo…'
 data-importer.ad-hoc-import.preview.check.reading: 'Leyendo el archivo…'
@@ -628,6 +635,7 @@ data-importer.ad-hoc-import.preview.check.back-to-mapping: Volver al Mapping
 data-importer.ad-hoc-import.preview.check.file-gone: El archivo ya no está en el servidor. Vuelva a subirlo.
 data-importer.ad-hoc-import.preview.check.start-over: Empezar de nuevo
 data-importer.ad-hoc-import.run.importing: 'Importando {{count, number}} objetos de datos'
+data-importer.ad-hoc-import.run.importing-one: Importando 1 objeto de datos
 data-importer.ad-hoc-import.run.count-of: '{{done, number}} de {{total, number}}'
 data-importer.ad-hoc-import.run.saving: Guardando
 data-importer.ad-hoc-import.run.background: Se ejecuta en segundo plano. Puede cerrar esta ventana; Studio le avisará cuando termine la importación.
@@ -643,6 +651,7 @@ data-importer.ad-hoc-import.run.save-failed: 'Error al guardar: {{reason}}'
 data-importer.ad-hoc-import.run.save-failed-unknown: Error al guardar; el registro de la aplicación contiene los detalles
 data-importer.ad-hoc-import.result.complete: Importación completada
 data-importer.ad-hoc-import.result.objects-from: 'objetos de datos importados de {{file}}'
+data-importer.ad-hoc-import.result.objects-from-one: 'objeto de datos importado de {{file}}'
 data-importer.ad-hoc-import.result.saved-as: 'Guardado como {{user}} · {{time}}'
 data-importer.ad-hoc-import.result.updated: Actualizados
 data-importer.ad-hoc-import.result.created-in: 'Creados en {{folder}}'
@@ -676,6 +685,7 @@ data-importer.ad-hoc-import.saved-objects.path: 'Ruta'
 data-importer.ad-hoc-import.saved-objects.gone: 'Los objetos de datos de esta importación ya no se pueden listar: la importación se cerró o terminó hace más de una semana.'
 data-importer.ad-hoc-import.run.branch.written: Escrito en una rama
 data-importer.ad-hoc-import.run.branch.objects: '{{count, number}} objetos de datos'
+data-importer.ad-hoc-import.run.branch.objects-one: 1 objeto de datos
 data-importer.ad-hoc-import.run.branch.checking: 'Comprobando: permisos, claves, valores'
 data-importer.ad-hoc-import.run.branch.merging: 'Fusionando como {{user}}'
 data-importer.ad-hoc-import.decision.cannot-be-saved_one: '{{count, number}} fila no se puede guardar.'
