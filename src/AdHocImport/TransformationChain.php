@@ -15,6 +15,7 @@ namespace Pimcore\Bundle\DataImporterBundle\AdHocImport;
 
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\UserReferenceVisibility;
 use Pimcore\Bundle\DataImporterBundle\Exception\InvalidConfigurationException;
+use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\MappingApplicationScope;
 use Pimcore\Bundle\DataImporterBundle\Mapping\MappingConfigurationFactory;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Operator\OperatorInterface;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Type\TransformationDataTypeService;
@@ -64,6 +65,7 @@ final readonly class TransformationChain
         private MappingConfigurationFactory $mappingConfigurationFactory,
         private DataTypeServiceInterface $dataTypeService,
         private TransformationDataTypeService $transformationDataTypes,
+        private MappingApplicationScope $scope,
     ) {
     }
 
@@ -273,6 +275,16 @@ final readonly class TransformationChain
             throw new InvalidConfigurationException(sprintf(
                 "Unsupported input type '%s' for explode operator at transformation position %d",
                 $type,
+                $position
+            ));
+        }
+        if ($step['type'] === TransformationAllowList::LOAD_OBJECT
+            && ($step['settings']['loadStrategy'] ?? null) === LoadByField::STRATEGY
+            && ($step['settings'][LoadByField::FIELD] ?? '') === ''
+        ) {
+            // the operator would find nothing; a run refuses the step before
+            throw new InvalidConfigurationException(sprintf(
+                'The load data object operator at transformation position %d needs the field to find objects by.',
                 $position
             ));
         }
@@ -508,8 +520,9 @@ final readonly class TransformationChain
             }
 
             try {
-                // a dry run logs no misses; a loaded element the user may not see counts as not found
-                $loaded = $operator->process($value, true);
+                // a dry run logs no misses; a loaded element the user may not see counts as not found, as does one
+                // found by a localized field in a language the user may not view
+                $loaded = $this->scope->run($references, static fn (): mixed => $operator->process($value, true));
                 $data[$row] = $references->visibleIn($loaded);
                 // a reference that finds nothing fails like a hidden one, so the two cannot be told apart
                 $lost[$row] = ($lost[$row] ?? false)

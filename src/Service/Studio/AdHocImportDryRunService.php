@@ -35,6 +35,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileStore;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileType;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\ImportPlan;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\LanguageRights;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\LoadByField;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\SpreadsheetCell;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\StoreKey;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\TransformationAllowList;
@@ -657,6 +658,9 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
             }
             $taken[$key] = true;
 
+            $steps = $this->steps($entry['transformationPipeline'] ?? []);
+            $this->assertLoadSteps($steps, $field, $classId, $user);
+
             $values = array_map(
                 static fn (array $row): ?string => is_scalar($row[$column] ?? null) ? (string) $row[$column] : null,
                 $rows
@@ -664,12 +668,7 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
             // a store key of a type no transformation leads to: the picker offers it, its values do not fit
             $converted = $field->storeKey !== null && $fieldAccepts === []
                 ? ConvertedColumn::unwritable($values)
-                : $this->convertedColumn(
-                    $values,
-                    $this->steps($entry['transformationPipeline'] ?? []),
-                    $fieldAccepts,
-                    $user
-                );
+                : $this->convertedColumn($values, $steps, $fieldAccepts, $user);
             if ($converted === null) {
                 throw new InvalidArgumentException(sprintf(
                     'Column %d does not fit field %s with its transformations.',
@@ -699,6 +698,21 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
         $field = $this->field($entry['field'] ?? null, $entry['language'] ?? null, $targets);
 
         return [$field, $accepted[(string) $field->key] ?? []];
+    }
+
+    /**
+     * A run plans its blocks here as well: no way past the check of an object found by a field.
+     *
+     * @param list<array{type: string, settings: array<string, string>}> $steps
+     */
+    private function assertLoadSteps(array $steps, ImportField $field, string $classId, User $user): void
+    {
+        LoadByField::assertSteps(
+            $steps,
+            $field->storeKey === null ? LoadByField::target($classId, (string) $field->key) : null,
+            $user,
+            true
+        );
     }
 
     /**

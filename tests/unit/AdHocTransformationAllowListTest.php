@@ -28,11 +28,23 @@ class AdHocTransformationAllowListTest extends Unit
         yield 'importing files' => [['type' => 'importAsset']];
         yield 'no type' => [['settings' => []]];
         yield 'no object' => ['trim'];
-        yield 'loading an object by an attribute' => [
-            ['type' => 'loadDataObject', 'settings' => ['loadStrategy' => 'attribute']],
+        yield 'loading an asset by a field' => [
+            ['type' => 'loadAsset', 'settings' => ['loadStrategy' => 'attribute']],
+        ];
+        yield 'an asset with an object class' => [
+            ['type' => 'loadAsset', 'settings' => ['attributeDataObjectClassId' => 'CAR']],
         ];
         yield 'loading unpublished objects' => [
             ['type' => 'loadDataObject', 'settings' => ['loadUnpublished' => true]],
+        ];
+        yield 'loading unpublished objects by a field' => [
+            ['type' => 'loadDataObject', 'settings' => ['loadStrategy' => 'attribute', 'loadUnpublished' => '1']],
+        ];
+        yield 'a partial match' => [
+            ['type' => 'loadDataObject', 'settings' => ['loadStrategy' => 'attribute', 'partialMatch' => '1']],
+        ];
+        yield 'a field name that is no text' => [
+            ['type' => 'loadDataObject', 'settings' => ['loadStrategy' => 'attribute', 'attributeName' => ['a']]],
         ];
         yield 'a setting of another operator' => [['type' => 'trim', 'settings' => ['delimiter' => ',']]];
         yield 'a setting that is no text' => [['type' => 'explode', 'settings' => ['delimiter' => [',']]]];
@@ -64,5 +76,17 @@ class AdHocTransformationAllowListTest extends Unit
             TransformationAllowList::step(['type' => 'loadDataObject', 'settings' => ['loadStrategy' => 'path']], 1)
         );
         $this->assertSame(['type' => 'trim', 'settings' => []], TransformationAllowList::step(['type' => 'trim'], 1));
+    }
+
+    public function testAnObjectIsLoadedByAFieldWithItsClassAndLanguageWhichLoadByFieldChecks(): void
+    {
+        $byField = ['type' => 'loadDataObject', 'settings' => [
+            'loadStrategy' => 'attribute',
+            'attributeDataObjectClassId' => 'MANU',
+            'attributeName' => 'name',
+            'attributeLanguage' => '',
+        ]];
+
+        $this->assertSame($byField, TransformationAllowList::step($byField, 1));
     }
 }
