@@ -385,6 +385,11 @@ class AdHocStoreGroupCheckTest extends Unit
                 return $this->value;
             }
 
+            public function writtenValue(int $index, User $viewer): ?string
+            {
+                return null;
+            }
+
             public function forUser(User $user): self
             {
                 return $this;

@@ -164,6 +164,11 @@ final class AdHocRunFixtures
                 return 'bad';
             }
 
+            public function writtenValue(int $index, User $viewer): ?string
+            {
+                return null;
+            }
+
             public function forUser(User $user): self
             {
                 return $this;

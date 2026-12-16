@@ -1772,6 +1772,38 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         );
     }
 
+    // the value a field refuses is told as the transformations made it, not as the file has it
+    public function testAValueRefusedAfterItsTransformationsIsToldAsTheyMadeIt(): void
+    {
+        $class = ClassDefinition::getByName(self::OPTIONS_CLASS_NAME) ?? $this->createOptionsClass();
+        $fileId = $this->upload("sku;fixed\nSKU-1;M\n", 'products.csv');
+        $replace = [
+            ['type' => 'stringReplace', 'settings' => ['search' => 'M', 'replace' => 'XL']],
+            ['type' => 'explode', 'settings' => ['delimiter' => ',']],
+        ];
+
+        $rows = $this->service()->dryRun(
+            $fileId,
+            new AdHocImportDryRunParameters(
+                $this->folderId,
+                $class->getId(),
+                AdHocImportDryRunParameters::MATCH_BY_FIELD,
+                'sku',
+                'sku',
+                columns: [['column' => 'fixed', 'field' => 'fixed', 'transformationPipeline' => $replace]]
+            )
+        )->getRows();
+
+        $this->assertSame(
+            [['value' => 'XL', 'message' => 'fixed “XL” is no option of fixed']],
+            array_map(static fn (array $invalid): array => [
+                'value' => $invalid['value'],
+                'message' => $invalid['message'],
+            ], $rows[0]['invalid'])
+        );
+        $this->assertSame('XL', end($rows[0]['values'])['new']);
+    }
+
     // a group deleted since an object activated it has no keys left to check
     public function testAStoreGroupDeletedSinceTheObjectActivatedItIsNotChecked(): void
     {

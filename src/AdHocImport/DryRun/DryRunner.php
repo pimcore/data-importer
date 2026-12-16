@@ -157,11 +157,13 @@ final readonly class DryRunner // NOSONAR php:S1200 one row's whole check: match
             $field = $writer->field();
             $readable = $viewable->allows($field->language);
             $old = $this->shownValue($object, $field, $plan->user, $readable && !$isNew);
-            $error = $writer->write($object, $index, $row)
-                ?? (isset($finalWriters[$position]) ? $this->validate($object, $field) : null);
+            $writeError = $writer->write($object, $index, $row);
+            $error = $writeError ?? (isset($finalWriters[$position]) ? $this->validate($object, $field) : null);
+            // a value the field refuses after its transformations is told as they made it, not as the file has it
+            $refused = $writeError === null ? $writer->writtenValue($index, $plan->user) : null;
             if ($error !== null) {
                 $leftOut[$position] = true;
-                $value = $writer->fileValue($row) ?? '';
+                $value = $refused ?? $writer->fileValue($row) ?? '';
                 $invalid[] = [
                     'field' => $shownAt[$position] ?? null,
                     'label' => $field->label,
@@ -173,7 +175,7 @@ final readonly class DryRunner // NOSONAR php:S1200 one row's whole check: match
                 'old' => $old,
                 'new' => $error === null && $readable
                     ? $this->read($object, $field, $plan->user)
-                    : $writer->fileValue($row),
+                    : $refused ?? $writer->fileValue($row),
             ];
         }
 
