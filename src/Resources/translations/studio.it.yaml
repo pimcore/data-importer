@@ -349,6 +349,7 @@ user-management.permissions.plugin_data_importer_ad_hoc_import: Importazione ad 
 
 # Ad hoc import
 data-importer.ad-hoc-import.menu-item: Importa file
+widget-editor.widget-form.allowed-context-menu.importFile: Importa file
 data-importer.ad-hoc-import.title: 'Importa file in {{path}}'
 data-importer.ad-hoc-import.title-file: 'Importa {{file}} in {{path}}'
 data-importer.ad-hoc-import.step.file: File

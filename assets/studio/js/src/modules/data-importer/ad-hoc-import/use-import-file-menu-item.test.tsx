@@ -87,6 +87,12 @@ describe('the menu item', () => {
     expect(item(folder()).hidden).toBe(true)
   })
 
+  it('does not show where the perspective switched it off', () => {
+    mockDeniedTreeAction = 'importFile'
+
+    expect(item(folder()).hidden).toBe(true)
+  })
+
   it('opens the import of the folder in a main tab', () => {
     const menuItem = item(folder())
     act(() => { menuItem.onClick() })

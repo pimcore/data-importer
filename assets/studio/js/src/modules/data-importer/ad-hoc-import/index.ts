@@ -9,7 +9,7 @@
  */
 
 import type React from 'react'
-import { container, type AbstractModule } from '@pimcore/studio-ui-bundle'
+import { container, type AbstractModule, type IElementTreeWidgetPermissionRegistry } from '@pimcore/studio-ui-bundle'
 import { serviceIds } from '@pimcore/studio-ui-bundle/app'
 import {
   contextMenuConfig,
@@ -22,7 +22,7 @@ import { AD_HOC_IMPORT_WIDGET, importTabState } from './import-tab'
 import { ImportTabTitle } from './import-tab-title'
 import { ImportObjectsWidget } from './import-objects/import-objects-widget'
 import { IMPORT_OBJECTS_WIDGET } from './import-objects/open-import-objects'
-import { useImportFileDivider, useImportFileMenuItem } from './use-import-file-menu-item'
+import { IMPORT_FILE_TREE_PERMISSION, useImportFileDivider, useImportFileMenuItem } from './use-import-file-menu-item'
 
 export const AdHocImportModule: AbstractModule = {
   onInit () {
@@ -45,6 +45,10 @@ export const AdHocImportModule: AbstractModule = {
       priority: config.priority.addFolder + 3,
       useMenuItem: (context: DataObjectTreeContextMenuProps) => useImportFileDivider(context.target, 'importFileDividerAfter')
     })
+
+    // a perspective's data object tree can switch the item off in the widget editor, beside the other "new" actions
+    container.get<IElementTreeWidgetPermissionRegistry>(serviceIds.elementTreeWidgetPermissionRegistry)
+      .registerItem('data-object', { key: IMPORT_FILE_TREE_PERMISSION, priority: 350 })
 
     const widgets = container.get<WidgetRegistry>(serviceIds.widgetManager)
 

@@ -9,6 +9,8 @@ services:
         public: true
         tags: [ 'controller.service_arguments' ]
 
+    Pimcore\Bundle\DataImporterBundle\EventListener\StudioContextPermissionsSubscriber: ~
+
     Pimcore\Bundle\DataImporterBundle\Service\Studio\ConfigurationServiceInterface:
         class: Pimcore\Bundle\DataImporterBundle\Service\Studio\ConfigurationService
 
