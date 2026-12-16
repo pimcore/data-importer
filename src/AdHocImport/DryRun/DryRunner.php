@@ -113,8 +113,13 @@ final readonly class DryRunner // NOSONAR php:S1200 one row's whole check: match
      *
      * @param array<int|string, mixed> $row
      */
-    private function toldValue(FieldWriter $writer, ?ValueError $writeError, int $index, array $row, User $user): ?string
-    {
+    private function toldValue(
+        FieldWriter $writer,
+        ?ValueError $writeError,
+        int $index,
+        array $row,
+        User $user
+    ): ?string {
         return ($writeError === null ? $writer->writtenValue($index, $user) : null) ?? $writer->fileValue($row);
     }
 
