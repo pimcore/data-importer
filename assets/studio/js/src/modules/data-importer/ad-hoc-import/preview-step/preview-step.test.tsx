@@ -129,7 +129,7 @@ describe('the preview step', () => {
       .toEqual(['Row', 'SKU', 'Action', 'Price', 'Title (de)', 'Message'])
     expect(cells()).toEqual([
       ['2', 'NH-1001', 'update', '179.90 → 189.90', 'red', ''],
-      ['3', 'NH-1077', 'create', '— → 129.00', '— → green', ''],
+      ['3', 'NH-1077', 'create', '129.00', 'green', ''],
       ['4', 'NH-1003', 'skipped', '12,5,0', 'red', 'Price “12,5,0” is no number'],
       ['5', 'NH-1002', 'skipped', '99.00', 'navy', 'SKU NH-1002 is in the file twice (row 3)']
     ])
@@ -194,14 +194,14 @@ describe('the preview step', () => {
            />)
 
     const numbers = within(screen.getByRole('table')).getAllByRole('row').slice(1)
-      .map((tableRow) => within(tableRow).getAllByRole('cell')[0].querySelector('span'))
+      .map((tableRow) => within(tableRow).getAllByRole('cell')[0].querySelector('span span'))
     expect(numbers.map((cell) => [cell?.textContent, cell?.classList.contains('row-number')]))
       .toEqual([['2', true], ['3', true], ['4', true], ['5', true]])
   })
 
   it('marks the message of a skipped row as an error and of a row imported without values as a warning', () => {
     const tones = (): Array<string | null> => within(screen.getByRole('table')).getAllByRole('row').slice(1)
-      .map((tableRow) => within(tableRow).getAllByRole('cell')[5].querySelector('span span')?.classList[0] ?? null)
+      .map((tableRow) => within(tableRow).getAllByRole('cell')[5].querySelector('span span span')?.classList[0] ?? null)
 
     render(<PreviewStep
       errorMode="skip"
@@ -222,7 +222,7 @@ describe('the preview step', () => {
   it('sets the mark the tint of a whole row hangs on, only on rows with a tone', () => {
     const marks = (): boolean[][] => within(screen.getByRole('table')).getAllByRole('row').slice(1)
       .map((tableRow) => {
-        const { classList } = within(tableRow).getAllByRole('cell')[5].querySelector('span span')!
+        const { classList } = within(tableRow).getAllByRole('cell')[5].querySelector('span span span')!
 
         return [classList.contains('ad-hoc-import-row-error'), classList.contains('ad-hoc-import-row-warning')]
       })

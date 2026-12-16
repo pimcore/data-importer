@@ -169,9 +169,9 @@ describe('the mapping with a configuration', () => {
     })
 
     expect(cards().map(detailOf)).toEqual([
-      'CSV · it does not find objects by their ID or a field in all folders',
+      'CSV · it does not find data objects by their ID or a field in all folders',
       'CSV · the file has no column EAN to match by',
-      'CSV · you may not create objects in its folder'
+      'CSV · you may not create data objects in its folder'
     ])
     expect(cards().every((shown) => shown.getAttribute('aria-disabled') === 'true')).toBe(true)
     expect(cards().map(({ tabIndex }) => tabIndex)).toEqual([-1, -1, -1])
@@ -188,7 +188,7 @@ describe('the mapping with a configuration', () => {
     useConfiguration({ configurations: [configuration(), configuration({ name: 'closed', unusable: 'folder-not-allowed', format: null })] })
 
     expect(screen.getByRole('radiogroup', { name: 'Data Importer configurations for class Product' })).toBeTruthy()
-    expect(detailOf(card('closed'))).toBe('you may not create objects in its folder')
+    expect(detailOf(card('closed'))).toBe('you may not create data objects in its folder')
     cleanup()
 
     useConfiguration({
@@ -199,7 +199,7 @@ describe('the mapping with a configuration', () => {
     })
 
     expect(screen.getByRole('radiogroup', { name: 'Data Importer configurations' })).toBeTruthy()
-    expect(detailOf(card('cars'))).toBe('Car & more · XLSX · you may not create objects in its folder')
+    expect(detailOf(card('cars'))).toBe('Car & more · XLSX · you may not create data objects in its folder')
     expect(detailOf(card('products'))).toBe('Product · CSV · 2 fields · manual')
   })
 
@@ -335,7 +335,7 @@ describe('the mapping with a configuration', () => {
 
     choose('by-id')
     const summary = within(screen.getByRole('region', { name: 'by-id' }))
-    expect(summary.getByText('Object ID ← Artikelnr')).toBeTruthy()
+    expect(summary.getByText('Data object ID ← Artikelnr')).toBeTruthy()
     // of two classes, so the card names its class, by its ID when it has no name
     expect(detailOf(card('by-id'))).toBe('PROD · CSV · 2 fields · manual')
   })
@@ -347,7 +347,7 @@ describe('the mapping with a configuration', () => {
     choose('new-only')
 
     const summary = within(screen.getByRole('region', { name: 'new-only' }))
-    expect(summary.getByText('Every row creates a new object, keyed by the file step\'s column')).toBeTruthy()
+    expect(summary.getByText('Every row creates a new data object, keyed by the file step\'s column')).toBeTruthy()
   })
 
   it('warns of the columns it reads that the file does not have, unescaped', () => {

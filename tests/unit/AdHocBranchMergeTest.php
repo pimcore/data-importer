@@ -410,7 +410,7 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
             5,
             'SKU-5',
             'update',
-            'You may not save objects in /Products/Archive',
+            'You may not save data objects in /Products/Archive',
             ['SKU-5', 'Chair']
         );
 
@@ -425,7 +425,7 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
         $run = $this->stored();
         $this->assertSame(RunRecord::DECISION, $run->state);
         $this->assertNotNull($run->waitingSince);
-        $this->assertSame([5 => 'You may not save objects in /Products/Archive'], $this->failures());
+        $this->assertSame([5 => 'You may not save data objects in /Products/Archive'], $this->failures());
         $this->assertTrue($this->uploadExists(), 'the file stays until the user decided');
     }
 

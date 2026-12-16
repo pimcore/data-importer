@@ -363,8 +363,8 @@ data-importer.ad-hoc-import.blocked.no-file: Velg en fil først.
 data-importer.ad-hoc-import.blocked.reading: Filen leses.
 data-importer.ad-hoc-import.blocked.unreadable: Filen kan ikke importeres slik den er.
 data-importer.ad-hoc-import.blocked.no-rows: Filen har ingen rader å importere.
-data-importer.ad-hoc-import.blocked.no-class: Velg klassen til objektene.
-data-importer.ad-hoc-import.blocked.no-key-column: Velg kolonnen som gir de nye objektene navn.
+data-importer.ad-hoc-import.blocked.no-class: Velg klassen til dataobjektene.
+data-importer.ad-hoc-import.blocked.no-key-column: Velg kolonnen som gir de nye dataobjektene navn.
 data-importer.ad-hoc-import.blocked.no-match-column: Velg kolonnen det skal matches på.
 data-importer.ad-hoc-import.blocked.no-match-field: Velg feltet det skal matches på.
 data-importer.ad-hoc-import.blocked.configuration: Velg en konfigurasjon som passer til filen.
@@ -389,23 +389,23 @@ data-importer.ad-hoc-import.settings.escape: Escape-tegn
 data-importer.ad-hoc-import.settings.sheet: Ark
 data-importer.ad-hoc-import.settings.column-names: Kolonnenavn
 data-importer.ad-hoc-import.settings.in-first-row: i første rad
-data-importer.ad-hoc-import.objects.title: Objekter
+data-importer.ad-hoc-import.objects.title: Dataobjekter
 data-importer.ad-hoc-import.objects.class: Klasse
-data-importer.ad-hoc-import.objects.match-by: Match eksisterende objekter etter
-data-importer.ad-hoc-import.objects.match-by.object-id: Objekt-ID
+data-importer.ad-hoc-import.objects.match-by: Match eksisterende dataobjekter etter
+data-importer.ad-hoc-import.objects.match-by.object-id: Dataobjekt-ID
 data-importer.ad-hoc-import.objects.match-by.field: Felt
 data-importer.ad-hoc-import.objects.match-by.none: Ikke match
 data-importer.ad-hoc-import.objects.from-column: fra kolonne
 data-importer.ad-hoc-import.objects.after-the-file: etter filen
-data-importer.ad-hoc-import.objects.match-hint: Funne objekter oppdateres der de ligger.
+data-importer.ad-hoc-import.objects.match-hint: Funne dataobjekter oppdateres der de ligger.
 data-importer.ad-hoc-import.objects.key-from-column: nøkkel fra kolonne
-data-importer.ad-hoc-import.objects.key-help: Nøkkelen er objektets navn i treet. Uten kolonne får hvert nytt objekt et navn automatisk.
-data-importer.ad-hoc-import.objects.create-only-hint: Hver rad oppretter et nytt objekt, navngitt etter kolonnens verdi.
-data-importer.ad-hoc-import.objects.new-objects-in: Nye objekter i
+data-importer.ad-hoc-import.objects.key-help: Nøkkelen er dataobjektets navn i treet; hvert nytt dataobjekt henter den fra denne kolonnen.
+data-importer.ad-hoc-import.objects.create-only-hint: Hver rad oppretter et nytt dataobjekt, navngitt etter kolonnens verdi.
+data-importer.ad-hoc-import.objects.new-objects-in: Nye dataobjekter i
 data-importer.ad-hoc-import.objects.optional: (valgfritt)
 data-importer.ad-hoc-import.objects.new-objects-hint: 'Tom: mappen du klikket på.'
-data-importer.ad-hoc-import.objects.publish-new: Publiser nye objekter
-data-importer.ad-hoc-import.objects.publish-new-hint: 'Av: nye objekter lagres upublisert. Eksisterende objekter beholder statusen sin. Publisering krever publiseringsrettighet og alle obligatoriske felt.'
+data-importer.ad-hoc-import.objects.publish-new: Publiser nye dataobjekter
+data-importer.ad-hoc-import.objects.publish-new-hint: 'Av: nye dataobjekter lagres upublisert. Eksisterende dataobjekter forblir publisert eller upublisert som før. Publisering krever publiseringsrettighet og alle obligatoriske felt.'
 data-importer.ad-hoc-import.mapping.map-here: Tilordne kolonnene her
 data-importer.ad-hoc-import.mapping.use-configuration: Bruk en Data Importer-konfigurasjon
 data-importer.ad-hoc-import.mapping.filter.all: 'Til import {{count}}'
@@ -422,8 +422,8 @@ data-importer.ad-hoc-import.mapping.use-suggestion: 'Bruk {{field}}?'
 data-importer.ad-hoc-import.mapping.use-suggestion.lead: 'Bruk'
 data-importer.ad-hoc-import.mapping.use-suggestion.end: '?'
 data-importer.ad-hoc-import.mapping.change-field: 'Bytt felt'
-data-importer.ad-hoc-import.mapping.object-id: Objekt-ID
-data-importer.ad-hoc-import.mapping.match: Finner objektene
+data-importer.ad-hoc-import.mapping.object-id: Dataobjekt-ID
+data-importer.ad-hoc-import.mapping.match: Finner dataobjektene
 data-importer.ad-hoc-import.mapping.auto: auto
 data-importer.ad-hoc-import.mapping.not-imported: 'Ikke importert ({{count}})'
 data-importer.ad-hoc-import.mapping.not-imported.show: Vis og hent tilbake
@@ -452,11 +452,11 @@ data-importer.ad-hoc-import.mapping.head.stored-as: 'Lagres som'
 data-importer.ad-hoc-import.mapping.sample: 'f.eks. «{{value}}»'
 data-importer.ad-hoc-import.mapping.skip: Hopp over
 data-importer.ad-hoc-import.mapping.skip-column: 'Ikke importer {{column}}'
-data-importer.ad-hoc-import.mapping.undecided: '{{count}} kolonner er ikke avgjort ennå: velg et felt eller «Ikke importer»'
-data-importer.ad-hoc-import.mapping.undecided-one: '1 kolonne er ikke avgjort ennå: velg et felt eller «Ikke importer»'
+data-importer.ad-hoc-import.mapping.undecided: '{{count}} kolonner er ikke avgjort ennå: velg et felt eller «Hopp over»'
+data-importer.ad-hoc-import.mapping.undecided-one: '1 kolonne er ikke avgjort ennå: velg et felt eller «Hopp over»'
 data-importer.ad-hoc-import.mapping.all-decided: Alle kolonner er avgjort
-data-importer.ad-hoc-import.mapping.unfit: '{{count}} kolonner passer ikke i feltet sitt: legg til en transformasjon, velg et annet felt eller «Ikke importer»'
-data-importer.ad-hoc-import.mapping.unfit-one: '1 kolonne passer ikke i feltet sitt: legg til en transformasjon, velg et annet felt eller «Ikke importer»'
+data-importer.ad-hoc-import.mapping.unfit: '{{count}} kolonner passer ikke i feltet sitt: legg til en transformasjon, velg et annet felt eller «Hopp over»'
+data-importer.ad-hoc-import.mapping.unfit-one: '1 kolonne passer ikke i feltet sitt: legg til en transformasjon, velg et annet felt eller «Hopp over»'
 data-importer.ad-hoc-import.mapping.does-not-fit: Passer ikke i feltet sitt ennå
 data-importer.ad-hoc-import.mapping.panel.aria: 'Kolonne {{column}}'
 data-importer.ad-hoc-import.mapping.panel.column: Kolonne
@@ -481,19 +481,19 @@ data-importer.ad-hoc-import.configuration.choose: Velg en konfigurasjon
 data-importer.ad-hoc-import.configuration.none: Det finnes ingen importkonfigurasjon for dataobjekter du kan bruke.
 data-importer.ad-hoc-import.configuration.load-failed: Konfigurasjonene kunne ikke lastes.
 data-importer.ad-hoc-import.configuration.unusable-detail: '{{class}} · {{reason}}'
-data-importer.ad-hoc-import.configuration.unusable.class: du har ikke lov til å opprette objekter av klassen dens
-data-importer.ad-hoc-import.configuration.unusable.matching: den finner ikke objekter etter ID eller et felt i alle mapper
-data-importer.ad-hoc-import.configuration.unusable.folder: den oppretter ikke nye objekter i én mappe
-data-importer.ad-hoc-import.configuration.unusable.folder-missing: mappen dens for nye objekter finnes ikke
-data-importer.ad-hoc-import.configuration.unusable.folder-not-allowed: du har ikke lov til å opprette objekter i mappen dens
+data-importer.ad-hoc-import.configuration.unusable.class: du har ikke lov til å opprette dataobjekter av klassen dens
+data-importer.ad-hoc-import.configuration.unusable.matching: den finner ikke dataobjekter etter ID eller et felt i alle mapper
+data-importer.ad-hoc-import.configuration.unusable.folder: den oppretter ikke nye dataobjekter i én mappe
+data-importer.ad-hoc-import.configuration.unusable.folder-missing: mappen dens for nye dataobjekter finnes ikke
+data-importer.ad-hoc-import.configuration.unusable.folder-not-allowed: du har ikke lov til å opprette dataobjekter i mappen dens
 data-importer.ad-hoc-import.configuration.unusable.match-column: 'filen har ingen kolonne {{column}} å matche etter'
 data-importer.ad-hoc-import.configuration.unusable.format-csv: 'passer ikke til en CSV-fil'
 data-importer.ad-hoc-import.configuration.unusable.format-xlsx: 'passer ikke til en XLSX-fil'
 data-importer.ad-hoc-import.configuration.replaces: Brukes som den er, skrivebeskyttet; klassen, matchingen og mappen dens erstatter dem fra Fil.
-data-importer.ad-hoc-import.configuration.match-object-id: 'Objekt-ID fra kolonne {{column}}'
+data-importer.ad-hoc-import.configuration.match-object-id: 'Dataobjekt-ID fra kolonne {{column}}'
 data-importer.ad-hoc-import.configuration.match-field: '{{field}} fra kolonne {{column}}'
 data-importer.ad-hoc-import.configuration.match-field-language: '{{field}} ({{language}}) fra kolonne {{column}}'
-data-importer.ad-hoc-import.configuration.match-none: Hver rad oppretter et nytt objekt, med nøkkel fra kolonnen i Fil-steget
+data-importer.ad-hoc-import.configuration.match-none: Hver rad oppretter et nytt dataobjekt, med nøkkel fra kolonnen i Fil-steget
 data-importer.ad-hoc-import.configuration.missing-columns: 'Kolonner den leser som filen ikke har: {{columns}}'
 data-importer.ad-hoc-import.configuration.missing-columns-one: '1 kolonne som konfigurasjonen leser, mangler i denne filen: {{columns}}. Det feltet forblir som det er.'
 data-importer.ad-hoc-import.configuration.field-count: '{{count}} felt'
@@ -514,7 +514,7 @@ data-importer.ad-hoc-import.configuration.format.sheet: 'ark «{{sheet}}»'
 data-importer.ad-hoc-import.configuration.format.header-row: 'overskriftsrad 1'
 data-importer.ad-hoc-import.configuration.format.matches: 'passer til filen'
 data-importer.ad-hoc-import.configuration.match-by: 'Match etter'
-data-importer.ad-hoc-import.configuration.new-objects-go-to: 'Nye objekter havner i'
+data-importer.ad-hoc-import.configuration.new-objects-go-to: 'Nye dataobjekter havner i'
 data-importer.ad-hoc-import.configuration.mapping: 'Tilordning'
 data-importer.ad-hoc-import.configuration.mapping-count: '{{count}} felt, {{transformed}} med transformasjoner'
 data-importer.ad-hoc-import.configuration.mapping-count-one: '1 felt, {{transformed}} med transformasjoner'
@@ -533,7 +533,7 @@ data-importer.ad-hoc-import.transformations.type.trim: Trim
 data-importer.ad-hoc-import.transformations.type.stringReplace: Erstatt tekst
 data-importer.ad-hoc-import.transformations.type.conditionalConversion: Tilordne verdier
 data-importer.ad-hoc-import.transformations.type.explode: Del opp i en liste
-data-importer.ad-hoc-import.transformations.type.loadDataObject: Last inn objekt
+data-importer.ad-hoc-import.transformations.type.loadDataObject: Last inn dataobjekt
 data-importer.ad-hoc-import.transformations.type.loadAsset: Last inn asset
 data-importer.ad-hoc-import.transformations.trim.mode: Fjern mellomrom
 data-importer.ad-hoc-import.transformations.trim.mode.both: I begge ender
@@ -563,23 +563,23 @@ data-importer.ad-hoc-import.transformations.conversion-short.gallery: 'galleri'
 data-importer.ad-hoc-import.transformations.conversion-short.boolean: 'ja / nei'
 data-importer.ad-hoc-import.transformations.empty: (tom)
 data-importer.ad-hoc-import.transformations.failed: Kan ikke konverteres
-data-importer.ad-hoc-import.check.object-id: Objekt-ID
+data-importer.ad-hoc-import.check.object-id: Dataobjekt-ID
 data-importer.ad-hoc-import.check.key: Nøkkel
 data-importer.ad-hoc-import.check.column.row: Rad
 data-importer.ad-hoc-import.check.column.error: Feil
 data-importer.ad-hoc-import.check.column.id: 'ID'
 data-importer.ad-hoc-import.check.column.path: 'Sti'
 data-importer.ad-hoc-import.check.empty-value: '{{field}} er tom'
-data-importer.ad-hoc-import.check.invalid-match-value: '{{field}} «{{value}}» er ingen verdi objekter kan matches etter'
+data-importer.ad-hoc-import.check.invalid-match-value: '{{field}} «{{value}}» er ingen verdi dataobjekter kan matches etter'
 data-importer.ad-hoc-import.check.duplicate-in-file: '{{field}} {{value}} finnes to ganger i filen (rad {{row}})'
-data-importer.ad-hoc-import.check.several-matches: '{{count}} objekter har {{field}} {{value}}'
+data-importer.ad-hoc-import.check.several-matches: '{{count}} dataobjekter har {{field}} {{value}}'
 data-importer.ad-hoc-import.check.found-outside-target-folder: 'Funnet i {{path}}, utenfor {{folder}}'
 data-importer.ad-hoc-import.check.outside-target-folder: 'Funnet utenfor {{folder}}'
-data-importer.ad-hoc-import.check.not-viewable: 'Du har ikke lov til å se objektet med {{field}} {{value}}'
-data-importer.ad-hoc-import.check.unknown-object-id: 'Ingen objekter har ID-en {{value}}'
-data-importer.ad-hoc-import.check.other-class: 'ID-en {{value}} tilhører en mappe eller et objekt av en annen klasse'
-data-importer.ad-hoc-import.check.key-taken: '{{folder}} inneholder allerede et objekt med navnet {{key}}'
-data-importer.ad-hoc-import.check.key-taken-in-file: 'Rad {{row}} oppretter allerede et objekt med navnet {{key}}'
+data-importer.ad-hoc-import.check.not-viewable: 'Du har ikke lov til å se dataobjektet med {{field}} {{value}}'
+data-importer.ad-hoc-import.check.unknown-object-id: 'Ingen dataobjekter har ID-en {{value}}'
+data-importer.ad-hoc-import.check.other-class: 'ID-en {{value}} tilhører en mappe eller et dataobjekt av en annen klasse'
+data-importer.ad-hoc-import.check.key-taken: '{{folder}} inneholder allerede et dataobjekt med navnet {{key}}'
+data-importer.ad-hoc-import.check.key-taken-in-file: 'Rad {{row}} oppretter allerede et dataobjekt med navnet {{key}}'
 data-importer.ad-hoc-import.check.value.not-a-number: '{{field}} «{{value}}» er ikke et tall'
 data-importer.ad-hoc-import.check.value.not-a-date: '{{field}} «{{value}}» er ikke en dato'
 data-importer.ad-hoc-import.check.value.not-yes-no: '{{field}} «{{value}}» er verken ja eller nei'
@@ -608,7 +608,7 @@ data-importer.ad-hoc-import.preview.total: 'Totalt {{total, number}} elementer'
 data-importer.ad-hoc-import.preview.rows-with-errors: Rader med feil
 data-importer.ad-hoc-import.preview.error-mode.skip: Hopp over dem
 data-importer.ad-hoc-import.preview.error-mode.values: Importer dem uten de ugyldige verdiene
-data-importer.ad-hoc-import.preview.import: 'Importer {{count, number}} objekter'
+data-importer.ad-hoc-import.preview.import: 'Importer {{count, number}} dataobjekter'
 data-importer.ad-hoc-import.preview.failed: Filen kunne ikke kontrolleres.
 data-importer.ad-hoc-import.preview.check.running: 'Kontrollerer filen…'
 data-importer.ad-hoc-import.preview.check.reading: 'Leser filen…'
@@ -626,29 +626,29 @@ data-importer.ad-hoc-import.preview.check.not-accepted: Kontrollen kunne ikke st
 data-importer.ad-hoc-import.preview.check.back-to-mapping: Tilbake til mapping
 data-importer.ad-hoc-import.preview.check.file-gone: Filen finnes ikke lenger på serveren. Last den opp på nytt.
 data-importer.ad-hoc-import.preview.check.start-over: Start på nytt
-data-importer.ad-hoc-import.run.importing: 'Importerer {{count, number}} objekter'
+data-importer.ad-hoc-import.run.importing: 'Importerer {{count, number}} dataobjekter'
 data-importer.ad-hoc-import.run.count-of: '{{done, number}} av {{total, number}}'
 data-importer.ad-hoc-import.run.saving: Lagrer
 data-importer.ad-hoc-import.run.background: Kjører i bakgrunnen. Du kan lukke dette vinduet; Studio gir beskjed når importen er ferdig.
 data-importer.ad-hoc-import.run.close-keep-running: Lukk, fortsett å kjøre
-data-importer.ad-hoc-import.run.may-not-save: 'Du har ikke lov til å lagre objekter i {{folder}}'
-data-importer.ad-hoc-import.run.may-not-create: 'Du har ikke lov til å opprette objekter i {{folder}}'
-data-importer.ad-hoc-import.run.may-not-publish: 'Du kan ikke publisere objekter i {{folder}}'
-data-importer.ad-hoc-import.run.may-not-edit-language: 'Du har ikke lov til å redigere språket {{language}} for objekter i {{folder}}'
+data-importer.ad-hoc-import.run.may-not-save: 'Du har ikke lov til å lagre dataobjekter i {{folder}}'
+data-importer.ad-hoc-import.run.may-not-create: 'Du har ikke lov til å opprette dataobjekter i {{folder}}'
+data-importer.ad-hoc-import.run.may-not-publish: 'Du har ikke lov til å publisere dataobjekter i {{folder}}'
+data-importer.ad-hoc-import.run.may-not-edit-language: 'Du har ikke lov til å redigere språket {{language}} for dataobjekter i {{folder}}'
 data-importer.ad-hoc-import.run.left-out-by-listener: En listener for importen utelot denne raden
 data-importer.ad-hoc-import.run.cannot-go-on: Importen kunne ikke fortsette med denne filen
-data-importer.ad-hoc-import.run.must-be-unique: En verdi må være unik, og et annet objekt har den
+data-importer.ad-hoc-import.run.must-be-unique: En verdi må være unik, og et annet dataobjekt har den
 data-importer.ad-hoc-import.run.save-failed: 'Lagring mislyktes: {{reason}}'
 data-importer.ad-hoc-import.run.save-failed-unknown: Lagring mislyktes; detaljene står i applikasjonsloggen
 data-importer.ad-hoc-import.result.complete: Import fullført
-data-importer.ad-hoc-import.result.objects-from: 'objekter importert fra {{file}}'
+data-importer.ad-hoc-import.result.objects-from: 'dataobjekter importert fra {{file}}'
 data-importer.ad-hoc-import.result.saved-as: 'Lagret som {{user}} · {{time}}'
 data-importer.ad-hoc-import.result.updated: Oppdatert
 data-importer.ad-hoc-import.result.created-in: 'Opprettet i {{folder}}'
 data-importer.ad-hoc-import.result.skipped: Hoppet over i forhåndsvisningen
 data-importer.ad-hoc-import.result.open-folder: Åpne mappe
 data-importer.ad-hoc-import.result.download-rows: Last ned rader
-data-importer.ad-hoc-import.result.history: Hvert objekt beholder versjonshistorikken sin.
+data-importer.ad-hoc-import.result.history: Hvert dataobjekt beholder versjonshistorikken sin.
 data-importer.ad-hoc-import.result.not-saved_one: '{{count, number}} rad ble ikke lagret.'
 data-importer.ad-hoc-import.result.not-saved_other: '{{count, number}} rader ble ikke lagret.'
 data-importer.ad-hoc-import.result.others-saved: De andre er lagret, hver med sin versjonshistorikk.
@@ -669,12 +669,12 @@ data-importer.ad-hoc-import.saved-objects.updated: '{{count, number}} oppdatert'
 data-importer.ad-hoc-import.saved-objects.created: '{{count, number}} opprettet'
 data-importer.ad-hoc-import.saved-objects.imported-by: 'Importert {{time}} av {{user}} · kolonner: feltene filen skrev'
 data-importer.ad-hoc-import.saved-objects.export: 'Eksporter CSV'
-data-importer.ad-hoc-import.saved-objects.filtered: 'Mappens tabell, filtrert på objektene i denne importen'
+data-importer.ad-hoc-import.saved-objects.filtered: 'Mappens tabell, filtrert på dataobjektene i denne importen'
 data-importer.ad-hoc-import.saved-objects.modified: 'Endret'
 data-importer.ad-hoc-import.saved-objects.path: 'Sti'
-data-importer.ad-hoc-import.saved-objects.gone: 'Objektene i denne importen kan ikke lenger listes: importen ble lukket, eller den ble avsluttet for mer enn en uke siden.'
+data-importer.ad-hoc-import.saved-objects.gone: 'Dataobjektene i denne importen kan ikke lenger listes: importen ble lukket, eller den ble avsluttet for mer enn en uke siden.'
 data-importer.ad-hoc-import.run.branch.written: Skrevet inn i en gren
-data-importer.ad-hoc-import.run.branch.objects: '{{count, number}} objekter'
+data-importer.ad-hoc-import.run.branch.objects: '{{count, number}} dataobjekter'
 data-importer.ad-hoc-import.run.branch.checking: 'Kontrollerer: rettigheter, nøkler, verdier'
 data-importer.ad-hoc-import.run.branch.merging: 'Slår sammen som {{user}}'
 data-importer.ad-hoc-import.decision.cannot-be-saved_one: '{{count, number}} rad kan ikke lagres.'
@@ -689,9 +689,9 @@ data-importer.ad-hoc-import.decision.merge_one: 'Slå sammen {{count, number}} r
 data-importer.ad-hoc-import.decision.merge_other: 'Slå sammen {{count, number}} rader, utelat {{failed, number}}'
 data-importer.ad-hoc-import.decision.waiting: 'En import av {{file}} til denne mappen venter på din avgjørelse.'
 data-importer.ad-hoc-import.merge.branch-name: 'Ad hoc-import: {{file}} til {{folder}}'
-data-importer.ad-hoc-import.merge.object-gone: Objektet finnes ikke lenger
+data-importer.ad-hoc-import.merge.object-gone: Dataobjektet finnes ikke lenger
 data-importer.ad-hoc-import.merge.invalid-value: En verdi i denne raden kan ikke lagres
-data-importer.ad-hoc-import.merge.missing-new-object: Den viser til et objekt som importen ikke oppretter
+data-importer.ad-hoc-import.merge.missing-new-object: Den viser til et dataobjekt som importen ikke oppretter
 data-importer.ad-hoc-import.merge.interrupted: Importen ble avsluttet før denne raden ble lagret
 data-importer.ad-hoc-import.merge.notice: 'Importen kunne ikke slås sammen: {{reason}}'
 data-importer.ad-hoc-import.merge.timed-out: Sammenslåingen ble ikke ferdig i tide. Be en administrator om å kontrollere bakgrunnsprosessen.

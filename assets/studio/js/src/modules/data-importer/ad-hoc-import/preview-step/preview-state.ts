@@ -97,7 +97,7 @@ export const isSkipped = (row: CheckRow, mode: ErrorMode): boolean =>
   row.action === null || row.blocked || (mode === 'skip' && row.invalid.length > 0)
 
 /**
- * A field's cell: its value after the import, with the one before where the import changes it. A row the import
+ * A field's cell: its value after the import, with the one before where the import changes an object that exists. A row the import
  * cannot match, and a value its field cannot take, show what the file has.
  */
 export const cellText = (row: CheckRow, field: number): string => {
@@ -106,7 +106,8 @@ export const cellText = (row: CheckRow, field: number): string => {
     return ''
   }
   const after = value.new ?? ''
-  if (row.action === null || row.invalid.some((invalid) => invalid.field === field)) {
+  // a new object has no value before: the arrow would only say so
+  if (row.action === null || row.action === 'create' || row.invalid.some((invalid) => invalid.field === field)) {
     return after
   }
   if (value.old === value.new) {

@@ -338,8 +338,8 @@ describe('the file step without a file', () => {
     expect(importTabState(TAB_ID)).toEqual({ inProgress: false, title: 'Import file into Products / Outdoor' })
     expect(screen.getByText('File', { selector: 'li' }).getAttribute('aria-current')).toBe('step')
     expect(screen.getByLabelText('drop zone')).toBeTruthy()
-    expect(screen.getByRole('region', { name: 'Objects' })).toBeTruthy()
-    expect(screen.getByText('Found objects are updated where they are.')).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Data objects' })).toBeTruthy()
+    expect(screen.getByText('Found data objects are updated where they are.')).toBeTruthy()
     expect(screen.getByText('Empty: the folder you clicked.')).toBeTruthy()
   })
 
@@ -427,7 +427,7 @@ describe('uploading', () => {
     expect(screen.getByText('XLSX')).toBeTruthy()
     expect(screen.getByText('64 % · 54 of 84 KB')).toBeTruthy()
     expect(screen.getByRole<HTMLProgressElement>('progressbar').value).toBe(64)
-    expect(screen.queryByRole('region', { name: 'Objects' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Data objects' })).toBeNull()
     expect((nextButton() as HTMLButtonElement).disabled).toBe(true)
   })
 
@@ -526,7 +526,7 @@ describe('a CSV the server read', () => {
     renderTab()
     await dropAndRead(csv)
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Object ID' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Data object ID' }))
     expect(screen.queryByLabelText('Field')).toBeNull()
     expect((nextButton() as HTMLButtonElement).disabled).toBe(true)
 
@@ -722,7 +722,7 @@ describe('changing the settings', () => {
     expect(within(screen.getByRole('alert')).getByText('This file cannot be read as CSV.')).toBeTruthy()
     expect(screen.getByLabelText('Delimiter')).toBeTruthy()
     expect(screen.queryByRole('table')).toBeNull()
-    expect(screen.queryByRole('region', { name: 'Objects' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Data objects' })).toBeNull()
     expect((nextButton() as HTMLButtonElement).disabled).toBe(true)
   })
 
@@ -936,7 +936,7 @@ describe('a refused file', () => {
     expect(screen.getByRole('alert').textContent).toContain('This sheet reaches too far for an ad hoc import.')
     expect(screen.queryByLabelText('Sheet')).toBeNull()
     expect(screen.queryByRole('table')).toBeNull()
-    expect(screen.queryByRole('region', { name: 'Objects' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Data objects' })).toBeNull()
     expect((nextButton() as HTMLButtonElement).disabled).toBe(true)
   })
 
@@ -983,7 +983,7 @@ describe('a refused file', () => {
 
     expect(mockDeleteFile).not.toHaveBeenCalled()
     expect(screen.getByLabelText('drop zone')).toBeTruthy()
-    expect(screen.getByRole('region', { name: 'Objects' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Data objects' })).toBeTruthy()
   })
 })
 
@@ -1092,7 +1092,7 @@ describe('the mapping step', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Field for Bezeichnung' }))
     fireEvent.click(within(screen.getByRole('complementary', { name: 'Column Bezeichnung' })).getByRole('button', { name: 'Remove field' }))
 
-    expect(screen.getByText('1 column not decided yet: choose a field or “Don’t import”')).toBeTruthy()
+    expect(screen.getByText('1 column not decided yet: choose a field or “Skip”')).toBeTruthy()
   })
 
   it('names the file in the title from the mapping on', async () => {
@@ -1156,7 +1156,7 @@ describe('the mapping step', () => {
 
     expect((nextButton() as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByRole('img', { name: 'Cannot go into its field yet' })).toBeTruthy()
-    expect(screen.getByText('1 column cannot go into its field: add a transformation, choose another field or “Don’t import”')).toBeTruthy()
+    expect(screen.getByText('1 column cannot go into its field: add a transformation, choose another field or “Skip”')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Transformations of Bezeichnung' })).toBeTruthy()
 
     pickField('Bezeichnung', 'Title')
@@ -1394,7 +1394,7 @@ describe('the preview step', () => {
     await settle()
   }
 
-  const importButton = (): HTMLButtonElement => screen.getByRole<HTMLButtonElement>('button', { name: /^Import \d+ objects$/ })
+  const importButton = (): HTMLButtonElement => screen.getByRole<HTMLButtonElement>('button', { name: /^Import \d+ data objects$/ })
 
   it('checks every row of the file in the background with the mapping as it stands and shows what the import would do', async () => {
     await toPreview()
@@ -1431,7 +1431,7 @@ describe('the preview step', () => {
     expect(screen.getByText('All 4 rows checked')).toBeTruthy()
     expect(screen.getByText('SKU NH-1001 is in the file twice (row 2)')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Next' })).toBeNull()
-    expect(importButton().textContent).toBe('Import 2 objects')
+    expect(importButton().textContent).toBe('Import 2 data objects')
     expect(importButton().disabled).toBe(false)
   })
 
@@ -1441,7 +1441,7 @@ describe('the preview step', () => {
 
     select('Rows with errors', 'values')
 
-    expect(importButton().textContent).toBe('Import 3 objects')
+    expect(importButton().textContent).toBe('Import 3 data objects')
     expect(screen.getByText('update, without Title')).toBeTruthy()
   })
 
@@ -1509,7 +1509,7 @@ describe('the preview step', () => {
     const alert = screen.getByRole('alert')
     expect(alert.textContent).toContain('The file could not be checked.')
     expect(alert.textContent).toContain('Field color cannot be imported into.')
-    expect(importButton().textContent).toBe('Import 0 objects')
+    expect(importButton().textContent).toBe('Import 0 data objects')
     expect(importButton().disabled).toBe(true)
     expect(within(alert).getByRole('button', { name: 'Check again' })).toBeTruthy()
 
@@ -1561,7 +1561,7 @@ describe('the preview step', () => {
     let summary: object | undefined = checkSummary
     mockLoadCheckSummary.mockImplementation(cachedQuery(() => summary))
     await toPreview()
-    expect(importButton().textContent).toBe('Import 2 objects')
+    expect(importButton().textContent).toBe('Import 2 data objects')
 
     summary = undefined
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
@@ -1571,7 +1571,7 @@ describe('the preview step', () => {
 
     expect(mockStartCheck).toHaveBeenCalledTimes(2)
     expect(screen.queryByText('All 4 rows checked')).toBeNull()
-    expect(importButton().textContent).toBe('Import 0 objects')
+    expect(importButton().textContent).toBe('Import 0 data objects')
     expect(importButton().disabled).toBe(true)
   })
 
@@ -1688,7 +1688,7 @@ describe('the preview step', () => {
         fileId: 'file-1',
         bundleDataImporterAdHocImportRunParameters: expect.objectContaining({ errorMode: 'skip', fileName: 'prices.csv', settings: expect.objectContaining({ folderId: 77, matchField: 'sku' }) })
       })
-      expect(screen.getByText('Importing 2 objects')).toBeTruthy()
+      expect(screen.getByText('Importing 2 data objects')).toBeTruthy()
       expect(mockLoadRun).toHaveBeenLastCalledWith({ fileId: 'file-1' }, { skip: false, pollingInterval: 1000 })
       expect(screen.getByRole('button', { name: 'Close, keep running' })).toBeTruthy()
     })
@@ -1843,7 +1843,7 @@ describe('the preview step', () => {
         updated: 1,
         failed: 1,
         throughBranch: true,
-        failures: [{ row: 3, matchValue: 'NH-1077', action: 'update', message: 'You may not save objects in /Products/Archive' }]
+        failures: [{ row: 3, matchValue: 'NH-1077', action: 'update', message: 'You may not save data objects in /Products/Archive' }]
       })
 
       it('shows the rows that cannot be saved and stops asking while the user decides', async () => {
@@ -1851,7 +1851,7 @@ describe('the preview step', () => {
         await startImport()
 
         expect(screen.getByText('1 row cannot be saved.')).toBeTruthy()
-        expect(screen.getByText('You may not save objects in /Products/Archive')).toBeTruthy()
+        expect(screen.getByText('You may not save data objects in /Products/Archive')).toBeTruthy()
         expect(mockLoadRun).toHaveBeenLastCalledWith({ fileId: 'file-1' }, { skip: false, pollingInterval: 0 })
         expect(screen.getByRole('link', { name: 'Download failed rows (1)' })).toBeTruthy()
       })
@@ -1865,7 +1865,7 @@ describe('the preview step', () => {
             updated: 4,
             failed: 1,
             throughBranch: true,
-            failures: [{ row: 3, matchValue: 'NH-1077', action: 'create', message: 'You may not save objects in /Products/Archive' }]
+            failures: [{ row: 3, matchValue: 'NH-1077', action: 'create', message: 'You may not save data objects in /Products/Archive' }]
           })
         })
         await startImport()
@@ -1993,7 +1993,7 @@ describe('the preview step', () => {
       await startImport()
 
       expect(mockTrackError).toHaveBeenCalled()
-      expect(screen.queryByText('Importing 2 objects')).toBeNull()
+      expect(screen.queryByText('Importing 2 data objects')).toBeNull()
       expect(importButton()).toBeTruthy()
     })
 

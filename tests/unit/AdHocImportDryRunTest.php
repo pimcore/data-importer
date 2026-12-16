@@ -118,7 +118,7 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
 
     private const string FOUND_ELSEWHERE = 'Found in ' . self::ELSEWHERE . ', outside ' . self::TARGET;
 
-    private const string SKU_FOLDER_TAKEN = self::TARGET . ' already holds an object named SKU-FOLDER';
+    private const string SKU_FOLDER_TAKEN = self::TARGET . ' already holds a data object named SKU-FOLDER';
 
     private const string SECRET_NAME = 'Secret name';
 
@@ -217,7 +217,7 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
 
         $this->assertSame(
             [4 => 'sku SKU-1 is in the file twice (row 2)',
-                7 => '2 objects have sku SKU-TWICE',
+                7 => '2 data objects have sku SKU-TWICE',
                 8 => self::FOUND_ELSEWHERE,
                 9 => 'sku is empty',
                 10 => self::SKU_FOLDER_TAKEN],
@@ -259,7 +259,7 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         )));
         $this->assertSame('update', $xlsxRows[2]['action']);
         $this->assertSame(['old' => 'Chair', 'new' => 'Stool'], $xlsxRows[2]['values'][0]);
-        $this->assertSame('No object has the ID 999999999', $xlsxRows[3]['error']);
+        $this->assertSame('No data object has the ID 999999999', $xlsxRows[3]['error']);
 
         $this->assertSame($before, $this->snapshot(), self::NOTHING_WRITTEN);
     }
@@ -465,7 +465,7 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         );
         $this->assertSame(['old' => null, 'new' => 'SKU-1'], $rows[2]['values'][0]);
         $this->assertSame(
-            [4 => 'Row 3 already creates an object named SKU-NEW',
+            [4 => 'Row 3 already creates a data object named SKU-NEW',
                 5 => self::SKU_FOLDER_TAKEN,
                 6 => 'Key is empty'],
             array_map(
@@ -503,7 +503,7 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         );
         $this->assertSame(['old' => null, 'new' => 'Armchair'], $rows[2]['values'][0]);
         $this->assertSame(
-            [4 => 'Row 3 already creates an object named SKU-NEW',
+            [4 => 'Row 3 already creates a data object named SKU-NEW',
                 5 => self::SKU_FOLDER_TAKEN,
                 6 => 'Key is empty'],
             array_map(
@@ -1036,7 +1036,7 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
 
         $rows = $this->byRow($this->service()->dryRun($fileId, $this->matchedByTitle()));
 
-        $this->assertStringStartsWith('You may not view the object with', (string) $rows[2]['error']);
+        $this->assertStringStartsWith('You may not view the data object with', (string) $rows[2]['error']);
         $this->assertStringEndsWith('Chair', (string) $rows[2]['error']);
         $this->assertNull($rows[3]['error']);
         $this->assertSame('update', $rows[3]['action']);
@@ -1506,7 +1506,7 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
 
         $rows = $this->byRow($response);
         $this->assertNull($rows[2]['action']);
-        $this->assertSame('You may not view the object with sku SKU-HIDDEN', $rows[2]['error']);
+        $this->assertSame('You may not view the data object with sku SKU-HIDDEN', $rows[2]['error']);
         $this->assertSame([['old' => null, 'new' => 'Armchair']], $rows[2]['values'], 'only the file\'s value');
         $this->assertStringNotContainsString(self::SECRET_NAME, (string) json_encode($response->getRows()));
         $this->assertStringNotContainsString('hidden', (string) json_encode($rows[2]));
@@ -1571,10 +1571,10 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $this->assertSame('update', $rows[2]['action'], 'an object the user may view is updated');
         $this->assertSame(
             [
-                3 => 'You may not view the object with Object ID ' . $hidden->getId(),
+                3 => 'You may not view the data object with Data object ID ' . $hidden->getId(),
                 4 => self::FOUND_OUTSIDE_TARGET,
-                5 => 'The ID ' . $ofOtherClass->getId() . ' belongs to a folder or an object of another class',
-                6 => 'No object has the ID 999999999',
+                5 => 'The ID ' . $ofOtherClass->getId() . ' belongs to a folder or a data object of another class',
+                6 => 'No data object has the ID 999999999',
             ],
             array_map(static fn (array $row): ?string => $row['error'], array_slice($rows, 1, null, true))
         );
@@ -1589,7 +1589,7 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
 
         $row = $response->getRows()[0];
         $this->assertNull($row['action']);
-        $this->assertSame('2 objects have sku SKU-SHARED', $row['error'], 'the hidden match is counted');
+        $this->assertSame('2 data objects have sku SKU-SHARED', $row['error'], 'the hidden match is counted');
         $this->assertSame([['old' => null, 'new' => 'Desk']], $row['values']);
         $this->assertStringNotContainsString(self::SECRET_NAME, (string) json_encode($response->getRows()));
         $this->assertStringNotContainsString('Shared name', (string) json_encode($response->getRows()));

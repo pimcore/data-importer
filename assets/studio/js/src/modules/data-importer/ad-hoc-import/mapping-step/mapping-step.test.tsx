@@ -229,7 +229,7 @@ describe('the mapping step', () => {
 
     expect(screen.queryByRole('button', { name: 'Field for Artikelnr' })).toBeNull()
     expect(within(matchRowOf('Artikelnr')).getByText('SKU')).toBeTruthy()
-    expect(within(matchRowOf('Artikelnr')).queryByText('Finds the objects')).toBeNull()
+    expect(within(matchRowOf('Artikelnr')).queryByText('Finds the data objects')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Don’t import Artikelnr' })).toBeNull()
   })
 
@@ -244,7 +244,7 @@ describe('the mapping step', () => {
   it('shows the object ID for a match column when matching by it', () => {
     render(<Stateful initial={ createMapping(inspected, { ...objects, matchBy: 'id' }, loaded) } />)
 
-    expect(within(matchRowOf('Artikelnr')).getByText('Object ID')).toBeTruthy()
+    expect(within(matchRowOf('Artikelnr')).getByText('Data object ID')).toBeTruthy()
   })
 
   it('takes the auto mark away once the field is changed by hand', () => {

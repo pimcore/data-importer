@@ -132,7 +132,7 @@ describe('what a column is stored as', () => {
     await settle()
 
     expect(screen.getByText('Needs a transformation').className).toBe('value failed')
-    expect(screen.getByText('Add “Load object”')).toBeTruthy()
+    expect(screen.getByText('Add “Load data object”')).toBeTruthy()
   })
 
   it('names no conversion for a value that fits as it is', async () => {

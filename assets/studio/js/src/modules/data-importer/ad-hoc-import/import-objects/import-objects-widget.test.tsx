@@ -100,7 +100,7 @@ describe('the objects an import saved', () => {
     renderWidget()
 
     expect(screen.getByText(/^Imported .* by Jo Doe/).getAttribute('data-ellipsis')).toBeNull()
-    expect(within(screen.getByRole('contentinfo')).getByText('The grid of the folder, filtered to the objects of this import').getAttribute('data-ellipsis')).toBeNull()
+    expect(within(screen.getByRole('contentinfo')).getByText('The grid of the folder, filtered to the data objects of this import').getAttribute('data-ellipsis')).toBeNull()
   })
 
   it('switches to the created objects from their first page, and exports those', () => {

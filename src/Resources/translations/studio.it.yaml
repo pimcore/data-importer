@@ -363,8 +363,8 @@ data-importer.ad-hoc-import.blocked.no-file: Scegli prima un file.
 data-importer.ad-hoc-import.blocked.reading: Il file è in lettura.
 data-importer.ad-hoc-import.blocked.unreadable: Il file non può essere importato così com'è.
 data-importer.ad-hoc-import.blocked.no-rows: Il file non ha righe da importare.
-data-importer.ad-hoc-import.blocked.no-class: Scegli la classe degli oggetti.
-data-importer.ad-hoc-import.blocked.no-key-column: Scegli la colonna che dà il nome ai nuovi oggetti.
+data-importer.ad-hoc-import.blocked.no-class: Scegli la classe degli oggetti dati.
+data-importer.ad-hoc-import.blocked.no-key-column: Scegli la colonna che dà il nome ai nuovi oggetti dati.
 data-importer.ad-hoc-import.blocked.no-match-column: Scegli la colonna per la corrispondenza.
 data-importer.ad-hoc-import.blocked.no-match-field: Scegli il campo per la corrispondenza.
 data-importer.ad-hoc-import.blocked.configuration: Scegli una configurazione adatta al file.
@@ -389,23 +389,23 @@ data-importer.ad-hoc-import.settings.escape: Carattere di escape
 data-importer.ad-hoc-import.settings.sheet: Foglio
 data-importer.ad-hoc-import.settings.column-names: Nomi delle colonne
 data-importer.ad-hoc-import.settings.in-first-row: nella prima riga
-data-importer.ad-hoc-import.objects.title: Oggetti
+data-importer.ad-hoc-import.objects.title: Oggetti dati
 data-importer.ad-hoc-import.objects.class: Classe
-data-importer.ad-hoc-import.objects.match-by: Abbina gli oggetti esistenti per
-data-importer.ad-hoc-import.objects.match-by.object-id: ID oggetto
+data-importer.ad-hoc-import.objects.match-by: Abbina gli oggetti dati esistenti per
+data-importer.ad-hoc-import.objects.match-by.object-id: ID oggetto dati
 data-importer.ad-hoc-import.objects.match-by.field: Campo
 data-importer.ad-hoc-import.objects.match-by.none: Non abbinare
 data-importer.ad-hoc-import.objects.from-column: dalla colonna
 data-importer.ad-hoc-import.objects.after-the-file: dopo il file
-data-importer.ad-hoc-import.objects.match-hint: Gli oggetti trovati vengono aggiornati dove si trovano.
+data-importer.ad-hoc-import.objects.match-hint: Gli oggetti dati trovati vengono aggiornati dove si trovano.
 data-importer.ad-hoc-import.objects.key-from-column: chiave dalla colonna
-data-importer.ad-hoc-import.objects.key-help: La chiave è il nome dell'oggetto nell'albero. Senza colonna, ogni nuovo oggetto riceve un nome automatico.
-data-importer.ad-hoc-import.objects.create-only-hint: Ogni riga crea un nuovo oggetto, denominato con il valore della colonna.
-data-importer.ad-hoc-import.objects.new-objects-in: Nuovi oggetti in
+data-importer.ad-hoc-import.objects.key-help: La chiave è il nome dell'oggetto dati nell'albero; ogni nuovo oggetto dati la prende da questa colonna.
+data-importer.ad-hoc-import.objects.create-only-hint: Ogni riga crea un nuovo oggetto dati, denominato con il valore della colonna.
+data-importer.ad-hoc-import.objects.new-objects-in: Nuovi oggetti dati in
 data-importer.ad-hoc-import.objects.optional: (facoltativo)
 data-importer.ad-hoc-import.objects.new-objects-hint: 'Vuoto: la cartella su cui si è fatto clic.'
-data-importer.ad-hoc-import.objects.publish-new: Pubblica i nuovi oggetti
-data-importer.ad-hoc-import.objects.publish-new-hint: 'Disattivato: i nuovi oggetti vengono salvati non pubblicati. Gli oggetti esistenti mantengono il loro stato. Pubblicare richiede il permesso di pubblicazione e tutti i campi obbligatori.'
+data-importer.ad-hoc-import.objects.publish-new: Pubblica i nuovi oggetti dati
+data-importer.ad-hoc-import.objects.publish-new-hint: 'Disattivato: i nuovi oggetti dati vengono salvati non pubblicati. Gli oggetti dati esistenti restano pubblicati o non pubblicati come prima. Pubblicare richiede il permesso di pubblicazione e tutti i campi obbligatori.'
 data-importer.ad-hoc-import.mapping.map-here: Mappa le colonne qui
 data-importer.ad-hoc-import.mapping.use-configuration: Usa una configurazione Data Importer
 data-importer.ad-hoc-import.mapping.filter.all: 'Da importare {{count}}'
@@ -422,8 +422,8 @@ data-importer.ad-hoc-import.mapping.use-suggestion: 'Usare {{field}}?'
 data-importer.ad-hoc-import.mapping.use-suggestion.lead: 'Usare'
 data-importer.ad-hoc-import.mapping.use-suggestion.end: '?'
 data-importer.ad-hoc-import.mapping.change-field: 'Cambia campo'
-data-importer.ad-hoc-import.mapping.object-id: ID oggetto
-data-importer.ad-hoc-import.mapping.match: Trova gli oggetti
+data-importer.ad-hoc-import.mapping.object-id: ID oggetto dati
+data-importer.ad-hoc-import.mapping.match: Trova gli oggetti dati
 data-importer.ad-hoc-import.mapping.auto: auto
 data-importer.ad-hoc-import.mapping.not-imported: 'Non importate ({{count}})'
 data-importer.ad-hoc-import.mapping.not-imported.show: Mostra e ripristina
@@ -452,11 +452,11 @@ data-importer.ad-hoc-import.mapping.head.stored-as: 'Salvato come'
 data-importer.ad-hoc-import.mapping.sample: 'es. “{{value}}”'
 data-importer.ad-hoc-import.mapping.skip: Salta
 data-importer.ad-hoc-import.mapping.skip-column: 'Non importare {{column}}'
-data-importer.ad-hoc-import.mapping.undecided: '{{count}} colonne non ancora decise: scegliere un campo o “Non importare”'
-data-importer.ad-hoc-import.mapping.undecided-one: '1 colonna non ancora decisa: scegliere un campo o “Non importare”'
+data-importer.ad-hoc-import.mapping.undecided: '{{count}} colonne non ancora decise: scegliere un campo o “Salta”'
+data-importer.ad-hoc-import.mapping.undecided-one: '1 colonna non ancora decisa: scegliere un campo o “Salta”'
 data-importer.ad-hoc-import.mapping.all-decided: Ogni colonna è decisa
-data-importer.ad-hoc-import.mapping.unfit: '{{count}} colonne non possono andare nel loro campo: aggiungere una trasformazione, scegliere un altro campo o “Non importare”'
-data-importer.ad-hoc-import.mapping.unfit-one: '1 colonna non può andare nel suo campo: aggiungere una trasformazione, scegliere un altro campo o “Non importare”'
+data-importer.ad-hoc-import.mapping.unfit: '{{count}} colonne non possono andare nel loro campo: aggiungere una trasformazione, scegliere un altro campo o “Salta”'
+data-importer.ad-hoc-import.mapping.unfit-one: '1 colonna non può andare nel suo campo: aggiungere una trasformazione, scegliere un altro campo o “Salta”'
 data-importer.ad-hoc-import.mapping.does-not-fit: Non può ancora andare nel suo campo
 data-importer.ad-hoc-import.mapping.panel.aria: 'Colonna {{column}}'
 data-importer.ad-hoc-import.mapping.panel.column: Colonna
@@ -481,19 +481,19 @@ data-importer.ad-hoc-import.configuration.choose: Scegli una configurazione
 data-importer.ad-hoc-import.configuration.none: Non esiste alcuna configurazione di importazione di oggetti dati utilizzabile.
 data-importer.ad-hoc-import.configuration.load-failed: Impossibile caricare le configurazioni.
 data-importer.ad-hoc-import.configuration.unusable-detail: '{{class}} · {{reason}}'
-data-importer.ad-hoc-import.configuration.unusable.class: non è consentito creare oggetti della sua classe
-data-importer.ad-hoc-import.configuration.unusable.matching: non trova gli oggetti tramite il loro ID o un campo in tutte le cartelle
-data-importer.ad-hoc-import.configuration.unusable.folder: non crea i nuovi oggetti in un'unica cartella
-data-importer.ad-hoc-import.configuration.unusable.folder-missing: la sua cartella per i nuovi oggetti non esiste
-data-importer.ad-hoc-import.configuration.unusable.folder-not-allowed: non è consentito creare oggetti nella sua cartella
+data-importer.ad-hoc-import.configuration.unusable.class: non è consentito creare oggetti dati della sua classe
+data-importer.ad-hoc-import.configuration.unusable.matching: non trova gli oggetti dati tramite il loro ID o un campo in tutte le cartelle
+data-importer.ad-hoc-import.configuration.unusable.folder: non crea i nuovi oggetti dati in un'unica cartella
+data-importer.ad-hoc-import.configuration.unusable.folder-missing: la sua cartella per i nuovi oggetti dati non esiste
+data-importer.ad-hoc-import.configuration.unusable.folder-not-allowed: non è consentito creare oggetti dati nella sua cartella
 data-importer.ad-hoc-import.configuration.unusable.match-column: 'il file non ha una colonna {{column}} per l''abbinamento'
 data-importer.ad-hoc-import.configuration.unusable.format-csv: 'non è adatta a un file CSV'
 data-importer.ad-hoc-import.configuration.unusable.format-xlsx: 'non è adatta a un file XLSX'
 data-importer.ad-hoc-import.configuration.replaces: Usata così com'è, in sola lettura; la sua classe, l'abbinamento e la cartella sostituiscono quelli di File.
-data-importer.ad-hoc-import.configuration.match-object-id: 'ID oggetto dalla colonna {{column}}'
+data-importer.ad-hoc-import.configuration.match-object-id: 'ID oggetto dati dalla colonna {{column}}'
 data-importer.ad-hoc-import.configuration.match-field: '{{field}} dalla colonna {{column}}'
 data-importer.ad-hoc-import.configuration.match-field-language: '{{field}} ({{language}}) dalla colonna {{column}}'
-data-importer.ad-hoc-import.configuration.match-none: Ogni riga crea un nuovo oggetto, con la chiave dalla colonna del passaggio File
+data-importer.ad-hoc-import.configuration.match-none: Ogni riga crea un nuovo oggetto dati, con la chiave dalla colonna del passaggio File
 data-importer.ad-hoc-import.configuration.missing-columns: 'Colonne che legge ma che il file non ha: {{columns}}'
 data-importer.ad-hoc-import.configuration.missing-columns-one: 'In questo file manca 1 colonna letta dalla configurazione: {{columns}}. Quel campo resta invariato.'
 data-importer.ad-hoc-import.configuration.field-count: '{{count}} campi'
@@ -514,7 +514,7 @@ data-importer.ad-hoc-import.configuration.format.sheet: 'foglio “{{sheet}}”'
 data-importer.ad-hoc-import.configuration.format.header-row: 'riga di intestazione 1'
 data-importer.ad-hoc-import.configuration.format.matches: 'corrisponde al file'
 data-importer.ad-hoc-import.configuration.match-by: 'Abbina per'
-data-importer.ad-hoc-import.configuration.new-objects-go-to: 'I nuovi oggetti vanno in'
+data-importer.ad-hoc-import.configuration.new-objects-go-to: 'I nuovi oggetti dati vanno in'
 data-importer.ad-hoc-import.configuration.mapping: 'Mappatura'
 data-importer.ad-hoc-import.configuration.mapping-count: '{{count}} campi, {{transformed}} con trasformazioni'
 data-importer.ad-hoc-import.configuration.mapping-count-one: '1 campo, {{transformed}} con trasformazioni'
@@ -533,7 +533,7 @@ data-importer.ad-hoc-import.transformations.type.trim: Trim
 data-importer.ad-hoc-import.transformations.type.stringReplace: Sostituisci testo
 data-importer.ad-hoc-import.transformations.type.conditionalConversion: Mappa valori
 data-importer.ad-hoc-import.transformations.type.explode: Dividi in un elenco
-data-importer.ad-hoc-import.transformations.type.loadDataObject: Carica oggetto
+data-importer.ad-hoc-import.transformations.type.loadDataObject: Carica oggetto dati
 data-importer.ad-hoc-import.transformations.type.loadAsset: Carica asset
 data-importer.ad-hoc-import.transformations.trim.mode: Rimuovi spazi
 data-importer.ad-hoc-import.transformations.trim.mode.both: A entrambe le estremità
@@ -563,23 +563,23 @@ data-importer.ad-hoc-import.transformations.conversion-short.gallery: 'galleria'
 data-importer.ad-hoc-import.transformations.conversion-short.boolean: 'sì / no'
 data-importer.ad-hoc-import.transformations.empty: (vuoto)
 data-importer.ad-hoc-import.transformations.failed: Impossibile convertire
-data-importer.ad-hoc-import.check.object-id: ID oggetto
+data-importer.ad-hoc-import.check.object-id: ID oggetto dati
 data-importer.ad-hoc-import.check.key: Chiave
 data-importer.ad-hoc-import.check.column.row: Riga
 data-importer.ad-hoc-import.check.column.error: Errore
 data-importer.ad-hoc-import.check.column.id: 'ID'
 data-importer.ad-hoc-import.check.column.path: 'Percorso'
 data-importer.ad-hoc-import.check.empty-value: '{{field}} è vuoto'
-data-importer.ad-hoc-import.check.invalid-match-value: '{{field}} “{{value}}” non è un valore con cui abbinare gli oggetti'
+data-importer.ad-hoc-import.check.invalid-match-value: '{{field}} “{{value}}” non è un valore con cui abbinare gli oggetti dati'
 data-importer.ad-hoc-import.check.duplicate-in-file: '{{field}} {{value}} compare due volte nel file (riga {{row}})'
-data-importer.ad-hoc-import.check.several-matches: '{{count}} oggetti hanno {{field}} {{value}}'
+data-importer.ad-hoc-import.check.several-matches: '{{count}} oggetti dati hanno {{field}} {{value}}'
 data-importer.ad-hoc-import.check.found-outside-target-folder: 'Trovato in {{path}}, al di fuori di {{folder}}'
 data-importer.ad-hoc-import.check.outside-target-folder: 'Trovato al di fuori di {{folder}}'
-data-importer.ad-hoc-import.check.not-viewable: 'Non è consentito visualizzare l''oggetto con {{field}} {{value}}'
-data-importer.ad-hoc-import.check.unknown-object-id: 'Nessun oggetto ha l''ID {{value}}'
-data-importer.ad-hoc-import.check.other-class: 'L''ID {{value}} appartiene a una cartella o a un oggetto di un''altra classe'
-data-importer.ad-hoc-import.check.key-taken: '{{folder}} contiene già un oggetto denominato {{key}}'
-data-importer.ad-hoc-import.check.key-taken-in-file: 'La riga {{row}} crea già un oggetto denominato {{key}}'
+data-importer.ad-hoc-import.check.not-viewable: 'Non è consentito visualizzare l''oggetto dati con {{field}} {{value}}'
+data-importer.ad-hoc-import.check.unknown-object-id: 'Nessun oggetto dati ha l''ID {{value}}'
+data-importer.ad-hoc-import.check.other-class: 'L''ID {{value}} appartiene a una cartella o a un oggetto dati di un''altra classe'
+data-importer.ad-hoc-import.check.key-taken: '{{folder}} contiene già un oggetto dati denominato {{key}}'
+data-importer.ad-hoc-import.check.key-taken-in-file: 'La riga {{row}} crea già un oggetto dati denominato {{key}}'
 data-importer.ad-hoc-import.check.value.not-a-number: '{{field}} “{{value}}” non è un numero'
 data-importer.ad-hoc-import.check.value.not-a-date: '{{field}} “{{value}}” non è una data'
 data-importer.ad-hoc-import.check.value.not-yes-no: '{{field}} “{{value}}” non è né sì né no'
@@ -608,7 +608,7 @@ data-importer.ad-hoc-import.preview.total: 'Totale {{total, number}} elementi'
 data-importer.ad-hoc-import.preview.rows-with-errors: Righe con errori
 data-importer.ad-hoc-import.preview.error-mode.skip: Saltale
 data-importer.ad-hoc-import.preview.error-mode.values: Importale senza i valori non validi
-data-importer.ad-hoc-import.preview.import: 'Importa {{count, number}} oggetti'
+data-importer.ad-hoc-import.preview.import: 'Importa {{count, number}} oggetti dati'
 data-importer.ad-hoc-import.preview.failed: Impossibile controllare il file.
 data-importer.ad-hoc-import.preview.check.running: 'Controllo del file…'
 data-importer.ad-hoc-import.preview.check.reading: 'Lettura del file…'
@@ -626,29 +626,29 @@ data-importer.ad-hoc-import.preview.check.not-accepted: Impossibile avviare il c
 data-importer.ad-hoc-import.preview.check.back-to-mapping: Torna al mapping
 data-importer.ad-hoc-import.preview.check.file-gone: Il file non è più sul server. Caricarlo di nuovo.
 data-importer.ad-hoc-import.preview.check.start-over: Ricomincia
-data-importer.ad-hoc-import.run.importing: 'Importazione di {{count, number}} oggetti'
+data-importer.ad-hoc-import.run.importing: 'Importazione di {{count, number}} oggetti dati'
 data-importer.ad-hoc-import.run.count-of: '{{done, number}} di {{total, number}}'
 data-importer.ad-hoc-import.run.saving: Salvataggio in corso
 data-importer.ad-hoc-import.run.background: Viene eseguita in background. È possibile chiudere questa finestra; Studio avvisa quando l'importazione è terminata.
 data-importer.ad-hoc-import.run.close-keep-running: Chiudi, continua l'esecuzione
-data-importer.ad-hoc-import.run.may-not-save: 'Non è consentito salvare oggetti in {{folder}}'
-data-importer.ad-hoc-import.run.may-not-create: 'Non è consentito creare oggetti in {{folder}}'
-data-importer.ad-hoc-import.run.may-not-publish: 'Non puoi pubblicare oggetti in {{folder}}'
-data-importer.ad-hoc-import.run.may-not-edit-language: 'Non è consentito modificare la lingua {{language}} degli oggetti in {{folder}}'
+data-importer.ad-hoc-import.run.may-not-save: 'Non è consentito salvare oggetti dati in {{folder}}'
+data-importer.ad-hoc-import.run.may-not-create: 'Non è consentito creare oggetti dati in {{folder}}'
+data-importer.ad-hoc-import.run.may-not-publish: 'Non è consentito pubblicare oggetti dati in {{folder}}'
+data-importer.ad-hoc-import.run.may-not-edit-language: 'Non è consentito modificare la lingua {{language}} degli oggetti dati in {{folder}}'
 data-importer.ad-hoc-import.run.left-out-by-listener: Un listener dell'importazione ha escluso questa riga
 data-importer.ad-hoc-import.run.cannot-go-on: L'importazione non ha potuto proseguire con questo file
-data-importer.ad-hoc-import.run.must-be-unique: Un valore deve essere univoco e un altro oggetto lo contiene già
+data-importer.ad-hoc-import.run.must-be-unique: Un valore deve essere univoco e un altro oggetto dati lo contiene già
 data-importer.ad-hoc-import.run.save-failed: 'Salvataggio non riuscito: {{reason}}'
 data-importer.ad-hoc-import.run.save-failed-unknown: Salvataggio non riuscito; i dettagli sono nell'Application Log
 data-importer.ad-hoc-import.result.complete: Importazione completata
-data-importer.ad-hoc-import.result.objects-from: 'oggetti importati da {{file}}'
+data-importer.ad-hoc-import.result.objects-from: 'oggetti dati importati da {{file}}'
 data-importer.ad-hoc-import.result.saved-as: 'Salvato come {{user}} · {{time}}'
 data-importer.ad-hoc-import.result.updated: Aggiornati
 data-importer.ad-hoc-import.result.created-in: 'Creati in {{folder}}'
 data-importer.ad-hoc-import.result.skipped: Saltati nell'anteprima
 data-importer.ad-hoc-import.result.open-folder: Apri cartella
 data-importer.ad-hoc-import.result.download-rows: Scarica righe
-data-importer.ad-hoc-import.result.history: Ogni oggetto conserva la propria cronologia delle versioni.
+data-importer.ad-hoc-import.result.history: Ogni oggetto dati conserva la propria cronologia delle versioni.
 data-importer.ad-hoc-import.result.not-saved_one: '{{count, number}} riga non è stata salvata.'
 data-importer.ad-hoc-import.result.not-saved_other: '{{count, number}} righe non sono state salvate.'
 data-importer.ad-hoc-import.result.others-saved: Le altre sono salvate, ciascuna con la propria cronologia delle versioni.
@@ -669,12 +669,12 @@ data-importer.ad-hoc-import.saved-objects.updated: '{{count, number}} aggiornati
 data-importer.ad-hoc-import.saved-objects.created: '{{count, number}} creati'
 data-importer.ad-hoc-import.saved-objects.imported-by: 'Importato {{time}} da {{user}} · colonne: i campi scritti dal file'
 data-importer.ad-hoc-import.saved-objects.export: 'Esporta CSV'
-data-importer.ad-hoc-import.saved-objects.filtered: 'La griglia della cartella, filtrata sugli oggetti di questa importazione'
+data-importer.ad-hoc-import.saved-objects.filtered: 'La griglia della cartella, filtrata sugli oggetti dati di questa importazione'
 data-importer.ad-hoc-import.saved-objects.modified: 'Modificato'
 data-importer.ad-hoc-import.saved-objects.path: 'Percorso'
-data-importer.ad-hoc-import.saved-objects.gone: 'Gli oggetti di questa importazione non possono più essere elencati: l''importazione è stata chiusa o è terminata più di una settimana fa.'
+data-importer.ad-hoc-import.saved-objects.gone: 'Gli oggetti dati di questa importazione non possono più essere elencati: l''importazione è stata chiusa o è terminata più di una settimana fa.'
 data-importer.ad-hoc-import.run.branch.written: Scritto in un branch
-data-importer.ad-hoc-import.run.branch.objects: '{{count, number}} oggetti'
+data-importer.ad-hoc-import.run.branch.objects: '{{count, number}} oggetti dati'
 data-importer.ad-hoc-import.run.branch.checking: 'Controllo: permessi, chiavi, valori'
 data-importer.ad-hoc-import.run.branch.merging: 'Unione come {{user}}'
 data-importer.ad-hoc-import.decision.cannot-be-saved_one: '{{count, number}} riga non può essere salvata.'
@@ -689,9 +689,9 @@ data-importer.ad-hoc-import.decision.merge_one: 'Unisci {{count, number}} riga, 
 data-importer.ad-hoc-import.decision.merge_other: 'Unisci {{count, number}} righe, escludi {{failed, number}}'
 data-importer.ad-hoc-import.decision.waiting: 'Un''importazione di {{file}} in questa cartella attende la Sua decisione.'
 data-importer.ad-hoc-import.merge.branch-name: 'Importazione ad hoc: {{file}} in {{folder}}'
-data-importer.ad-hoc-import.merge.object-gone: L'oggetto non esiste più
+data-importer.ad-hoc-import.merge.object-gone: L'oggetto dati non esiste più
 data-importer.ad-hoc-import.merge.invalid-value: Un valore di questa riga non può essere salvato
-data-importer.ad-hoc-import.merge.missing-new-object: Fa riferimento a un oggetto che l'importazione non crea
+data-importer.ad-hoc-import.merge.missing-new-object: Fa riferimento a un oggetto dati che l'importazione non crea
 data-importer.ad-hoc-import.merge.interrupted: L'importazione è terminata prima che questa riga fosse salvata
 data-importer.ad-hoc-import.merge.notice: 'Impossibile unire l''importazione: {{reason}}'
 data-importer.ad-hoc-import.merge.timed-out: L'unione non è terminata in tempo. Chiedere a un amministratore di controllare il worker in background.

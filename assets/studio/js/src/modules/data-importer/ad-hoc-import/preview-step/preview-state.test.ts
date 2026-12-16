@@ -231,7 +231,7 @@ describe('the rows of a check', () => {
   it('shows a changed value with the one before, an unchanged one and the file\'s value as they are', () => {
     expect(cellText(updated, 0)).toBe('179.90 → 189.90')
     expect(cellText(updated, 1)).toBe('red')
-    expect(cellText(created, 0)).toBe('— → 129.00')
+    expect(cellText(created, 0)).toBe('129.00')
     expect(cellText(created, 1)).toBe('')
     expect(cellText(unmatched, 0)).toBe('72.00')
     expect(cellText(invalidPrice, 0)).toBe('12,5,0')

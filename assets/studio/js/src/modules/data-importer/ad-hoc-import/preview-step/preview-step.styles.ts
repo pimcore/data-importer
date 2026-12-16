@@ -59,6 +59,12 @@ export const useStyles = createStyles(({ token, css }) => ({
     color: ${token.colorTextTertiary};
     flex-grow: 1;
   `,
+  // the grid's flex box around a cell's text, padded as its own cells are
+  cellBox: css`
+    align-items: center;
+    min-width: 0;
+    padding: 0 ${token.paddingXS}px;
+  `,
   // one line, cut off at the column's edge; the whole value on hover
   cell: css`
     display: block;

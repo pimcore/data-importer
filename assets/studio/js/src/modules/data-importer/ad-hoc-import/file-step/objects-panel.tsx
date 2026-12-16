@@ -19,7 +19,7 @@ import { fieldName, type InspectedFile, type MatchBy, type ObjectsSettings } fro
 
 const CLASS_WIDTH = 200
 const MATCH_WIDTH = 140
-const FOLDER_WIDTH = 300
+const FOLDER_WIDTH = 480
 const FORM_ITEM_STYLE = { marginBottom: 0 }
 
 const useStyles = createStyles(({ token, css }) => ({
@@ -155,7 +155,10 @@ export const ObjectsPanel = ({ inspected, objects, onChange }: ObjectsPanelProps
                 className={ styles.quiet }
                 role="img"
               >
-                <Icon value="help-circle" />
+                <Icon
+                  options={ { width: 14, height: 14 } }
+                  value="help-circle"
+                />
               </span>
             </Tooltip>
           ) }
@@ -185,6 +188,7 @@ export const ObjectsPanel = ({ inspected, objects, onChange }: ObjectsPanelProps
         style={ FORM_ITEM_STYLE }
       >
         <ManyToOneRelationPath
+          allowToClearRelation
           allowedDataObjectTypes={ ['folder'] }
           dataObjectsAllowed
           onChange={ (next) => { onChange({ ...objects, newObjectsFolder: next }) } }
