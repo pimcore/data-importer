@@ -19,6 +19,7 @@ use League\Flysystem\FilesystemOperator;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Branch\BranchMerge;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileStore;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileType;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\CurrentUser;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\MergeFollowMessage;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RecordedRow;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RowFailure;
@@ -190,7 +191,7 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
             $bus,
             $events,
             $objects,
-            $users,
+            new CurrentUser($users),
             $this->locks,
             $logger,
             new WorkerMemory($this->longRunningHelper()),

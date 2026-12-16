@@ -83,7 +83,7 @@ final readonly class AdHocBranchWayParts
             new MessageBus(),
             $dispatcher,
             $objects,
-            new UserResolver(),
+            new CurrentUser(new UserResolver()),
             new LockFactory(new InMemoryStore()),
             $logger,
             new WorkerMemory($tester->grabService(LongRunningHelper::class)),

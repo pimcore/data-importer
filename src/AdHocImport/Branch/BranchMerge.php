@@ -16,6 +16,7 @@ namespace Pimcore\Bundle\DataImporterBundle\AdHocImport\Branch;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileStore;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\ImportPlan;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\BranchMergeInterface;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\CurrentUser;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\MergeFollowMessage;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RecordedRow;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RowFailure;
@@ -27,7 +28,6 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunStoreInterface;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\WorkerMemory;
 use Pimcore\Bundle\DataImporterBundle\Event\DataObject\PostSaveEvent;
 use Pimcore\Bundle\StaticResolverBundle\Models\DataObject\ConcreteObjectResolverInterface;
-use Pimcore\Bundle\StaticResolverBundle\Models\User\UserResolverInterface;
 use Pimcore\Contracts\ChangeControl\BranchServiceInterface;
 use Pimcore\Contracts\ChangeControl\ConflictPolicy;
 use Pimcore\Contracts\ChangeControl\Exception\BranchNotFoundException;
@@ -74,7 +74,7 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
         private MessageBusInterface $bus,
         private EventDispatcherInterface $eventDispatcher,
         private ConcreteObjectResolverInterface $objects,
-        private UserResolverInterface $users,
+        private CurrentUser $users,
         private LockFactory $lockFactory,
         private LoggerInterface $logger,
         private WorkerMemory $memory,
@@ -137,7 +137,8 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
             return;
         }
 
-        $user = $this->users->getById($userId);
+        // a worker follows for long: the user's roles are read again, not taken from an earlier follow
+        $user = $this->users->get($userId);
         if (!$user instanceof User) {
             $this->finish($run, $this->storedFailures($run), null);
 
