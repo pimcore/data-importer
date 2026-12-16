@@ -620,7 +620,7 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $this->assertSame(['colors', 'notes'], array_column($response->getFields(), 'key'));
         [$changed, $created] = $response->getRows();
         $this->assertSame(
-            ['colors “red,blue” is no option of colors', 'notes “far too long a note” does not fit the field'],
+            ['colors “red, blue” is no option of colors', 'notes “far too long a note” does not fit the field'],
             array_column($changed['invalid'], 'message')
         );
         $this->assertSame('create', $created['action']);
