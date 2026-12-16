@@ -239,6 +239,7 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
                 columns={ columns }
                 data={ rows?.items ?? [] }
                 isLoading={ isFetching }
+                resizable
                 setRowId={ rowId }
                 size="small"
               />

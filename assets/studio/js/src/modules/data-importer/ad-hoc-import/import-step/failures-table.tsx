@@ -60,6 +60,7 @@ export const FailuresTable = ({ run, why }: { run: ImportRun, why: string }): Re
       autoWidth
       columns={ columns }
       data={ run.failures }
+      resizable
       setRowId={ (failure: ImportRunFailure) => String(failure.row) }
       size="small"
     />

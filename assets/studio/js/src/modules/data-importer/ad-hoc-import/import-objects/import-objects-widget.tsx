@@ -251,6 +251,7 @@ export const ImportObjectsWidget = ({ fileId, userName, finishedAt, updated, cre
               data={ data?.items ?? [] }
               docked
               isLoading={ isFetching }
+              resizable
               setRowId={ (object: ImportedObject) => String(object.id) }
               size="small"
             />
