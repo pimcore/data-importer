@@ -55,13 +55,13 @@ describe('the menu item', () => {
     const shown = item(folder())
     expect(shown.hidden).toBe(false)
     render(shown.label)
-    expect(screen.getByText('Import file…')).toBeTruthy()
+    expect(screen.getByText('Import File')).toBeTruthy()
     expect(mockIsAllowed).toHaveBeenCalledWith(AD_HOC_IMPORT_PERMISSION)
   })
 
   it('marks its label so its entry gets its own hover', () => {
     render(item(folder()).label)
-    expect(screen.getByText('Import file…').className).toBe('label')
+    expect(screen.getByText('Import File').className).toBe('label')
   })
 
   it('does not show on an object', () => {

@@ -348,7 +348,7 @@ user-management.permissions.plugin_datahub_adapter_dataImporterDataObject: Datah
 user-management.permissions.plugin_data_importer_ad_hoc_import: Ad-hoc-Import
 
 # Ad hoc import
-data-importer.ad-hoc-import.menu-item: Datei importieren…
+data-importer.ad-hoc-import.menu-item: Datei importieren
 data-importer.ad-hoc-import.title: 'Datei in {{path}} importieren'
 data-importer.ad-hoc-import.title-file: '{{file}} in {{path}} importieren'
 data-importer.ad-hoc-import.step.file: Datei

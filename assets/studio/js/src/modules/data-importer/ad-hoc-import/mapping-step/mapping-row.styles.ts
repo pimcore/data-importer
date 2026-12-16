@@ -24,9 +24,18 @@ export const useStyles = createStyles(({ token, css }) => ({
     align-items: center;
     min-height: 40px;
     border-bottom: 1px solid ${token.colorBorderSecondary};
+
+    /* the rows are wide: the one under the pointer is tinted across, so its column and field stay together */
+    &:hover {
+      background: ${token.controlItemBgHover};
+    }
   `,
   active: css`
-    background: ${token.controlItemBgActive};
+    &,
+    &:hover {
+      background: ${token.controlItemBgActive};
+    }
+
     box-shadow: inset 3px 0 0 ${token.colorPrimary};
   `,
   dotCell: css`
