@@ -12,8 +12,9 @@ import { createStyles } from '@pimcore/studio-ui-bundle/app'
 
 // the grid of a row and of the table's head: the columns give way down to what they need, below that the table scrolls
 // sideways, as in a tab next to open side panels
-export const ROW_COLUMNS = '16px minmax(140px, 240px) 24px minmax(180px, 1fr) minmax(120px, 150px) minmax(140px, 200px) minmax(90px, 110px)'
-export const ROW_MIN_WIDTH = 16 + 140 + 24 + 180 + 120 + 140 + 90
+// the field and what its value is stored as share the room left, the field a little more
+export const ROW_COLUMNS = '16px minmax(140px, 240px) 24px minmax(220px, 3fr) minmax(120px, 150px) minmax(160px, 2fr) minmax(90px, 110px)'
+export const ROW_MIN_WIDTH = 16 + 140 + 24 + 220 + 120 + 160 + 90
 
 export const useStyles = createStyles(({ token, css }) => ({
   row: css`
@@ -62,6 +63,14 @@ export const useStyles = createStyles(({ token, css }) => ({
   `,
   arrow: css`
     color: ${token.colorTextDescription};
+  `,
+  // the language and the store key at the cell's end, so they line up from row to row
+  choiceDetails: css`
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: ${token.marginXS}px;
+    margin-left: auto;
   `,
   fieldButton: css`
     all: unset;

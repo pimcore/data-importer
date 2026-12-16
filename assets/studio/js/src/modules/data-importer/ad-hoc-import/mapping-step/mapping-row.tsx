@@ -18,6 +18,7 @@ import { useStyles } from './mapping-row.styles'
 import { SparkleIcon } from './sparkle-icon'
 import { iconOf } from './field-icon'
 import { StoredAs } from './stored-as'
+import { StatusDot } from './status-dot'
 import { type TransformationSource } from './transformations-editor'
 
 const MAPPING = 'data-importer.ad-hoc-import.mapping'
@@ -53,13 +54,14 @@ type ChoiceDetailsProps = Pick<MappingRowViewProps, 'row' | 'mapping' | 'languag
 // the store key and the language of the row's choice, each changeable; a language another column has is not offered
 const ChoiceDetails = ({ row, mapping, languages, onChange, onPickStoreKey }: ChoiceDetailsProps): React.JSX.Element | null => {
   const { t } = useTranslation()
+  const { styles } = useStyles()
   const { column, label, choice } = row
   if (choice === undefined) {
     return null
   }
 
   return (
-    <>
+    <span className={ styles.choiceDetails }>
       { choice.key !== undefined && (
         <Button
           aria-label={ t(`${MAPPING}.change-key`, { column: label, interpolation: { escapeValue: false } }) }
@@ -76,7 +78,7 @@ const ChoiceDetails = ({ row, mapping, languages, onChange, onPickStoreKey }: Ch
           selectedLanguage={ choice.language }
         />
       ) }
-    </>
+    </span>
   )
 }
 
@@ -207,7 +209,6 @@ export const MappingRowView = ({
   const { styles } = useStyles()
   const { column, label, sample, choice, isMatch, transformations } = row
   const isMapped = isMatch || choice !== undefined
-  const fits = fitsField(row, fields)
 
   return (
     <li
@@ -215,16 +216,10 @@ export const MappingRowView = ({
       className={ isActive ? `${styles.row} ${styles.active}` : styles.row }
     >
       <div className={ styles.dotCell }>
-        { fits
-          ? <span className={ `${styles.dot} ${isMapped ? styles.dotMapped : styles.dotOpen}` } />
-          : (
-            <span
-              aria-label={ t(`${MAPPING}.does-not-fit`) }
-              className={ `${styles.dot} ${styles.dotUnfit}` }
-              role="img"
-              title={ t(`${MAPPING}.does-not-fit`) }
-            />
-            ) }
+        <StatusDot
+          fits={ fitsField(row, fields) }
+          isMapped={ isMapped }
+        />
       </div>
       <Flex
         className={ styles.cell }
