@@ -14,6 +14,7 @@ import { Flex, Form, Input, Segmented, Select, Text } from '@pimcore/studio-ui-b
 import { type TransformationStep } from './mapping-state'
 
 const TEXT_WIDTH = 200
+const PAIRED = { flex: '1 1 0', minWidth: 0, marginBottom: 0 }
 
 // what a step starts with; the server knows the same operators and settings
 export const DEFAULT_SETTINGS: Record<string, Record<string, string>> = {
@@ -46,16 +47,18 @@ export const TransformationSettings = ({ step, id, onChange }: TransformationSet
 
   const set = (name: string, value: string): void => { onChange({ ...settings, [name]: value }) }
 
-  const text = (name: string, label: string, extra?: string): React.JSX.Element => (
+  // a pair of fields shares the card's width, its labels above them; one field alone keeps its width
+  const text = (name: string, label: string, paired = false): React.JSX.Element => (
     <Form.Item
-      extra={ extra }
       htmlFor={ `${id}-${name}` }
       label={ label }
+      layout={ paired ? 'vertical' : undefined }
+      style={ paired ? PAIRED : undefined }
     >
       <Input
         id={ `${id}-${name}` }
         onChange={ (event) => { set(name, event.target.value) } }
-        style={ { width: TEXT_WIDTH } }
+        style={ paired ? undefined : { width: TEXT_WIDTH } }
         value={ settings[name] ?? '' }
       />
     </Form.Item>
@@ -83,8 +86,8 @@ export const TransformationSettings = ({ step, id, onChange }: TransformationSet
     case 'stringReplace':
       return (
         <Flex gap="small">
-          { text('search', t(`${prefix}.replace.search`)) }
-          { text('replace', t(`${prefix}.replace.replace`)) }
+          { text('search', t(`${prefix}.replace.search`), true) }
+          { text('replace', t(`${prefix}.replace.replace`), true) }
         </Flex>
       )
     case 'conditionalConversion':
@@ -94,8 +97,8 @@ export const TransformationSettings = ({ step, id, onChange }: TransformationSet
           vertical
         >
           <Flex gap="small">
-            { text('original', t(`${prefix}.map.original`)) }
-            { text('converted', t(`${prefix}.map.converted`)) }
+            { text('original', t(`${prefix}.map.original`), true) }
+            { text('converted', t(`${prefix}.map.converted`), true) }
           </Flex>
           <Text type="secondary">{ t(`${prefix}.map.hint`) }</Text>
         </Flex>
