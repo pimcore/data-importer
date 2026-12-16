@@ -54,6 +54,8 @@ class ListConfigPrincipalsToolTest extends Unit
         $this->created[] = User\Role::create(['name' => 'import-editors', 'parentId' => 0]);
         $this->created[] = User::create(['name' => 'import-editor', 'parentId' => 0]);
         $this->created[] = User::create(['name' => 'import-admin', 'parentId' => 0, 'admin' => true]);
+        // listed beside the users by Pimcore 2026.4, left out by later versions
+        $this->created[] = User\Folder::create(['name' => 'import-team', 'parentId' => 0]);
 
         $admin = new User();
         $admin->setAdmin(true);
@@ -69,6 +71,7 @@ class ListConfigPrincipalsToolTest extends Unit
         static::assertContains('import-editor', $users);
         // an admin passes every permission check already
         static::assertNotContains('import-admin', $users);
+        static::assertNotContains('import-team', $users);
         $sorted = $roles;
         sort($sorted);
         static::assertSame($sorted, $roles);
