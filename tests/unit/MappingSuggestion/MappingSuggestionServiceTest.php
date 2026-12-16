@@ -164,9 +164,10 @@ class MappingSuggestionServiceTest extends MappingSuggestionServiceTestCase
         $brick = new Definition();
         $brick->setKey('Engine');
         $brick->setFieldDefinitions(['maker' => $maker]);
-        $container = new Objectbricks();
-        $container->setName('bricks');
-        $container->setAllowedTypes(['Engine']);
+        // setAllowedTypes() drops brick types the Pimcore registry does not know
+        $container = $this->createStub(Objectbricks::class);
+        $container->method('getName')->willReturn('bricks');
+        $container->method('getAllowedTypes')->willReturn(['Engine']);
         $class = new ClassDefinition();
         $class->setFieldDefinitions(['bricks' => $container]);
 
