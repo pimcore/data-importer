@@ -81,11 +81,9 @@ class AdHocTransformationLoadTest extends Unit
     public function testAnAssetIsLoadedByItsIdAndByItsFullPath(): void
     {
         $path = $this->image->getRealFullPath();
+        $ids = [(string) $this->image->getId(), self::NO_SUCH_ID];
 
-        $this->assertSame(
-            [[$path], []],
-            $this->results(TransformationAllowList::LOAD_ASSET, 'id', [(string) $this->image->getId(), self::NO_SUCH_ID])
-        );
+        $this->assertSame([[$path], []], $this->results(TransformationAllowList::LOAD_ASSET, 'id', $ids));
         $this->assertSame(
             [[$path], []],
             $this->results(TransformationAllowList::LOAD_ASSET, 'path', [$path, '/no/such/image.png'])
