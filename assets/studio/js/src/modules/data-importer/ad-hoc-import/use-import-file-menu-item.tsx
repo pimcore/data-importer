@@ -16,7 +16,7 @@ import { checkElementPermission } from '@pimcore/studio-ui-bundle/modules/elemen
 import { TreePermission } from '@pimcore/studio-ui-bundle/modules/perspectives'
 import { useWidgetManager } from '@pimcore/studio-ui-bundle/modules/widget-manager'
 import { BOLD } from './dialog-layout'
-import { adHocImportTab, titlePath, type AdHocImportTarget } from './import-tab'
+import { adHocImportTab, titleFolder, type AdHocImportTarget } from './import-tab'
 
 export const AD_HOC_IMPORT_PERMISSION = 'plugin_data_importer_ad_hoc_import'
 
@@ -87,7 +87,7 @@ export const useImportFileMenuItem = (node: TreeNodeProps): ItemType => {
         folderLabel: node.label
       }
       openMainWidget(adHocImportTab(target, t('data-importer.ad-hoc-import.title', {
-        path: titlePath(target),
+        path: titleFolder(target),
         interpolation: { escapeValue: false }
       })))
     }

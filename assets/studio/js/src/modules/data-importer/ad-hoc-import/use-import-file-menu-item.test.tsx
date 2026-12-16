@@ -94,11 +94,11 @@ describe('the menu item', () => {
     expect(mockOpenMainWidget).toHaveBeenCalledTimes(1)
     const [tab] = mockOpenMainWidget.mock.calls[0]
     expect(tab).toEqual({
-      name: 'Import file into Products / Outdoor',
+      name: 'Import file into Outdoor',
       id: tab.config.tabId,
       component: 'data-importer-ad-hoc-import',
       config: {
-        label: 'Import file into Products / Outdoor',
+        label: 'Import file into Outdoor',
         icon: { type: 'name', value: 'upload-import' },
         tabId: tab.config.tabId,
         target: { folderId: 77, folderPath: '/Products/Outdoor', folderLabel: 'Outdoor' }

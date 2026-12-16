@@ -27,7 +27,7 @@ import {
   useBundleDataImporterAdHocImportWithdrawRunMutation
 } from '../data-importer-api-slice-enhanced'
 import { type BundleDataImporterAdHocImportFileSettings } from '../data-importer-api-slice.gen'
-import { forgetImportTab, setImportTabState, titlePath, type AdHocImportWidgetProps } from './import-tab'
+import { forgetImportTab, setImportTabState, titleFolder, type AdHocImportWidgetProps } from './import-tab'
 import { settingsOf } from './file-step/file-settings'
 import { FileStep } from './file-step/file-step'
 import {
@@ -570,12 +570,12 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
   const fileInTitle = step === 0 ? undefined : (phase.kind === 'inspected' ? phase.file.name : waitingFile)
   const title = fileInTitle === undefined
     ? t('data-importer.ad-hoc-import.title', {
-        path: titlePath(target),
+        path: titleFolder(target),
         interpolation: { escapeValue: false }
       })
     : t('data-importer.ad-hoc-import.title-file', {
         file: fileInTitle,
-        path: titlePath(target),
+        path: titleFolder(target),
         interpolation: { escapeValue: false }
       })
   // until the server took the run, closing would drop the upload, the stored file or the check

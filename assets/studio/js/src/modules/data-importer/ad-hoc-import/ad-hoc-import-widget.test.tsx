@@ -335,7 +335,7 @@ describe('the file step without a file', () => {
   it('names the folder and shows the first step, the drop zone and the objects panel', () => {
     renderTab()
 
-    expect(importTabState(TAB_ID)).toEqual({ inProgress: false, title: 'Import file into Products / Outdoor' })
+    expect(importTabState(TAB_ID)).toEqual({ inProgress: false, title: 'Import file into Outdoor' })
     expect(screen.getByText('File', { selector: 'li' }).getAttribute('aria-current')).toBe('step')
     expect(screen.getByLabelText('drop zone')).toBeTruthy()
     expect(screen.getByRole('region', { name: 'Data objects' })).toBeTruthy()
@@ -1098,7 +1098,7 @@ describe('the mapping step', () => {
   it('names the file in the title from the mapping on', async () => {
     await toMapping()
 
-    expect(importTabState(TAB_ID).title).toBe('Import prices.csv into Products / Outdoor')
+    expect(importTabState(TAB_ID).title).toBe('Import prices.csv into Outdoor')
   })
 
   it('asks for the mapping of the class with the columns of the file and shows a row per column', async () => {
