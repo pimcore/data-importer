@@ -390,9 +390,8 @@ data-importer.ad-hoc-import.objects.from-column: from column
 data-importer.ad-hoc-import.objects.after-the-file: after the file
 data-importer.ad-hoc-import.objects.match-hint: Found objects are updated where they are.
 data-importer.ad-hoc-import.objects.key-from-column: key from column
+data-importer.ad-hoc-import.objects.key-help: The key is the object's name in the tree. Without a column, every new object is named automatically.
 data-importer.ad-hoc-import.objects.create-only-hint: Each row creates a new object, named by the column's value.
-data-importer.ad-hoc-import.objects.create-only-automatic-hint: 'Each row creates a new object, named automatically. Choose a column to name them by its values.'
-data-importer.ad-hoc-import.objects.automatic-name: automatic
 data-importer.ad-hoc-import.objects.new-objects-in: New objects in
 data-importer.ad-hoc-import.objects.optional: (optional)
 data-importer.ad-hoc-import.objects.new-objects-hint: 'Empty: the folder you clicked.'
@@ -418,11 +417,11 @@ data-importer.ad-hoc-import.mapping.auto: auto
 data-importer.ad-hoc-import.mapping.not-imported: 'Not imported ({{count}})'
 data-importer.ad-hoc-import.mapping.not-imported.show: Show and bring back
 data-importer.ad-hoc-import.mapping.not-imported.hide: Hide
-data-importer.ad-hoc-import.mapping.not-imported.search: Search columns
 data-importer.ad-hoc-import.mapping.not-imported.note: These columns stay in the file and are not written anywhere.
 data-importer.ad-hoc-import.mapping.restore: + Import
 data-importer.ad-hoc-import.mapping.restore-column: 'Restore {{column}}'
 data-importer.ad-hoc-import.mapping.find-field: Search
+data-importer.ad-hoc-import.mapping.field-taken: Another column already goes into this field
 data-importer.ad-hoc-import.mapping.no-fields: No field found
 data-importer.ad-hoc-import.mapping.change-key: 'Change the key for {{column}}'
 data-importer.ad-hoc-import.mapping.map-here-hint: 'One column per field, with suggestions. Several columns in one field: use a configuration.'
@@ -461,7 +460,7 @@ data-importer.ad-hoc-import.mapping.panel.tab.field: Field
 data-importer.ad-hoc-import.mapping.panel.tab.transformations: Transformations
 data-importer.ad-hoc-import.mapping.panel.tab.transformations-count: 'Transformations ({{count}})'
 data-importer.ad-hoc-import.mapping.panel.remove-field: Remove field
-data-importer.ad-hoc-import.mapping.panel.next-column: Next column ›
+data-importer.ad-hoc-import.mapping.panel.ok: OK
 data-importer.ad-hoc-import.mapping.key-taken: 'Another column already goes into this key'
 data-importer.ad-hoc-import.configuration.list-title: Data Importer configurations
 data-importer.ad-hoc-import.configuration.list-title-class: 'Data Importer configurations for class {{class}}'

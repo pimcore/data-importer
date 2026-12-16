@@ -390,9 +390,8 @@ data-importer.ad-hoc-import.objects.from-column: dalla colonna
 data-importer.ad-hoc-import.objects.after-the-file: dopo il file
 data-importer.ad-hoc-import.objects.match-hint: Gli oggetti trovati vengono aggiornati dove si trovano.
 data-importer.ad-hoc-import.objects.key-from-column: chiave dalla colonna
+data-importer.ad-hoc-import.objects.key-help: La chiave è il nome dell'oggetto nell'albero. Senza colonna, ogni nuovo oggetto riceve un nome automatico.
 data-importer.ad-hoc-import.objects.create-only-hint: Ogni riga crea un nuovo oggetto, denominato con il valore della colonna.
-data-importer.ad-hoc-import.objects.create-only-automatic-hint: 'Ogni riga crea un nuovo oggetto con un nome automatico. Scegliere una colonna per nominarli con i suoi valori.'
-data-importer.ad-hoc-import.objects.automatic-name: automatico
 data-importer.ad-hoc-import.objects.new-objects-in: Nuovi oggetti in
 data-importer.ad-hoc-import.objects.optional: (facoltativo)
 data-importer.ad-hoc-import.objects.new-objects-hint: 'Vuoto: la cartella su cui si è fatto clic.'
@@ -418,11 +417,11 @@ data-importer.ad-hoc-import.mapping.auto: auto
 data-importer.ad-hoc-import.mapping.not-imported: 'Non importate ({{count}})'
 data-importer.ad-hoc-import.mapping.not-imported.show: Mostra e ripristina
 data-importer.ad-hoc-import.mapping.not-imported.hide: Nascondi
-data-importer.ad-hoc-import.mapping.not-imported.search: Cerca colonne
 data-importer.ad-hoc-import.mapping.not-imported.note: Queste colonne restano nel file e non vengono scritte da nessuna parte.
 data-importer.ad-hoc-import.mapping.restore: + Importa
 data-importer.ad-hoc-import.mapping.restore-column: 'Ripristina {{column}}'
 data-importer.ad-hoc-import.mapping.find-field: Cerca
+data-importer.ad-hoc-import.mapping.field-taken: Un'altra colonna va già in questo campo
 data-importer.ad-hoc-import.mapping.no-fields: Nessun campo trovato
 data-importer.ad-hoc-import.mapping.change-key: 'Modifica la chiave per {{column}}'
 data-importer.ad-hoc-import.mapping.map-here-hint: 'Una colonna per campo, con suggerimenti. Più colonne in un campo: usare una configurazione.'
@@ -461,7 +460,7 @@ data-importer.ad-hoc-import.mapping.panel.tab.field: Campo
 data-importer.ad-hoc-import.mapping.panel.tab.transformations: Trasformazioni
 data-importer.ad-hoc-import.mapping.panel.tab.transformations-count: 'Trasformazioni ({{count}})'
 data-importer.ad-hoc-import.mapping.panel.remove-field: Rimuovi campo
-data-importer.ad-hoc-import.mapping.panel.next-column: Colonna successiva ›
+data-importer.ad-hoc-import.mapping.panel.ok: OK
 data-importer.ad-hoc-import.mapping.key-taken: Un'altra colonna va già in questa chiave
 data-importer.ad-hoc-import.configuration.list-title: Configurazioni Data Importer
 data-importer.ad-hoc-import.configuration.list-title-class: 'Configurazioni Data Importer per la classe {{class}}'

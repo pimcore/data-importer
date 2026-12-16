@@ -390,9 +390,8 @@ data-importer.ad-hoc-import.objects.from-column: uit kolom
 data-importer.ad-hoc-import.objects.after-the-file: na het bestand
 data-importer.ad-hoc-import.objects.match-hint: Gevonden objecten worden op hun huidige locatie bijgewerkt.
 data-importer.ad-hoc-import.objects.key-from-column: sleutel uit kolom
+data-importer.ad-hoc-import.objects.key-help: De sleutel is de naam van het object in de boom. Zonder kolom krijgt elk nieuw object automatisch een naam.
 data-importer.ad-hoc-import.objects.create-only-hint: Elke rij maakt een nieuw object aan, genoemd naar de waarde van de kolom.
-data-importer.ad-hoc-import.objects.create-only-automatic-hint: 'Elke rij maakt een nieuw object aan met een automatische naam. Kies een kolom om ze naar de waarden te noemen.'
-data-importer.ad-hoc-import.objects.automatic-name: automatisch
 data-importer.ad-hoc-import.objects.new-objects-in: Nieuwe objecten in
 data-importer.ad-hoc-import.objects.optional: (optioneel)
 data-importer.ad-hoc-import.objects.new-objects-hint: 'Leeg: de map waarop je hebt geklikt.'
@@ -418,11 +417,11 @@ data-importer.ad-hoc-import.mapping.auto: auto
 data-importer.ad-hoc-import.mapping.not-imported: 'Niet geïmporteerd ({{count}})'
 data-importer.ad-hoc-import.mapping.not-imported.show: Tonen en terughalen
 data-importer.ad-hoc-import.mapping.not-imported.hide: Verbergen
-data-importer.ad-hoc-import.mapping.not-imported.search: Kolommen zoeken
 data-importer.ad-hoc-import.mapping.not-imported.note: Deze kolommen blijven in het bestand en worden nergens naartoe geschreven.
 data-importer.ad-hoc-import.mapping.restore: + Importeren
 data-importer.ad-hoc-import.mapping.restore-column: '{{column}} herstellen'
 data-importer.ad-hoc-import.mapping.find-field: Zoeken
+data-importer.ad-hoc-import.mapping.field-taken: Een andere kolom gaat al naar dit veld
 data-importer.ad-hoc-import.mapping.no-fields: Geen veld gevonden
 data-importer.ad-hoc-import.mapping.change-key: 'Sleutel voor {{column}} wijzigen'
 data-importer.ad-hoc-import.mapping.map-here-hint: 'Eén kolom per veld, met suggesties. Meerdere kolommen in één veld: gebruik een configuratie.'
@@ -461,7 +460,7 @@ data-importer.ad-hoc-import.mapping.panel.tab.field: Veld
 data-importer.ad-hoc-import.mapping.panel.tab.transformations: Transformaties
 data-importer.ad-hoc-import.mapping.panel.tab.transformations-count: 'Transformaties ({{count}})'
 data-importer.ad-hoc-import.mapping.panel.remove-field: Veld verwijderen
-data-importer.ad-hoc-import.mapping.panel.next-column: Volgende kolom ›
+data-importer.ad-hoc-import.mapping.panel.ok: OK
 data-importer.ad-hoc-import.mapping.key-taken: Een andere kolom gaat al naar deze sleutel
 data-importer.ad-hoc-import.configuration.list-title: Data Importer-configuraties
 data-importer.ad-hoc-import.configuration.list-title-class: 'Data Importer-configuraties voor klasse {{class}}'

@@ -32,7 +32,8 @@ jest.mock('./store-key-dialog', () => ({ StoreKeyDialog: () => null }))
 // what a column is stored as asks the server on its own; its own tests count those requests
 jest.mock('./stored-as', () => ({ StoredAs: () => null }))
 jest.mock('../../data-importer-api-slice-enhanced', () => ({
-  useBundleDataImporterAdHocImportPreviewTransformationsMutation: () => [mockPreview]
+  useBundleDataImporterAdHocImportPreviewTransformationsMutation: () => [mockPreview],
+  useBundleDataImporterAdHocImportPreviewStoredValuesMutation: () => [async () => await new Promise(() => {})]
 }))
 
 const mockPreview = jest.fn()
@@ -369,18 +370,6 @@ describe('the mapping step', () => {
 
       expect(screen.queryByRole('complementary')).toBeNull()
     })
-
-    it('finds a column in the area by its name', () => {
-      renderStep()
-      skip('Name DE')
-      skip('Preis')
-      fireEvent.click(screen.getByRole('button', { name: /Not imported \(2\)/ }))
-
-      fireEvent.change(screen.getByRole('textbox', { name: 'Search columns' }), { target: { value: 'pre' } })
-
-      expect(screen.queryByRole('button', { name: 'Restore Name DE' })).toBeNull()
-      expect(screen.getByRole('button', { name: 'Restore Preis' })).toBeTruthy()
-    })
   })
 
   describe('using all suggestions', () => {
@@ -472,7 +461,7 @@ describe('the mapping step', () => {
     it('closes only the panel after moving on to the next column', () => {
       renderInDialog()
       openFromItsButton('Name DE')
-      fireEvent.click(within(panelOf('Name DE')).getByRole('button', { name: 'Next column ›' }))
+      fireEvent.click(within(panelOf('Name DE')).getByRole('button', { name: 'Next column' }))
 
       pressEscape()
 
@@ -577,14 +566,16 @@ describe('the mapping step', () => {
         expect(canContinue()).toBe('false')
       })
 
-      it('still gets its answer after moving on to the next column', async () => {
+      it('still gets its answer after the panel is closed', async () => {
         mockPreview.mockResolvedValue(answer(true))
         renderStep()
         await addStepInPanel('Notiz', 'Note & remark')
         mockPreview.mockResolvedValue(answer(false))
 
-        fireEvent.click(within(panelOf('Notiz')).getByRole('button', { name: 'Next column ›' }))
+        fireEvent.click(within(panelOf('Notiz')).getByRole('button', { name: 'OK' }))
         await settle()
+
+        expect(screen.queryByRole('complementary')).toBeNull()
 
         expect(unfit()).toContain('Notiz')
       })

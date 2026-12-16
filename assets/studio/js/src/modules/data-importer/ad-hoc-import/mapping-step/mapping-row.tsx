@@ -19,7 +19,7 @@ import { SparkleIcon } from './sparkle-icon'
 import { iconOf } from './field-icon'
 import { StoredAs } from './stored-as'
 import { StatusDot } from './status-dot'
-import { type TransformationSource } from './transformations-editor'
+import { type TransformationPreview } from './transformations-editor'
 
 const MAPPING = 'data-importer.ad-hoc-import.mapping'
 
@@ -45,8 +45,8 @@ export interface MappingRowViewProps {
   onOpenField: (column: string) => void
   onOpenTransformations?: (column: string) => void
   onSkip: (column: string) => void
-  // what the column's values run on to show what they are stored as; none, nothing is shown
-  source: TransformationSource | null
+  // what the column's first value is stored as, from the server
+  stored: TransformationPreview
 }
 
 type ChoiceDetailsProps = Pick<MappingRowViewProps, 'row' | 'mapping' | 'languages' | 'onChange' | 'onPickStoreKey'>
@@ -203,7 +203,7 @@ export const MappingRowView = ({
   onOpenField,
   onOpenTransformations,
   onSkip,
-  source
+  stored
 }: MappingRowViewProps): React.JSX.Element => {
   const { t } = useTranslation()
   const { styles } = useStyles()
@@ -269,8 +269,8 @@ export const MappingRowView = ({
       <div className={ styles.cell }>
         <StoredAs
           field={ fields.find(({ key }) => key === choice?.field) }
+          preview={ stored }
           row={ row }
-          source={ source }
         />
       </div>
       <div className={ styles.skip }>

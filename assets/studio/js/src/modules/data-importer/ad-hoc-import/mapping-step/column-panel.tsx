@@ -266,10 +266,10 @@ export const ColumnPanel = ({
           </Button>
           <span className={ styles.grow } />
           <Button
-            onClick={ onNext }
+            onClick={ onClose }
             type="primary"
           >
-            { t(`${PANEL}.next-column`) }
+            { t(`${PANEL}.ok`) }
           </Button>
         </div>
       </aside>

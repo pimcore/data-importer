@@ -30,8 +30,7 @@ final readonly class MatchingConfiguration
      * @param string|null $newObjectFolder path of the existing element new objects go to; null is the target folder;
      *                                     its direct children can be matched too, so importing a file again finds what
      *                                     its first run made
-     * @param bool $createOnly every row makes a new object and none is looked up; no field to match by then, and an
-     *                         empty data source index names each new object with a key of its own
+     * @param bool $createOnly every row makes a new object and none is looked up; no field to match by then
      */
     public function __construct(
         public string $classId,

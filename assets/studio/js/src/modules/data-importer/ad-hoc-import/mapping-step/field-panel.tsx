@@ -8,7 +8,7 @@
  *  @license    Pimcore Open Core License (POCL)
  */
 
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useRef } from 'react'
 import { createStyles, useTranslation } from '@pimcore/studio-ui-bundle/app'
 import { ColumnPicker } from '@pimcore/studio-ui-bundle/components'
 import { buildFieldGroups } from './field-groups'
@@ -105,6 +105,7 @@ const useStyles = createStyles(({ token, css }) => ({
       content: '';
       flex: 0 0 6px;
       height: 6px;
+      margin-right: ${token.marginSM}px;
       border-radius: 50%;
       background: ${token.colorSuccess};
     }
@@ -134,8 +135,29 @@ export const FieldPanel = ({ row, mapping, fields, languages, onPick }: FieldPan
     meta: field
   })), [row, fields, taken, languages, t])
 
+  // the picker takes only text: the dot's meaning goes onto the taken rows as they are drawn, the tree draws them lazily
+  const picker = useRef<HTMLDivElement>(null)
+  const takenHint = t('data-importer.ad-hoc-import.mapping.field-taken')
+  useEffect(() => {
+    const root = picker.current
+    if (root === null) {
+      return
+    }
+    const label = (): void => {
+      root.querySelectorAll('.ant-tree-treenode-disabled').forEach((node) => { node.setAttribute('title', takenHint) })
+    }
+    label()
+    const observer = new MutationObserver(label)
+    observer.observe(root, { childList: true, subtree: true })
+
+    return () => { observer.disconnect() }
+  }, [takenHint])
+
   return (
-    <div className={ styles.picker }>
+    <div
+      className={ styles.picker }
+      ref={ picker }
+    >
       <ColumnPicker
         data-testid={ PICKER_TEST_ID }
         emptyText={ t('data-importer.ad-hoc-import.mapping.no-fields') }

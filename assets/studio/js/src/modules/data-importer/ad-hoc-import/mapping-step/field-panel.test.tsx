@@ -24,7 +24,8 @@ let mockLanguages = ['en', 'de', 'fr']
 jest.mock('@pimcore/studio-ui-bundle/modules/app', () => ({ useSettings: () => ({ validLanguages: mockLanguages }) }))
 // runs only with a file to run the transformations on, which these tests do not give
 jest.mock('../../data-importer-api-slice-enhanced', () => ({
-  useBundleDataImporterAdHocImportPreviewTransformationsMutation: () => [jest.fn()]
+  useBundleDataImporterAdHocImportPreviewTransformationsMutation: () => [jest.fn()],
+  useBundleDataImporterAdHocImportPreviewStoredValuesMutation: () => [async () => await new Promise(() => {})]
 }))
 // the key dialog loads its keys from the server; here it offers one key to take, and a way out
 jest.mock('./store-key-dialog', () => ({
@@ -149,7 +150,7 @@ describe('picking fields', () => {
       renderStep()
       openPanel('Name DE')
 
-      fireEvent.click(within(panelOf('Name DE')).getByRole('button', { name: 'Next column ›' }))
+      fireEvent.click(within(panelOf('Name DE')).getByRole('button', { name: 'Next column' }))
       expect(panelOf('Preis')).toBeTruthy()
 
       fireEvent.click(within(panelOf('Preis')).getByRole('button', { name: 'Previous column' }))

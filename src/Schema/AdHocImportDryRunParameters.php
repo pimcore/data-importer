@@ -63,8 +63,7 @@ final readonly class AdHocImportDryRunParameters
         #[Assert\Choice([self::MATCH_BY_ID, self::MATCH_BY_FIELD, self::MATCH_BY_NONE])]
         private string $matchBy,
         #[Property(
-            description: 'Data index of the column holding the match value; when matching none, the column naming '
-                . 'the new objects, empty to name each with a key of its own',
+            description: 'Data index of the column holding the match value, the key of new objects when matching none',
             type: 'string',
             example: 'SKU'
         )]

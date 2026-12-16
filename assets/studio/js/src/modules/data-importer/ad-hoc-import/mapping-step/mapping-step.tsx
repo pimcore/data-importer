@@ -43,6 +43,7 @@ import { NotImportedPanel } from './not-imported-panel'
 import { useStyles } from './mapping-step.styles'
 import { type TransformationSource } from './transformations-editor'
 import { useLeftColumnFits } from './use-left-column-fits'
+import { useStoredValues } from './use-stored-values'
 
 const MAPPING = 'data-importer.ad-hoc-import.mapping'
 
@@ -74,6 +75,7 @@ export const MappingStep = ({
   const { t } = useTranslation()
   const { styles } = useStyles()
   const languages = useLanguages()
+  const storedFor = useStoredValues({ mapping, fields, source })
   const [filter, setFilter] = useState<RowFilter>('all')
   // the column the side panel is open on, and on which tab
   const [panel, setPanel] = useState<{ column: string, tab: ColumnPanelTab } | null>(null)
@@ -209,7 +211,7 @@ export const MappingStep = ({
               onPickStoreKey={ (column, field) => { setStoreKeyFor({ column, field }) } }
               onSkip={ skip }
               row={ row }
-              source={ source }
+              stored={ storedFor(row) }
             />
           )) }
         </ul>

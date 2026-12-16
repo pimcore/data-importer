@@ -365,6 +365,17 @@ const injectedRtkApi = api
                 }),
                 invalidatesTags: ["Bundle Data Importer"],
             }),
+            bundleDataImporterAdHocImportPreviewStoredValues: build.mutation<
+                BundleDataImporterAdHocImportPreviewStoredValuesApiResponse,
+                BundleDataImporterAdHocImportPreviewStoredValuesApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/file/${queryArg.fileId}/stored-values`,
+                    method: "POST",
+                    body: queryArg.bundleDataImporterAdHocImportStoredValuesParameters,
+                }),
+                invalidatesTags: ["Bundle Data Importer"],
+            }),
             bundleDataImporterAdHocImportStartCheck: build.mutation<
                 BundleDataImporterAdHocImportStartCheckApiResponse,
                 BundleDataImporterAdHocImportStartCheckApiArg
@@ -723,6 +734,13 @@ export type BundleDataImporterAdHocImportPreviewTransformationsApiArg = {
     /** FileId of the file */
     fileId: string;
     bundleDataImporterAdHocImportTransformationParameters: BundleDataImporterAdHocImportTransformationParameters;
+};
+export type BundleDataImporterAdHocImportPreviewStoredValuesApiResponse =
+    /** status 200 Per column asked for, the values after each transformation and whether the result fits the field */ BundleDataImporterAdHocImportStoredValuesResponse;
+export type BundleDataImporterAdHocImportPreviewStoredValuesApiArg = {
+    /** FileId of the file */
+    fileId: string;
+    bundleDataImporterAdHocImportStoredValuesParameters: BundleDataImporterAdHocImportStoredValuesParameters;
 };
 export type BundleDataImporterAdHocImportStartRunApiResponse =
     /** status 200 The run, as it starts */ BundleDataImporterAdHocImportRunResponse;
@@ -1264,6 +1282,33 @@ export type BundleDataImporterAdHocImportConfigurationsResponse = {
         schedule: string | null;
     }[];
 };
+export type BundleDataImporterAdHocImportStoredValuesParameters = {
+    /** The ID of the data object class to import into */
+    classId: string;
+    /** The mapped columns, each with its field and its transformations */
+    columns?: {
+        /** Data index of the column */
+        column: string;
+        /** Key of the field it goes into */
+        field: string;
+        /** The transformations of the column, in order */
+        transformationPipeline: object[];
+    }[];
+    /** CSV: the delimiter; empty for the detected one */
+    delimiter?: string | null;
+    /** CSV: the enclosure */
+    enclosure?: string | null;
+    /** CSV: the escape character */
+    escape?: string | null;
+    /** Whether the first row holds the column names */
+    hasHeaderRow?: boolean;
+    /** XLSX: the sheet; empty for the first one */
+    sheetName?: string | null;
+};
+export type BundleDataImporterAdHocImportStoredValuesResponse = {
+    /** Per column asked for, in its order: its values after its transformations and the conversion */
+    items: BundleDataImporterAdHocImportTransformationResponse[];
+};
 export type BundleDataImporterAdHocImportTransformationParameters = {
     /** The ID of the data object class to import into */
     classId: string;
@@ -1607,6 +1652,7 @@ export const {
     useBundleDataImporterAdHocImportLoadClassificationStoreKeysQuery,
     useBundleDataImporterAdHocImportListConfigurationsQuery,
     useBundleDataImporterAdHocImportPreviewTransformationsMutation,
+    useBundleDataImporterAdHocImportPreviewStoredValuesMutation,
     useBundleDataImporterAdHocImportStartCheckMutation,
     useBundleDataImporterAdHocImportLoadCheckStatusQuery,
     useBundleDataImporterAdHocImportListCheckRowsQuery,

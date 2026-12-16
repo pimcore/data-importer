@@ -24,7 +24,8 @@ jest.mock('@pimcore/studio-ui-bundle/modules/app', () => ({
   trackError: jest.fn()
 }))
 jest.mock('../../data-importer-api-slice-enhanced', () => ({
-  useBundleDataImporterAdHocImportPreviewTransformationsMutation: () => [mockPreview]
+  useBundleDataImporterAdHocImportPreviewTransformationsMutation: () => [mockPreview],
+  useBundleDataImporterAdHocImportPreviewStoredValuesMutation: () => [async () => await new Promise(() => {})]
 }))
 
 const mockPreview = jest.fn()

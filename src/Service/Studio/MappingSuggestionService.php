@@ -31,6 +31,8 @@ use Pimcore\Bundle\StudioBackendBundle\Class\Service\ClassDefinitionServiceInter
 use Pimcore\Bundle\StudioBackendBundle\Exception\Api\ForbiddenException;
 use Pimcore\Bundle\StudioBackendBundle\Exception\Api\NotFoundException;
 use Pimcore\Bundle\StudioBackendBundle\Security\Service\SecurityServiceInterface;
+use Pimcore\Model\DataObject\ClassDefinition;
+use Pimcore\Model\DataObject\ClassDefinition\Data\Localizedfields;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 /**
@@ -63,6 +65,14 @@ final readonly class MappingSuggestionService implements MappingSuggestionServic
         TransformationDataTypeService::GALLERY => TransformationDataTypeService::GALLERY,
         TransformationDataTypeService::DATA_OBJECT => TransformationDataTypeService::DATA_OBJECT,
         TransformationDataTypeService::DATA_OBJECT_ARRAY => TransformationDataTypeService::DATA_OBJECT_ARRAY,
+    ];
+
+    // what a relation must allow to take the result of loading an asset or an object
+    private const array RELATION_KINDS = [
+        TransformationDataTypeService::ASSET => 'assets',
+        TransformationDataTypeService::ASSET_ARRAY => 'assets',
+        TransformationDataTypeService::DATA_OBJECT => 'objects',
+        TransformationDataTypeService::DATA_OBJECT_ARRAY => 'objects',
     ];
 
     public function __construct(
@@ -272,6 +282,7 @@ final readonly class MappingSuggestionService implements MappingSuggestionServic
 
     public function loadTargets(string $classId): array
     {
+        $class = $this->classDefinitionResolver->getById($classId);
         $targets = [];
         foreach (self::TRANSFORMATION_RESULT_TYPES as $resultType => $requestedTypes) {
             $attributes = $this->dataTypeService
@@ -279,6 +290,14 @@ final readonly class MappingSuggestionService implements MappingSuggestionServic
                 ->getAttributes();
 
             foreach ($attributes as $attribute) {
+                // a relation is offered as an asset and as an object field: it takes what it allows
+                $key = $attribute['key'];
+                if (isset($targets[$key]) &&
+                    !$this->relationTakes($class, $key, $targets[$key]['transformationResultType']) &&
+                    $this->relationTakes($class, $key, $resultType)
+                ) {
+                    $targets[$key]['transformationResultType'] = $resultType;
+                }
                 $targets[$attribute['key']] ??= [
                     'key' => $attribute['key'],
                     'title' => $attribute['title'],
@@ -289,5 +308,24 @@ final readonly class MappingSuggestionService implements MappingSuggestionServic
         }
 
         return array_values($targets);
+    }
+
+    /**
+     * Whether a relation field allows what the result type loads; any other field takes it.
+     */
+    private function relationTakes(?ClassDefinition $class, string $key, string $resultType): bool
+    {
+        $kind = self::RELATION_KINDS[$resultType] ?? null;
+        $field = $class?->getFieldDefinition($key);
+        $localized = $class?->getFieldDefinition('localizedfields');
+        if ($field === null && $localized instanceof Localizedfields) {
+            $field = $localized->getFieldDefinition($key);
+        }
+        if ($kind === null || $field === null) {
+            return true;
+        }
+        $allows = 'get' . ucfirst($kind) . 'Allowed';
+
+        return !method_exists($field, $allows) || (bool) $field->$allows();
     }
 }

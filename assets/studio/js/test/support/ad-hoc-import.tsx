@@ -350,6 +350,7 @@ export const components = {
     />
   ),
   Skeleton: () => <div aria-busy="true" />,
+  Tooltip: ({ children }: WithChildren) => <>{ children }</>,
   Space: ({ children }: WithChildren) => <div>{ children }</div>,
   Steps: ({ current, items, onChange }: { current: number, items: Array<{ title: string, disabled?: boolean }>, onChange?: (step: number) => void }) => (
     <ol>

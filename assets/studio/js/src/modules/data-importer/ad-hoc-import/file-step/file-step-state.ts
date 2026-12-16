@@ -93,8 +93,7 @@ export const canContinue = (phase: FilePhase, objects: ObjectsSettings): boolean
     (inspected.refusal === undefined || inspected.refusal === null) &&
     inspected.rowCount > 0 &&
     objects.classId !== undefined &&
-    // new objects are named automatically without a column
-    (objects.matchBy === 'none' || objects.matchColumn !== undefined) &&
+    objects.matchColumn !== undefined &&
     (objects.matchBy !== 'field' || objects.matchField !== undefined)
 }
 

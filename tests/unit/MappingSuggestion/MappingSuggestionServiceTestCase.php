@@ -57,7 +57,8 @@ abstract class MappingSuggestionServiceTestCase extends Unit
         ?PreviewRowsServiceInterface $previewRows = null,
         int $userId = self::USER_ID,
         array $rights = [PermissionConstants::PLUGIN_DATA_IMPORTER_CONFIG],
-        array $creatableClasses = []
+        array $creatableClasses = [],
+        ?ClassDefinition $class = null
     ): MappingSuggestionService {
         $dataTypes = $this->createStub(DataTypeServiceInterface::class);
         $dataTypes->method('loadClassAttributes')->willReturnCallback(
@@ -75,7 +76,7 @@ abstract class MappingSuggestionServiceTestCase extends Unit
         );
 
         $classes = $this->createStub(ClassDefinitionResolverInterface::class);
-        $classes->method('getById')->willReturn($classExists ? new ClassDefinition() : null);
+        $classes->method('getById')->willReturn($classExists ? ($class ?? new ClassDefinition()) : null);
 
         $tool = $this->createStub(ToolResolverInterface::class);
         $tool->method('getValidLanguages')->willReturn(['de', 'en']);

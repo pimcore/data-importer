@@ -390,9 +390,8 @@ data-importer.ad-hoc-import.objects.from-column: fra kolonne
 data-importer.ad-hoc-import.objects.after-the-file: etter filen
 data-importer.ad-hoc-import.objects.match-hint: Funne objekter oppdateres der de ligger.
 data-importer.ad-hoc-import.objects.key-from-column: nøkkel fra kolonne
+data-importer.ad-hoc-import.objects.key-help: Nøkkelen er objektets navn i treet. Uten kolonne får hvert nytt objekt et navn automatisk.
 data-importer.ad-hoc-import.objects.create-only-hint: Hver rad oppretter et nytt objekt, navngitt etter kolonnens verdi.
-data-importer.ad-hoc-import.objects.create-only-automatic-hint: 'Hver rad oppretter et nytt objekt med et automatisk navn. Velg en kolonne for å navngi dem etter verdiene.'
-data-importer.ad-hoc-import.objects.automatic-name: automatisk
 data-importer.ad-hoc-import.objects.new-objects-in: Nye objekter i
 data-importer.ad-hoc-import.objects.optional: (valgfritt)
 data-importer.ad-hoc-import.objects.new-objects-hint: 'Tom: mappen du klikket på.'
@@ -418,11 +417,11 @@ data-importer.ad-hoc-import.mapping.auto: auto
 data-importer.ad-hoc-import.mapping.not-imported: 'Ikke importert ({{count}})'
 data-importer.ad-hoc-import.mapping.not-imported.show: Vis og hent tilbake
 data-importer.ad-hoc-import.mapping.not-imported.hide: Skjul
-data-importer.ad-hoc-import.mapping.not-imported.search: Søk i kolonner
 data-importer.ad-hoc-import.mapping.not-imported.note: Disse kolonnene blir værende i filen og skrives ikke noe sted.
 data-importer.ad-hoc-import.mapping.restore: + Importer
 data-importer.ad-hoc-import.mapping.restore-column: 'Gjenopprett {{column}}'
 data-importer.ad-hoc-import.mapping.find-field: Søk
+data-importer.ad-hoc-import.mapping.field-taken: En annen kolonne går allerede til dette feltet
 data-importer.ad-hoc-import.mapping.no-fields: Ingen felt funnet
 data-importer.ad-hoc-import.mapping.change-key: 'Endre nøkkelen for {{column}}'
 data-importer.ad-hoc-import.mapping.map-here-hint: 'Én kolonne per felt, med forslag. Flere kolonner i ett felt: bruk en konfigurasjon.'
@@ -461,7 +460,7 @@ data-importer.ad-hoc-import.mapping.panel.tab.field: Felt
 data-importer.ad-hoc-import.mapping.panel.tab.transformations: Transformasjoner
 data-importer.ad-hoc-import.mapping.panel.tab.transformations-count: 'Transformasjoner ({{count}})'
 data-importer.ad-hoc-import.mapping.panel.remove-field: Fjern felt
-data-importer.ad-hoc-import.mapping.panel.next-column: Neste kolonne ›
+data-importer.ad-hoc-import.mapping.panel.ok: OK
 data-importer.ad-hoc-import.mapping.key-taken: En annen kolonne går allerede inn i denne nøkkelen
 data-importer.ad-hoc-import.configuration.list-title: Data Importer-konfigurasjoner
 data-importer.ad-hoc-import.configuration.list-title-class: 'Data Importer-konfigurasjoner for klassen {{class}}'

@@ -11,7 +11,7 @@
 import React, { useEffect, useMemo } from 'react'
 import { createStyles, useTranslation } from '@pimcore/studio-ui-bundle/app'
 import { api as classDefinitionApi } from '@pimcore/studio-ui-bundle/api/class-definition'
-import { Flex, Form, FormKit, ManyToOneRelationPath, Segmented, Select } from '@pimcore/studio-ui-bundle/components'
+import { Flex, Form, FormKit, Icon, ManyToOneRelationPath, Segmented, Select, Tooltip } from '@pimcore/studio-ui-bundle/components'
 import { useBundleDataImporterAdHocImportLoadMatchFieldsQuery } from '../../data-importer-api-slice-enhanced'
 import { parseClassAttribute } from '../../components/tabs/steps/mapping-step/hooks/use-mapping-step-loader.types'
 import { filterByLabel } from '../../utils/select-utils'
@@ -89,12 +89,6 @@ export const ObjectsPanel = ({ inspected, objects, onChange }: ObjectsPanelProps
 
   // without matching, the column only names the new objects
   const createsOnly = matchBy === 'none'
-  let placeholder: string | undefined
-  if (!hasColumns) {
-    placeholder = t('data-importer.ad-hoc-import.objects.after-the-file')
-  } else if (createsOnly) {
-    placeholder = t('data-importer.ad-hoc-import.objects.automatic-name')
-  }
   const columnLabel = createsOnly ? 'data-importer.ad-hoc-import.objects.key-from-column' : 'data-importer.ad-hoc-import.objects.from-column'
 
   return (
@@ -119,9 +113,7 @@ export const ObjectsPanel = ({ inspected, objects, onChange }: ObjectsPanelProps
       </Form.Item>
 
       <Form.Item
-        extra={ t(createsOnly
-          ? (matchColumn === undefined ? 'data-importer.ad-hoc-import.objects.create-only-automatic-hint' : 'data-importer.ad-hoc-import.objects.create-only-hint')
-          : 'data-importer.ad-hoc-import.objects.match-hint') }
+        extra={ t(createsOnly ? 'data-importer.ad-hoc-import.objects.create-only-hint' : 'data-importer.ad-hoc-import.objects.match-hint') }
         label={ t('data-importer.ad-hoc-import.objects.match-by') }
         style={ FORM_ITEM_STYLE }
       >
@@ -153,14 +145,25 @@ export const ObjectsPanel = ({ inspected, objects, onChange }: ObjectsPanelProps
             />
           ) }
           <span className={ styles.quiet }>{ t(columnLabel) }</span>
+          { createsOnly && (
+            // the key is what the new objects are called in the tree, which "key" alone does not say
+            <Tooltip title={ t('data-importer.ad-hoc-import.objects.key-help') }>
+              <span
+                aria-label={ t('data-importer.ad-hoc-import.objects.key-help') }
+                className={ styles.quiet }
+                role="img"
+              >
+                <Icon value="help-circle" />
+              </span>
+            </Tooltip>
+          ) }
           <Select
-            allowClear={ createsOnly }
             aria-label={ t(columnLabel) }
             disabled={ !hasColumns }
             filterOption={ filterByLabel }
-            onChange={ (next?: string) => { onChange({ ...objects, matchColumn: next ?? undefined }) } }
+            onChange={ (next: string) => { onChange({ ...objects, matchColumn: next }) } }
             options={ columnOptions }
-            placeholder={ placeholder }
+            placeholder={ hasColumns ? undefined : t('data-importer.ad-hoc-import.objects.after-the-file') }
             showSearch
             style={ { width: MATCH_WIDTH } }
             value={ matchColumn }

@@ -390,9 +390,8 @@ data-importer.ad-hoc-import.objects.from-column: från kolumn
 data-importer.ad-hoc-import.objects.after-the-file: efter filen
 data-importer.ad-hoc-import.objects.match-hint: Hittade objekt uppdateras där de ligger.
 data-importer.ad-hoc-import.objects.key-from-column: nyckel från kolumn
+data-importer.ad-hoc-import.objects.key-help: Nyckeln är objektets namn i trädet. Utan kolumn får varje nytt objekt ett namn automatiskt.
 data-importer.ad-hoc-import.objects.create-only-hint: Varje rad skapar ett nytt objekt, namngivet efter kolumnens värde.
-data-importer.ad-hoc-import.objects.create-only-automatic-hint: 'Varje rad skapar ett nytt objekt med ett automatiskt namn. Välj en kolumn för att namnge dem efter dess värden.'
-data-importer.ad-hoc-import.objects.automatic-name: automatiskt
 data-importer.ad-hoc-import.objects.new-objects-in: Nya objekt i
 data-importer.ad-hoc-import.objects.optional: (valfritt)
 data-importer.ad-hoc-import.objects.new-objects-hint: 'Tomt: mappen du klickade på.'
@@ -418,11 +417,11 @@ data-importer.ad-hoc-import.mapping.auto: auto
 data-importer.ad-hoc-import.mapping.not-imported: 'Importeras inte ({{count}})'
 data-importer.ad-hoc-import.mapping.not-imported.show: Visa och ta tillbaka
 data-importer.ad-hoc-import.mapping.not-imported.hide: Dölj
-data-importer.ad-hoc-import.mapping.not-imported.search: Sök kolumner
 data-importer.ad-hoc-import.mapping.not-imported.note: De här kolumnerna stannar i filen och skrivs inte någonstans.
 data-importer.ad-hoc-import.mapping.restore: + Importera
 data-importer.ad-hoc-import.mapping.restore-column: 'Återställ {{column}}'
 data-importer.ad-hoc-import.mapping.find-field: Sök
+data-importer.ad-hoc-import.mapping.field-taken: En annan kolumn går redan till det här fältet
 data-importer.ad-hoc-import.mapping.no-fields: Inget fält hittades
 data-importer.ad-hoc-import.mapping.change-key: 'Ändra nyckeln för {{column}}'
 data-importer.ad-hoc-import.mapping.map-here-hint: 'En kolumn per fält, med förslag. Flera kolumner i ett fält: använd en konfiguration.'
@@ -461,7 +460,7 @@ data-importer.ad-hoc-import.mapping.panel.tab.field: Fält
 data-importer.ad-hoc-import.mapping.panel.tab.transformations: Transformationer
 data-importer.ad-hoc-import.mapping.panel.tab.transformations-count: 'Transformationer ({{count}})'
 data-importer.ad-hoc-import.mapping.panel.remove-field: Ta bort fält
-data-importer.ad-hoc-import.mapping.panel.next-column: Nästa kolumn ›
+data-importer.ad-hoc-import.mapping.panel.ok: OK
 data-importer.ad-hoc-import.mapping.key-taken: En annan kolumn går redan till den här nyckeln
 data-importer.ad-hoc-import.configuration.list-title: Data Importer-konfigurationer
 data-importer.ad-hoc-import.configuration.list-title-class: 'Data Importer-konfigurationer för klassen {{class}}'

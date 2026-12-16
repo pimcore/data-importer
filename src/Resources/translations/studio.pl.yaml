@@ -390,9 +390,8 @@ data-importer.ad-hoc-import.objects.from-column: z kolumny
 data-importer.ad-hoc-import.objects.after-the-file: po wybraniu pliku
 data-importer.ad-hoc-import.objects.match-hint: Znalezione obiekty są aktualizowane w miejscu, w którym się znajdują.
 data-importer.ad-hoc-import.objects.key-from-column: klucz z kolumny
+data-importer.ad-hoc-import.objects.key-help: Klucz to nazwa obiektu w drzewie. Bez kolumny każdy nowy obiekt otrzymuje nazwę automatycznie.
 data-importer.ad-hoc-import.objects.create-only-hint: Każdy wiersz tworzy nowy obiekt o nazwie pochodzącej z wartości kolumny.
-data-importer.ad-hoc-import.objects.create-only-automatic-hint: 'Każdy wiersz tworzy nowy obiekt o automatycznej nazwie. Wybierz kolumnę, aby nazwać obiekty jej wartościami.'
-data-importer.ad-hoc-import.objects.automatic-name: automatycznie
 data-importer.ad-hoc-import.objects.new-objects-in: Nowe obiekty w
 data-importer.ad-hoc-import.objects.optional: (opcjonalnie)
 data-importer.ad-hoc-import.objects.new-objects-hint: 'Puste: kliknięty folder.'
@@ -418,11 +417,11 @@ data-importer.ad-hoc-import.mapping.auto: auto
 data-importer.ad-hoc-import.mapping.not-imported: 'Nieimportowane ({{count}})'
 data-importer.ad-hoc-import.mapping.not-imported.show: Pokaż i przywróć
 data-importer.ad-hoc-import.mapping.not-imported.hide: Ukryj
-data-importer.ad-hoc-import.mapping.not-imported.search: Szukaj kolumn
 data-importer.ad-hoc-import.mapping.not-imported.note: Te kolumny pozostają w pliku i nie są nigdzie zapisywane.
 data-importer.ad-hoc-import.mapping.restore: + Importuj
 data-importer.ad-hoc-import.mapping.restore-column: 'Przywróć {{column}}'
 data-importer.ad-hoc-import.mapping.find-field: Szukaj
+data-importer.ad-hoc-import.mapping.field-taken: Inna kolumna trafia już do tego pola
 data-importer.ad-hoc-import.mapping.no-fields: Nie znaleziono pola
 data-importer.ad-hoc-import.mapping.change-key: 'Zmień klucz dla {{column}}'
 data-importer.ad-hoc-import.mapping.map-here-hint: 'Jedna kolumna na pole, z sugestiami. Kilka kolumn w jednym polu: użyj konfiguracji.'
@@ -461,7 +460,7 @@ data-importer.ad-hoc-import.mapping.panel.tab.field: Pole
 data-importer.ad-hoc-import.mapping.panel.tab.transformations: Transformacje
 data-importer.ad-hoc-import.mapping.panel.tab.transformations-count: 'Transformacje ({{count}})'
 data-importer.ad-hoc-import.mapping.panel.remove-field: Usuń pole
-data-importer.ad-hoc-import.mapping.panel.next-column: Następna kolumna ›
+data-importer.ad-hoc-import.mapping.panel.ok: OK
 data-importer.ad-hoc-import.mapping.key-taken: Inna kolumna trafia już do tego klucza
 data-importer.ad-hoc-import.configuration.list-title: Konfiguracje Data Importer
 data-importer.ad-hoc-import.configuration.list-title-class: 'Konfiguracje Data Importer dla klasy {{class}}'

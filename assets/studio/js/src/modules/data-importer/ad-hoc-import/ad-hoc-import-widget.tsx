@@ -61,12 +61,22 @@ import { ImportFooter, PreviewFooter, StepFooter } from './dialog-footers'
 import { DialogSteps, STEPS } from './dialog-steps'
 import { DIALOG_PADDING } from './dialog-layout'
 
+// below this the steps and the footer no longer fit side by side
+const MIN_TAB_WIDTH = 760
+
 const useStyles = createStyles(({ token, css }) => ({
   // the steps on top and the footer at the bottom stay in view, the step between them takes the height left and scrolls
+  // a tab too narrow for the steps scrolls sideways as a whole instead of squeezing them
+  frame: css`
+    height: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+  `,
   tab: css`
     display: flex;
     flex-direction: column;
     height: 100%;
+    min-width: ${MIN_TAB_WIDTH}px;
     padding: 0 ${DIALOG_PADDING}px ${token.paddingSM}px;
     background: ${token.colorBgContainer};
   `,
@@ -642,16 +652,17 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
   }, [])
 
   return (
-    <div
-      className={ styles.tab }
-      data-ad-hoc-import-tab
-    >
-      <DialogSteps
-        current={ isDone(run) ? STEPS.length : step }
-        onOpen={ step < IMPORT_STEP ? openStep : undefined }
-      />
-      <div className={ styles.step }>
-        { step === 0 && (
+    <div className={ styles.frame }>
+      <div
+        className={ styles.tab }
+        data-ad-hoc-import-tab
+      >
+        <DialogSteps
+          current={ isDone(run) ? STEPS.length : step }
+          onOpen={ step < IMPORT_STEP ? openStep : undefined }
+        />
+        <div className={ styles.step }>
+          { step === 0 && (
           <FileStep
             isInspecting={ isInspecting }
             objects={ objects }
@@ -661,8 +672,8 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
             onSettingsChange={ onSettingsChange }
             phase={ phase }
           />
-        ) }
-        { step === 1 && objects.classId !== undefined && (
+          ) }
+          { step === 1 && objects.classId !== undefined && (
           <div className={ styles.mappingStep }>
             <MappingStep
               classId={ objects.classId }
@@ -676,8 +687,8 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
               source={ transformationSource }
             />
           </div>
-        ) }
-        { step === IMPORT_STEP && (phase.kind === 'inspected' || runFileId !== null) && (
+          ) }
+          { step === IMPORT_STEP && (phase.kind === 'inspected' || runFileId !== null) && (
           <ImportStep
             fileId={ runFileId ?? inspectedFileId() ?? '' }
             onShowList={ showList }
@@ -685,10 +696,11 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
             total={ importCount }
             waitingFile={ waitingFile }
           />
-        ) }
-        { step === 2 && previewBody() }
+          ) }
+          { step === 2 && previewBody() }
+        </div>
+        { footer() }
       </div>
-      { footer() }
     </div>
   )
 }

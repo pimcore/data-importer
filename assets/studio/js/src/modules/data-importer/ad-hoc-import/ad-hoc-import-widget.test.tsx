@@ -66,7 +66,8 @@ jest.mock('../data-importer-api-slice-enhanced', () => ({
   useBundleDataImporterAdHocImportWithdrawRunMutation: () => [mockWithdrawRun],
   useBundleDataImporterAdHocImportListWaitingRunsQuery: (...args: unknown[]) => mockListWaitingRuns(...args),
   // the side panel runs a column's values through the server; these tests stop before an answer counts
-  useBundleDataImporterAdHocImportPreviewTransformationsMutation: () => [async () => await new Promise(() => {})]
+  useBundleDataImporterAdHocImportPreviewTransformationsMutation: () => [async () => await new Promise(() => {})],
+  useBundleDataImporterAdHocImportPreviewStoredValuesMutation: () => [async () => await new Promise(() => {})]
 }))
 const mockRefreshTree = jest.fn()
 jest.mock('@pimcore/studio-ui-bundle/modules/element', () => ({

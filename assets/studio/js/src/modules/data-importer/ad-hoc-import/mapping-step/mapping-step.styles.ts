@@ -19,8 +19,7 @@ export const useStyles = createStyles(({ token, css }) => ({
     flex-wrap: wrap;
     align-items: center;
     gap: ${token.marginSM}px;
-    padding: ${token.paddingSM}px ${token.paddingLG}px;
-    margin: 0 -${token.paddingLG}px;
+    padding: ${token.paddingSM}px;
     border-block: 1px solid ${token.colorBorderSecondary};
     background: ${token.colorFillAdditional};
   `,
@@ -52,8 +51,7 @@ export const useStyles = createStyles(({ token, css }) => ({
     display: flex;
     align-items: center;
     gap: ${token.marginSM}px;
-    padding: ${token.paddingXS}px ${token.paddingLG}px;
-    margin: 0 -${token.paddingLG}px;
+    padding: ${token.paddingXS}px ${token.paddingSM}px;
     border-bottom: 1px solid ${token.colorBorderSecondary};
   `,
   noteIcon: css`

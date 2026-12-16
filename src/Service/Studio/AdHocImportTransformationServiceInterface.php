@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\Service\Studio;
 
+use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportStoredValuesParameters;
+use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportStoredValuesResponse;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportTransformationParameters;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportTransformationResponse;
 use Pimcore\Bundle\StudioBackendBundle\Exception\Api\ForbiddenException;
@@ -35,4 +37,16 @@ interface AdHocImportTransformationServiceInterface
         string $fileId,
         AdHocImportTransformationParameters $parameters
     ): AdHocImportTransformationResponse;
+
+    /**
+     * What each mapped column's first values are stored as: its transformations and the conversion, in one answer.
+     *
+     * @throws ForbiddenException if the user may not create objects of that class
+     * @throws NotFoundHttpException if the user has no such file, or the file a column or the class a field asked for
+     * @throws InvalidArgumentException for a transformation the ad hoc import does not offer
+     */
+    public function previewStoredValues(
+        string $fileId,
+        AdHocImportStoredValuesParameters $parameters
+    ): AdHocImportStoredValuesResponse;
 }

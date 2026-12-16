@@ -78,13 +78,6 @@ final class RowMatcher implements RowMatcherInterface
      */
     public function match(array $row, int $rowNumber): RowMatch
     {
-        // creating without a column to name the objects: each gets a key of its own, as the Data Importer gives one
-        if ($this->configuration->createOnly && $this->configuration->dataSourceIndex === '') {
-            $key = uniqid('import-', true);
-
-            return $this->newObject($key, $key, $rowNumber);
-        }
-
         $cell = $row[$this->configuration->dataSourceIndex] ?? null;
         $value = is_scalar($cell) ? trim((string) $cell) : '';
         if ($value === '') {

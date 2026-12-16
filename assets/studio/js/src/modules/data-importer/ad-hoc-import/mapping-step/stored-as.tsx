@@ -16,8 +16,7 @@ import {
   cellText,
   firstValueRow,
   type TransformationAnswer,
-  type TransformationSource,
-  useTransformationPreview
+  type TransformationPreview
 } from './transformations-editor'
 
 const CONVERSION = 'data-importer.ad-hoc-import.transformations.conversion-short'
@@ -79,17 +78,16 @@ export const storedValueOf = (t: ReturnType<typeof useTranslation>['t'], answer:
 export interface StoredAsProps {
   row: MappingRow
   field: MappingField | undefined
-  // what the transformations run on; none, nothing is shown
-  source: TransformationSource | null
+  // the server's answer for the column, asked for with every other column's
+  preview: TransformationPreview
 }
 
 // what the column's first value is stored as in its field, after its transformations and the conversion
-export const StoredAs = ({ row, field, source }: StoredAsProps): React.JSX.Element | null => {
+export const StoredAs = ({ row, field, preview: { answer, isLoading } }: StoredAsProps): React.JSX.Element | null => {
   const { t } = useTranslation()
   const { styles } = useStyles()
   // a classification store key has no type the server knows here, and the match column goes into no field
   const runs = field !== undefined && !row.isMatch && row.choice?.key === undefined
-  const { answer, isLoading } = useTransformationPreview({ row, field: runs ? field : undefined, source, steps: row.transformations })
   if (runs && isLoading) {
     return (
       <Skeleton

@@ -126,6 +126,9 @@ const enhancedApi = baseApi.enhanceEndpoints({
     bundleDataImporterAdHocImportPreviewTransformations: {
       invalidatesTags: []
     },
+    bundleDataImporterAdHocImportPreviewStoredValues: {
+      invalidatesTags: []
+    },
     bundleDataImporterAdHocImportStartCheck: {
       invalidatesTags: [CHECK_TAG]
     },
@@ -195,6 +198,7 @@ export const {
   useBundleDataImporterAdHocImportLoadClassificationStoreKeysQuery,
   useBundleDataImporterAdHocImportListConfigurationsQuery,
   useBundleDataImporterAdHocImportPreviewTransformationsMutation,
+  useBundleDataImporterAdHocImportPreviewStoredValuesMutation,
   useBundleDataImporterAdHocImportStartCheckMutation,
   useLazyBundleDataImporterAdHocImportLoadCheckStatusQuery,
   useBundleDataImporterAdHocImportListCheckRowsQuery,
