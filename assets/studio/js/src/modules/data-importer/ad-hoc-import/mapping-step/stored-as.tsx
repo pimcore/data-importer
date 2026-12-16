@@ -11,7 +11,7 @@
 import React from 'react'
 import { createStyles, useTranslation } from '@pimcore/studio-ui-bundle/app'
 import { Skeleton } from '@pimcore/studio-ui-bundle/components'
-import { type MappingField, type MappingRow } from './mapping-state'
+import { fitsField, type MappingField, type MappingRow } from './mapping-state'
 import {
   cellText,
   firstValueRow,
@@ -22,6 +22,16 @@ import {
 
 const CONVERSION = 'data-importer.ad-hoc-import.transformations.conversion-short'
 const NEEDS_TRANSFORMATION = 'data-importer.ad-hoc-import.mapping.needs-transformation'
+const NEEDS_STEP = 'data-importer.ad-hoc-import.mapping.needs-step'
+
+// the step that turns a column's text into what a relation field holds
+const STEP_FOR: Record<string, string | undefined> = {
+  dataObject: 'loadDataObject',
+  dataObjectArray: 'loadDataObject',
+  asset: 'loadAsset',
+  assetArray: 'loadAsset',
+  gallery: 'loadAsset'
+}
 
 const useStyles = createStyles(({ token, css }) => ({
   cell: css`
@@ -90,25 +100,42 @@ export const StoredAs = ({ row, field, source }: StoredAsProps): React.JSX.Eleme
     )
   }
   const stored = storedValueOf(t, answer)
+  if (!runs) {
+    return null
+  }
+  // the server's answer counts; without one, whether the field takes the column as it is
+  const fits = answer?.fits ?? fitsField(row, [field])
+  const result = answer === null ? undefined : answer.results[firstValueRow(answer)]
+  const step = fits ? undefined : STEP_FOR[field.transformationResultType]
+  const conversion = stored?.conversion ?? null
+  // nothing of the value reaches the field: say why instead of showing an empty value
+  const reachesNothing = !fits && (stored === null || (result !== undefined && !result.failed && result.items.length === 0))
 
-  if (stored === null) {
+  if (stored === null && fits) {
     return null
   }
 
   return (
     <span className={ styles.cell }>
-      { stored.failed
+      { stored === null || reachesNothing || stored.failed
         ? (
           // red: the value does not go into its field as it is
           <span
             className={ `${styles.value} ${styles.failed}` }
             title={ t(NEEDS_TRANSFORMATION) }
           >
-            { stored.text }
+            { stored === null || reachesNothing ? t(NEEDS_TRANSFORMATION) : stored.text }
           </span>
           )
         : <span className={ styles.value }>{ stored.text }</span> }
-      { stored.conversion !== null && <span className={ styles.conversion }>{ t(`${CONVERSION}.${stored.conversion}`) }</span> }
+      { step !== undefined && (
+        <span className={ styles.conversion }>
+          { t(NEEDS_STEP, { step: t(`data-importer.ad-hoc-import.transformations.type.${step}`), interpolation: { escapeValue: false } }) }
+        </span>
+      ) }
+      { step === undefined && conversion !== null && (
+        <span className={ styles.conversion }>{ t(`${CONVERSION}.${conversion}`) }</span>
+      ) }
     </span>
   )
 }

@@ -62,6 +62,8 @@ export const useStyles = createStyles(({ token, css }) => ({
   // one line, cut off at the column's edge; the whole value on hover
   cell: css`
     display: block;
+    width: 100%;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

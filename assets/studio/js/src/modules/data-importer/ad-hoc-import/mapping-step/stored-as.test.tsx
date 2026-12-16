@@ -108,6 +108,33 @@ describe('what a column is stored as', () => {
     expect(screen.getByText('Cannot be converted').getAttribute('title')).toBe('Needs a transformation')
   })
 
+  // a name is no relation: what goes into an object field has to be loaded first
+  it('says a value needs a transformation, and which one, when nothing of it reaches a relation field', async () => {
+    const maker: MappingField = { ...price, key: 'maker', title: 'Manufacturer', transformationResultType: 'dataObject' }
+    mockPreview.mockResolvedValue({ data: answer({ fits: false, conversion: null, results: [{ items: [], failed: false }, { items: [], failed: false }] }) })
+    const shown = { ...row, choice: { field: 'maker', language: null } }
+    render(
+      <ul>
+        <MappingRowView
+          fields={ [maker] }
+          isActive={ false }
+          languages={ ['en'] }
+          mapping={ { basis: '', rows: [shown] } }
+          onChange={ () => {} }
+          onOpenField={ () => {} }
+          onPickStoreKey={ () => {} }
+          onSkip={ () => {} }
+          row={ shown }
+          source={ source }
+        />
+      </ul>
+    )
+    await settle()
+
+    expect(screen.getByText('Needs a transformation').className).toBe('value failed')
+    expect(screen.getByText('Add “Load object”')).toBeTruthy()
+  })
+
   it('names no conversion for a value that fits as it is', async () => {
     mockPreview.mockResolvedValue({ data: answer({ conversion: null }) })
     renderRow()
