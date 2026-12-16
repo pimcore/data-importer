@@ -29,14 +29,19 @@ final class CellItems
     /**
      * @param list<mixed> $data
      * @param list<bool> $failed
+     * @param list<bool> $lost the rows whose load found less than the value names; shown as not found
      *
      * @return list<AdHocImportTransformationCell>
      */
-    public static function cells(array $data, array $failed): array
+    public static function cells(array $data, array $failed, array $lost = []): array
     {
         $cells = [];
         foreach ($data as $row => $value) {
-            $cells[] = new AdHocImportTransformationCell($failed[$row] ? [] : self::of($value), $failed[$row]);
+            $cells[] = new AdHocImportTransformationCell(
+                $failed[$row] ? [] : self::of($value),
+                $failed[$row],
+                !$failed[$row] && ($lost[$row] ?? false)
+            );
         }
 
         return $cells;

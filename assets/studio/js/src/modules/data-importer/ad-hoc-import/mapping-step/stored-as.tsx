@@ -70,7 +70,7 @@ export const storedValueOf = (t: ReturnType<typeof useTranslation>['t'], answer:
 
   return {
     text: cellText(t, result),
-    failed: !answer.fits || (result?.failed ?? false),
+    failed: !answer.fits || (result?.failed ?? false) || (result?.notFound ?? false),
     conversion: answer.conversion
   }
 }

@@ -35,12 +35,12 @@ const row: MappingRow = { column: 'Bezeichnung', label: 'Bezeichnung', sample: '
 const source: TransformationSource = { fileId: 'file-1', classId: 'PROD', settings: { hasHeaderRow: true } }
 
 const answer = (given: Partial<TransformationAnswer> = {}): TransformationAnswer => ({
-  values: [{ items: ['Jacke'], failed: false }],
-  steps: [{ type: 'trim', resultType: 'default', error: null, values: [{ items: ['Jacke'], failed: false }] }],
+  values: [{ items: ['Jacke'], failed: false, notFound: false }],
+  steps: [{ type: 'trim', resultType: 'default', error: null, values: [{ items: ['Jacke'], failed: false, notFound: false }] }],
   conversion: null,
   resultType: 'default',
   fits: true,
-  results: [{ items: ['Jacke'], failed: false }],
+  results: [{ items: ['Jacke'], failed: false, notFound: false }],
   offered: ['trim'],
   ...given
 })
@@ -104,7 +104,7 @@ describe('the side panel of a column', () => {
 
   it('joins the items of a list and shows values that cannot be converted as failed', async () => {
     mockPreview.mockResolvedValue({
-      data: answer({ results: [{ items: ['red', 'blue'], failed: false }] })
+      data: answer({ results: [{ items: ['red', 'blue'], failed: false, notFound: false }] })
     })
     renderPanel()
     await settle()
@@ -112,7 +112,7 @@ describe('the side panel of a column', () => {
     expect(screen.getByText('Name (DE): red, blue')).toBeTruthy()
     cleanup()
 
-    mockPreview.mockResolvedValue({ data: answer({ results: [{ items: [], failed: true }] }) })
+    mockPreview.mockResolvedValue({ data: answer({ results: [{ items: [], failed: true, notFound: false }] }) })
     renderPanel()
     await settle()
 
@@ -213,13 +213,13 @@ describe('the side panel of a column', () => {
   })
 
   it('describes one row at both ends of the chain, the first with a value', async () => {
-    const empty = { items: [], failed: false }
-    const red = { items: ['Red'], failed: false }
+    const empty = { items: [], failed: false, notFound: false }
+    const red = { items: ['Red'], failed: false, notFound: false }
     mockPreview.mockResolvedValue({
       data: answer({
         values: [empty, red],
-        steps: [{ type: 'trim', resultType: 'default', error: null, values: [empty, { items: ['RED'], failed: false }] }],
-        results: [empty, { items: ['Rot'], failed: false }]
+        steps: [{ type: 'trim', resultType: 'default', error: null, values: [empty, { items: ['RED'], failed: false, notFound: false }] }],
+        results: [empty, { items: ['Rot'], failed: false, notFound: false }]
       })
     })
     renderPanel({ row: { ...row, sample: 'Red' } })
@@ -231,7 +231,7 @@ describe('the side panel of a column', () => {
   })
 
   it('names the conversion into the field\'s type between the steps and the field', async () => {
-    mockPreview.mockResolvedValue({ data: answer({ conversion: 'numeric', results: [{ items: ['12.5'], failed: false }] }) })
+    mockPreview.mockResolvedValue({ data: answer({ conversion: 'numeric', results: [{ items: ['12.5'], failed: false, notFound: false }] }) })
     renderPanel()
     await settle()
 

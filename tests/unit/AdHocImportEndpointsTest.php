@@ -341,17 +341,20 @@ class AdHocImportEndpointsTest extends Unit
         $answer = json_decode($serializer->serialize($response, 'json'), true);
 
         $this->assertSame([
-            'values' => [['items' => [' Chair '], 'failed' => false]],
+            'values' => [['items' => [' Chair '], 'failed' => false, 'notFound' => false]],
             'steps' => [[
                 'type' => 'trim',
                 'resultType' => 'default',
                 'error' => null,
-                'values' => [['items' => ['Chair'], 'failed' => false]],
+                'values' => [['items' => ['Chair'], 'failed' => false, 'notFound' => false]],
             ]],
             'conversion' => 'asArray',
             'resultType' => 'array',
             'fits' => true,
-            'results' => [['items' => ['Chair'], 'failed' => false], ['items' => [], 'failed' => true]],
+            'results' => [
+                ['items' => ['Chair'], 'failed' => false, 'notFound' => false],
+                ['items' => [], 'failed' => true, 'notFound' => false],
+            ],
             'offered' => ['trim'],
         ], $answer);
     }

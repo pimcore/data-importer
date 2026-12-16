@@ -125,15 +125,23 @@ final readonly class TransformationChain
     public function run(array $values, array $steps, array $accepted, User $user): AdHocImportTransformationResponse
     {
         $operators = $this->operators($steps);
-        [$type, $data, $failed, $stepResults] = $this->runSteps($operators, $steps, $values, $user);
+        [$type, $data, $failed, $stepResults, $lost] = $this->runSteps($operators, $steps, $values, $user);
 
         // what comes next takes the steps' result, not its conversion
         $offered = $type === null ? [] : $this->offered($type, $accepted);
         $conversion = $type === null ? false : $this->conversionFor($type, $accepted);
         $results = [];
         if ($conversion !== false) {
-            [$type, $data, $failed] = $this->convert($conversion, $type, count($operators) + 1, $data, $failed, $user);
-            $results = CellItems::cells($data, $failed);
+            [$type, $data, $failed, $lost] = $this->convert(
+                $conversion,
+                $type,
+                count($operators) + 1,
+                $data,
+                $failed,
+                $user,
+                $lost
+            );
+            $results = CellItems::cells($data, $failed, $lost);
         }
 
         return new AdHocImportTransformationResponse(
@@ -257,7 +265,7 @@ final readonly class TransformationChain
                 'type' => $steps[$position]['type'],
                 'resultType' => $type,
                 'error' => $error,
-                'values' => $type === null ? [] : CellItems::cells($data, $failed),
+                'values' => $type === null ? [] : CellItems::cells($data, $failed, $lost),
             ];
         }
 

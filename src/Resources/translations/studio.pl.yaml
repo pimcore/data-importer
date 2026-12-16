@@ -571,6 +571,8 @@ data-importer.ad-hoc-import.transformations.conversion-short.gallery: 'galeria'
 data-importer.ad-hoc-import.transformations.conversion-short.boolean: 'tak / nie'
 data-importer.ad-hoc-import.transformations.empty: (puste)
 data-importer.ad-hoc-import.transformations.failed: Nie można przekonwertować
+data-importer.ad-hoc-import.transformations.not-found: Nie znaleziono
+data-importer.ad-hoc-import.transformations.not-all-found: '(nie znaleziono wszystkich)'
 data-importer.ad-hoc-import.check.object-id: ID obiektu danych
 data-importer.ad-hoc-import.check.key: Klucz
 data-importer.ad-hoc-import.check.column.row: Wiersz

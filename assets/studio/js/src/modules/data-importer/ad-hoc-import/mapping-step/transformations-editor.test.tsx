@@ -36,7 +36,7 @@ const mockPreview = jest.fn()
 
 type Answer = BundleDataImporterAdHocImportTransformationResponse
 
-const cell = (...items: string[]): Answer['values'][number] => ({ items, failed: false })
+const cell = (...items: string[]): Answer['values'][number] => ({ items, failed: false, notFound: false })
 
 const answer = (given: Partial<Answer> = {}): Answer => ({
   values: [cell(' Chair '), cell(), cell('x')],
@@ -140,7 +140,7 @@ describe('the transformations of a column', () => {
     mockPreview.mockResolvedValue({
       data: answer({
         steps: [{ type: 'trim', resultType: 'default', error: null, values: [cell('Chair'), cell(), cell('x')] }],
-        results: [cell('Chair'), cell(), { items: [], failed: true }],
+        results: [cell('Chair'), cell(), { items: [], failed: true, notFound: false }],
         conversion: 'numeric'
       })
     })

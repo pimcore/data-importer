@@ -571,6 +571,8 @@ data-importer.ad-hoc-import.transformations.conversion-short.gallery: 'galerij'
 data-importer.ad-hoc-import.transformations.conversion-short.boolean: 'ja / nee'
 data-importer.ad-hoc-import.transformations.empty: (leeg)
 data-importer.ad-hoc-import.transformations.failed: Kan niet worden omgezet
+data-importer.ad-hoc-import.transformations.not-found: Niet gevonden
+data-importer.ad-hoc-import.transformations.not-all-found: '(niet alle gevonden)'
 data-importer.ad-hoc-import.check.object-id: Gegevensobject-ID
 data-importer.ad-hoc-import.check.key: Sleutel
 data-importer.ad-hoc-import.check.column.row: Rij

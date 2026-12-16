@@ -35,12 +35,12 @@ const row: MappingRow = { column: 'Preis', label: 'Preis', sample: '1.189,90', c
 const source: TransformationSource = { fileId: 'file-1', classId: 'PROD', settings: { hasHeaderRow: true } }
 
 const answer = (given: Partial<TransformationAnswer> = {}): TransformationAnswer => ({
-  values: [{ items: [], failed: false }, { items: ['1189.90'], failed: false }],
+  values: [{ items: [], failed: false, notFound: false }, { items: ['1189.90'], failed: false, notFound: false }],
   steps: [],
   conversion: 'numeric',
   resultType: 'numeric',
   fits: true,
-  results: [{ items: [], failed: false }, { items: ['1189.9'], failed: false }],
+  results: [{ items: [], failed: false, notFound: false }, { items: ['1189.9'], failed: false, notFound: false }],
   offered: [],
   ...given
 })
@@ -112,7 +112,7 @@ describe('what a column is stored as', () => {
   })
 
   it('marks a value that does not reach the field', async () => {
-    mockPreview.mockResolvedValue({ data: { items: [answer({ fits: false, results: [{ items: [], failed: false }, { items: [], failed: true }] })] } })
+    mockPreview.mockResolvedValue({ data: { items: [answer({ fits: false, results: [{ items: [], failed: false, notFound: false }, { items: [], failed: true, notFound: false }] })] } })
     renderRow()
     await settle()
 
@@ -124,7 +124,7 @@ describe('what a column is stored as', () => {
   // a name is no relation: what goes into an object field has to be loaded first
   it('says a value needs a transformation, and which one, when nothing of it reaches a relation field', async () => {
     const maker: MappingField = { ...price, key: 'maker', title: 'Manufacturer', transformationResultType: 'dataObject' }
-    mockPreview.mockResolvedValue({ data: { items: [answer({ fits: false, conversion: null, results: [{ items: [], failed: false }, { items: [], failed: false }] })] } })
+    mockPreview.mockResolvedValue({ data: { items: [answer({ fits: false, conversion: null, results: [{ items: [], failed: false, notFound: false }, { items: [], failed: false, notFound: false }] })] } })
     render(<Rows
       fields={ [maker] }
       rows={ [{ ...row, choice: { field: 'maker', language: null } }] }

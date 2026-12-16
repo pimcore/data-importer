@@ -117,6 +117,25 @@ class AdHocTransformationLoadTest extends Unit
         );
     }
 
+    public function testAValueThatFindsNothingIsToldAsNotFoundAndAnEmptyOneIsNot(): void
+    {
+        $chain = $this->tester->grabService(TransformationChain::class);
+        $this->assertInstanceOf(TransformationChain::class, $chain);
+        $admin = new User();
+        $admin->setAdmin(true);
+
+        $result = $chain->run(
+            [(string) $this->object->getId(), '999999999', ''],
+            [TransformationAllowList::step(['type' => TransformationAllowList::LOAD_OBJECT], 1)],
+            [Types::DATA_OBJECT],
+            $admin
+        );
+
+        $notFound = static fn (AdHocImportTransformationCell $cell): bool => $cell->getNotFound();
+        $this->assertSame([false, true, false], array_map($notFound, $result->getSteps()[0]['values']));
+        $this->assertSame([false, true, false], array_map($notFound, $result->getResults()));
+    }
+
     /**
      * The step's values; a value that finds nothing is an empty cell, not a failed one.
      *

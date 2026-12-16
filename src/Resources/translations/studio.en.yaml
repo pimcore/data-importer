@@ -570,6 +570,8 @@ data-importer.ad-hoc-import.transformations.conversion-short.gallery: gallery
 data-importer.ad-hoc-import.transformations.conversion-short.boolean: yes / no
 data-importer.ad-hoc-import.transformations.empty: (empty)
 data-importer.ad-hoc-import.transformations.failed: Cannot be converted
+data-importer.ad-hoc-import.transformations.not-found: Not found
+data-importer.ad-hoc-import.transformations.not-all-found: '(not all found)'
 data-importer.ad-hoc-import.check.object-id: Data object ID
 data-importer.ad-hoc-import.check.key: Key
 data-importer.ad-hoc-import.check.column.row: Row

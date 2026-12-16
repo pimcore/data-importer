@@ -571,6 +571,8 @@ data-importer.ad-hoc-import.transformations.conversion-short.gallery: 'galerie'
 data-importer.ad-hoc-import.transformations.conversion-short.boolean: 'oui / non'
 data-importer.ad-hoc-import.transformations.empty: (vide)
 data-importer.ad-hoc-import.transformations.failed: Conversion impossible
+data-importer.ad-hoc-import.transformations.not-found: Introuvable
+data-importer.ad-hoc-import.transformations.not-all-found: '(pas tous trouvés)'
 data-importer.ad-hoc-import.check.object-id: ID d'objet de données
 data-importer.ad-hoc-import.check.key: Clé
 data-importer.ad-hoc-import.check.column.row: Ligne

@@ -571,6 +571,8 @@ data-importer.ad-hoc-import.transformations.conversion-short.gallery: 'galleri'
 data-importer.ad-hoc-import.transformations.conversion-short.boolean: 'ja / nej'
 data-importer.ad-hoc-import.transformations.empty: (tomt)
 data-importer.ad-hoc-import.transformations.failed: Kan inte konverteras
+data-importer.ad-hoc-import.transformations.not-found: Hittades inte
+data-importer.ad-hoc-import.transformations.not-all-found: '(alla hittades inte)'
 data-importer.ad-hoc-import.check.object-id: Dataobjekt-ID
 data-importer.ad-hoc-import.check.key: Nyckel
 data-importer.ad-hoc-import.check.column.row: Rad

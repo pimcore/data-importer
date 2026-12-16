@@ -1377,6 +1377,8 @@ export type BundleDataImporterAdHocImportTransformationCell = {
     items: string[];
     /** Whether a step failed on this row's value */
     failed: boolean;
+    /** Whether a load found fewer elements than the value names, or one the user may not see */
+    notFound: boolean;
 };
 export type BundleDataImporterAdHocImportTransformationResponse = {
     /** The column's values in the first rows of the file */

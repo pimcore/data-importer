@@ -571,6 +571,8 @@ data-importer.ad-hoc-import.transformations.conversion-short.gallery: 'galleria'
 data-importer.ad-hoc-import.transformations.conversion-short.boolean: 'sì / no'
 data-importer.ad-hoc-import.transformations.empty: (vuoto)
 data-importer.ad-hoc-import.transformations.failed: Impossibile convertire
+data-importer.ad-hoc-import.transformations.not-found: Non trovato
+data-importer.ad-hoc-import.transformations.not-all-found: '(non tutti trovati)'
 data-importer.ad-hoc-import.check.object-id: ID oggetto dati
 data-importer.ad-hoc-import.check.key: Chiave
 data-importer.ad-hoc-import.check.column.row: Riga
