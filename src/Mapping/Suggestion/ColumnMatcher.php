@@ -251,7 +251,7 @@ final readonly class ColumnMatcher
      */
     private function prepareName(string $name): array
     {
-        $normalized = (string) preg_replace('/[\W_]/', '', mb_strtolower($name));
+        $normalized = (string) preg_replace('/[\W_]/u', '', mb_strtolower($name));
 
         $bigrams = [];
         for ($i = 0, $last = strlen($normalized) - 1; $i < $last; $i++) {

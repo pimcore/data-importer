@@ -385,7 +385,8 @@ class AdHocImportServiceTest extends Unit
         $service = $this->service(dataTypeService: $dataTypes, creatableClasses: ['OTHER', 'PROD']);
         $fields = $service->loadMatchFields('PROD');
 
-        $this->assertSame(['sku'], array_column($fields->getAttributes(), 'key'));
+        // the key is offered by the service itself, not asked for
+        $this->assertSame(['key', 'sku'], array_column($fields->getAttributes(), 'key'));
     }
 
     public function testTheFieldsOfAClassTheUserMayNotCreateAreForbidden(): void

@@ -52,7 +52,7 @@ class AdHocDryRunMessagesTest extends Unit
         return [
             'invalid match value' => [
                 RowMatchOutcome::InvalidValue,
-                'Data object ID “A/1” is no value data objects can be matched by',
+                'Data object ID “A/1” is not a value that data objects can be matched by',
             ],
             'unknown object id' => [RowMatchOutcome::UnknownObjectId, 'No data object has the ID A/1'],
             'other class' => [

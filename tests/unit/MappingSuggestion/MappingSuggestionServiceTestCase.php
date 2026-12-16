@@ -26,12 +26,14 @@ use Pimcore\Bundle\DataImporterBundle\Service\Studio\SampleValueReader;
 use Pimcore\Bundle\DataImporterBundle\Utils\Constants\PermissionConstants;
 use Pimcore\Bundle\StaticResolverBundle\Lib\ToolResolverInterface;
 use Pimcore\Bundle\StaticResolverBundle\Models\DataObject\ClassDefinitionResolverInterface;
+use Pimcore\Bundle\StaticResolverBundle\Models\DataObject\Objectbrick\DefinitionResolverInterface;
 use Pimcore\Bundle\StudioBackendBundle\Class\Schema\ClassDefinitionList;
 use Pimcore\Bundle\StudioBackendBundle\Class\Service\ClassDefinitionServiceInterface;
 use Pimcore\Bundle\StudioBackendBundle\Response\ElementIcon;
 use Pimcore\Bundle\StudioBackendBundle\Security\Service\SecurityServiceInterface;
 use Pimcore\Bundle\StudioBackendBundle\Util\Constant\ElementIconTypes;
 use Pimcore\Model\DataObject\ClassDefinition;
+use Pimcore\Model\DataObject\Objectbrick\Definition;
 use Pimcore\Model\User;
 use Psr\Log\NullLogger;
 use Symfony\Component\EventDispatcher\EventDispatcher;
@@ -58,7 +60,8 @@ abstract class MappingSuggestionServiceTestCase extends Unit
         int $userId = self::USER_ID,
         array $rights = [PermissionConstants::PLUGIN_DATA_IMPORTER_CONFIG],
         array $creatableClasses = [],
-        ?ClassDefinition $class = null
+        ?ClassDefinition $class = null,
+        array $bricks = []
     ): MappingSuggestionService {
         $dataTypes = $this->createStub(DataTypeServiceInterface::class);
         $dataTypes->method('loadClassAttributes')->willReturnCallback(
@@ -80,6 +83,11 @@ abstract class MappingSuggestionServiceTestCase extends Unit
 
         $tool = $this->createStub(ToolResolverInterface::class);
         $tool->method('getValidLanguages')->willReturn(['de', 'en']);
+
+        $brickDefinitions = $this->createStub(DefinitionResolverInterface::class);
+        $brickDefinitions->method('getByKey')->willReturnCallback(
+            static fn (string $key): ?Definition => $bricks[$key] ?? null
+        );
 
         $classService = $this->createStub(ClassDefinitionServiceInterface::class);
         $classService->method('getClassDefinitionCollection')->willReturnCallback(
@@ -108,7 +116,8 @@ abstract class MappingSuggestionServiceTestCase extends Unit
                 new NullLogger()
             ),
             $this->security($userId, $rights),
-            $classService
+            $classService,
+            $brickDefinitions
         );
     }
 

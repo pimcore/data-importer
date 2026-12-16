@@ -73,7 +73,8 @@ export const useStoredValues = (
     }
     const timer = setTimeout(() => {
       const batch = missing.filter(({ key }) => !asked.current.has(key))
-      batch.forEach(({ key }) => asked.current.add(key))
+      const keys = batch.map(({ key }) => key)
+      keys.forEach((key) => asked.current.add(key))
       const askedFor = sourceKey
       void preview({
         fileId: source.fileId,
@@ -91,7 +92,7 @@ export const useStoredValues = (
           trackError(new ApiError(result.error))
         }
         const items = failed ? null : result.data.items
-        setAnswers((previous) => withAnswers(previous, batch.map(({ key }) => key), items))
+        setAnswers((previous) => withAnswers(previous, keys, items))
       })
     }, STORED_DELAY)
 

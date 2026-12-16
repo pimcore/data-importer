@@ -18,6 +18,8 @@ use Pimcore\Bundle\StudioBackendBundle\Exception\Api\ForbiddenException;
 use Pimcore\Bundle\StudioBackendBundle\Exception\Api\NotFoundException;
 use Pimcore\Model\DataObject\ClassDefinition;
 use Pimcore\Model\DataObject\ClassDefinition\Data\ManyToOneRelation;
+use Pimcore\Model\DataObject\ClassDefinition\Data\Objectbricks;
+use Pimcore\Model\DataObject\Objectbrick\Definition;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
 class MappingSuggestionServiceTest extends MappingSuggestionServiceTestCase
@@ -150,6 +152,33 @@ class MappingSuggestionServiceTest extends MappingSuggestionServiceTestCase
 
         $this->assertSame(
             ['maker' => 'dataObject', 'picture' => 'asset'],
+            array_column($targets, 'transformationResultType', 'key')
+        );
+    }
+
+    public function testARelationInAnObjectBrickGoesInAsWhatItAllows(): void
+    {
+        $maker = new ManyToOneRelation();
+        $maker->setName('maker');
+        $maker->setObjectsAllowed(true);
+        $brick = new Definition();
+        $brick->setKey('Engine');
+        $brick->setFieldDefinitions(['maker' => $maker]);
+        $container = new Objectbricks();
+        $container->setName('bricks');
+        $container->setAllowedTypes(['Engine']);
+        $class = new ClassDefinition();
+        $class->setFieldDefinitions(['bricks' => $container]);
+
+        $relations = [$this->attribute('bricks.Engine.maker')];
+        $targets = $this->service(
+            ['asset' => $relations, 'dataObject' => $relations],
+            class: $class,
+            bricks: ['Engine' => $brick]
+        )->loadTargets('Product');
+
+        $this->assertSame(
+            ['bricks.Engine.maker' => 'dataObject'],
             array_column($targets, 'transformationResultType', 'key')
         );
     }
