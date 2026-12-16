@@ -62,8 +62,8 @@ import { ImportFooter, PreviewFooter, StepFooter } from './dialog-footers'
 import { DialogSteps, STEPS } from './dialog-steps'
 import { DIALOG_PADDING } from './dialog-layout'
 
-// below this the steps and the footer no longer fit side by side
-const MIN_TAB_WIDTH = 760
+// below this a step's own fields no longer fit; the steps and the footer give way down to it
+const MIN_TAB_WIDTH = 480
 
 const useStyles = createStyles(({ token, css }) => ({
   // the steps on top and the footer at the bottom stay in view, the step between them takes the height left and scrolls
@@ -78,6 +78,7 @@ const useStyles = createStyles(({ token, css }) => ({
     flex-direction: column;
     height: 100%;
     min-width: ${MIN_TAB_WIDTH}px;
+    container: ad-hoc-import-tab / inline-size;
     padding: 0 ${DIALOG_PADDING}px ${token.paddingSM}px;
     background: ${token.colorBgContainer};
     color: ${token.colorText};

@@ -21,6 +21,16 @@ const useStyles = createStyles(({ token, css }) => ({
     margin: 0 -${DIALOG_PADDING}px;
     padding: ${token.paddingSM}px ${DIALOG_PADDING}px 0;
     border-top: ${token.lineWidth}px solid ${token.colorBorderContainer};
+
+    /* a narrow tab puts the buttons below what the footer says instead of past its edge */
+    & > * {
+      flex-wrap: wrap;
+      row-gap: ${token.marginXS}px;
+    }
+
+    & > * > :last-child {
+      margin-left: auto;
+    }
   `,
   errorModeLabel: css`
     color: ${token.colorTextSecondary};
