@@ -398,7 +398,7 @@ class AdHocImportServiceTest extends Unit
         $this->service(dataTypeService: $dataTypes, creatableClasses: ['OTHER'])->loadMatchFields('PROD');
     }
 
-    public function testTheObjectTypeOfAVariantClassIsNoFieldToMatchBy(): void
+    public function testTheKeyComesFirstAndTheObjectTypeOfAVariantClassIsNoFieldToMatchBy(): void
     {
         $answer = new ClassAttributesResponse([
             ['key' => 'sku', 'title' => 'SKU', 'localized' => false],
@@ -411,7 +411,7 @@ class AdHocImportServiceTest extends Unit
 
         $fields = $this->service(dataTypeService: $dataTypes, creatableClasses: ['PROD'])->loadMatchFields('PROD');
 
-        $this->assertSame(['sku', 'name'], array_column($fields->getAttributes(), 'key'));
+        $this->assertSame(['key', 'sku', 'name'], array_column($fields->getAttributes(), 'key'));
         $this->assertSame('a listener', $fields->getAdditionalAttribute('from'));
     }
 

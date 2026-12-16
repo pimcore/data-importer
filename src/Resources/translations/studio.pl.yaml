@@ -370,7 +370,7 @@ data-importer.ad-hoc-import.blocked.no-match-column: Wybierz kolumnę do dopasow
 data-importer.ad-hoc-import.blocked.no-match-field: Wybierz pole do dopasowania.
 data-importer.ad-hoc-import.blocked.configuration: Wybierz konfigurację pasującą do pliku.
 data-importer.ad-hoc-import.file.title: Plik
-data-importer.ad-hoc-import.file.drop: Przeciągnij i upuść tutaj plik XLSX lub CSV albo kliknij, aby go wybrać
+data-importer.ad-hoc-import.file.drop: Przeciągnij tutaj plik XLSX lub CSV z komputera albo kliknij, aby go wybrać
 data-importer.ad-hoc-import.file.remove: Usuń plik
 data-importer.ad-hoc-import.file.cancel-upload: Anuluj przesyłanie
 data-importer.ad-hoc-import.file.summary: 'Wiersze: {{rows}} · kolumny: {{columns}} · {{size}}'
@@ -401,6 +401,7 @@ data-importer.ad-hoc-import.objects.after-the-file: po wybraniu pliku
 data-importer.ad-hoc-import.objects.match-hint: Znalezione obiekty danych są aktualizowane w miejscu, w którym się znajdują.
 data-importer.ad-hoc-import.objects.key-from-column: klucz z kolumny
 data-importer.ad-hoc-import.objects.key-help: Klucz to nazwa obiektu danych w drzewie; każdy nowy obiekt danych pobiera go z tej kolumny.
+data-importer.ad-hoc-import.objects.match-key: Klucz
 data-importer.ad-hoc-import.objects.create-only-hint: Każdy wiersz tworzy nowy obiekt danych o nazwie pochodzącej z wartości kolumny.
 data-importer.ad-hoc-import.objects.new-objects-in: Nowe obiekty danych w
 data-importer.ad-hoc-import.objects.optional: (opcjonalnie)

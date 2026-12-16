@@ -370,7 +370,7 @@ data-importer.ad-hoc-import.blocked.no-match-column: Velg kolonnen det skal matc
 data-importer.ad-hoc-import.blocked.no-match-field: Velg feltet det skal matches på.
 data-importer.ad-hoc-import.blocked.configuration: Velg en konfigurasjon som passer til filen.
 data-importer.ad-hoc-import.file.title: Fil
-data-importer.ad-hoc-import.file.drop: Dra og slipp en XLSX- eller CSV-fil her, eller klikk for å velge en
+data-importer.ad-hoc-import.file.drop: Dra en XLSX- eller CSV-fil fra datamaskinen din hit, eller klikk for å velge en
 data-importer.ad-hoc-import.file.remove: Fjern fil
 data-importer.ad-hoc-import.file.cancel-upload: Avbryt opplasting
 data-importer.ad-hoc-import.file.summary: '{{rows}} rader · {{columns}} kolonner · {{size}}'
@@ -401,6 +401,7 @@ data-importer.ad-hoc-import.objects.after-the-file: etter filen
 data-importer.ad-hoc-import.objects.match-hint: Funne dataobjekter oppdateres der de ligger.
 data-importer.ad-hoc-import.objects.key-from-column: nøkkel fra kolonne
 data-importer.ad-hoc-import.objects.key-help: Nøkkelen er dataobjektets navn i treet; hvert nytt dataobjekt henter den fra denne kolonnen.
+data-importer.ad-hoc-import.objects.match-key: Nøkkel
 data-importer.ad-hoc-import.objects.create-only-hint: Hver rad oppretter et nytt dataobjekt, navngitt etter kolonnens verdi.
 data-importer.ad-hoc-import.objects.new-objects-in: Nye dataobjekter i
 data-importer.ad-hoc-import.objects.optional: (valgfritt)

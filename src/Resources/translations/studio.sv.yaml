@@ -370,7 +370,7 @@ data-importer.ad-hoc-import.blocked.no-match-column: Välj kolumnen att matcha p
 data-importer.ad-hoc-import.blocked.no-match-field: Välj fältet att matcha på.
 data-importer.ad-hoc-import.blocked.configuration: Välj en konfiguration som passar filen.
 data-importer.ad-hoc-import.file.title: Fil
-data-importer.ad-hoc-import.file.drop: Dra och släpp en XLSX- eller CSV-fil här, eller klicka för att välja en
+data-importer.ad-hoc-import.file.drop: Dra en XLSX- eller CSV-fil från din dator hit, eller klicka för att välja en
 data-importer.ad-hoc-import.file.remove: Ta bort fil
 data-importer.ad-hoc-import.file.cancel-upload: Avbryt uppladdning
 data-importer.ad-hoc-import.file.summary: '{{rows}} rader · {{columns}} kolumner · {{size}}'
@@ -401,6 +401,7 @@ data-importer.ad-hoc-import.objects.after-the-file: efter filen
 data-importer.ad-hoc-import.objects.match-hint: Hittade dataobjekt uppdateras där de ligger.
 data-importer.ad-hoc-import.objects.key-from-column: nyckel från kolumn
 data-importer.ad-hoc-import.objects.key-help: Nyckeln är dataobjektets namn i trädet; varje nytt dataobjekt hämtar den från den här kolumnen.
+data-importer.ad-hoc-import.objects.match-key: Nyckel
 data-importer.ad-hoc-import.objects.create-only-hint: Varje rad skapar ett nytt dataobjekt, namngivet efter kolumnens värde.
 data-importer.ad-hoc-import.objects.new-objects-in: Nya dataobjekt i
 data-importer.ad-hoc-import.objects.optional: (valfritt)

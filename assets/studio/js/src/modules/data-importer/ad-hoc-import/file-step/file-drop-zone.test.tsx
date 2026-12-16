@@ -25,7 +25,7 @@ describe('FileDropZone', () => {
     const onFile = jest.fn()
     const { container } = render(<FileDropZone onFile={ onFile } />)
 
-    expect(screen.getByText('Drag and drop an XLSX or CSV file here, or click to choose one')).toBeTruthy()
+    expect(screen.getByText('Drag an XLSX or CSV file from your computer here, or click to choose one')).toBeTruthy()
 
     // antd would drop a file outside `accept` without a word
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!

@@ -370,7 +370,7 @@ data-importer.ad-hoc-import.blocked.no-match-column: Choisissez la colonne de co
 data-importer.ad-hoc-import.blocked.no-match-field: Choisissez le champ de correspondance.
 data-importer.ad-hoc-import.blocked.configuration: Choisissez une configuration adaptée au fichier.
 data-importer.ad-hoc-import.file.title: Fichier
-data-importer.ad-hoc-import.file.drop: Glissez-déposez un fichier XLSX ou CSV ici, ou cliquez pour en choisir un
+data-importer.ad-hoc-import.file.drop: Glissez ici un fichier XLSX ou CSV depuis votre ordinateur, ou cliquez pour en choisir un
 data-importer.ad-hoc-import.file.remove: Retirer le fichier
 data-importer.ad-hoc-import.file.cancel-upload: Annuler le téléversement
 data-importer.ad-hoc-import.file.summary: '{{rows}} lignes · {{columns}} colonnes · {{size}}'
@@ -401,6 +401,7 @@ data-importer.ad-hoc-import.objects.after-the-file: après le choix du fichier
 data-importer.ad-hoc-import.objects.match-hint: Les objets de données trouvés sont mis à jour là où ils se trouvent.
 data-importer.ad-hoc-import.objects.key-from-column: clé depuis la colonne
 data-importer.ad-hoc-import.objects.key-help: La clé est le nom de l'objet de données dans l'arborescence ; chaque nouvel objet de données la reprend de cette colonne.
+data-importer.ad-hoc-import.objects.match-key: Clé
 data-importer.ad-hoc-import.objects.create-only-hint: Chaque ligne crée un nouvel objet de données, nommé d'après la valeur de la colonne.
 data-importer.ad-hoc-import.objects.new-objects-in: Nouveaux objets de données dans
 data-importer.ad-hoc-import.objects.optional: (facultatif)

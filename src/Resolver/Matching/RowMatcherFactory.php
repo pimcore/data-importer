@@ -33,6 +33,9 @@ use Pimcore\Tool;
  */
 final class RowMatcherFactory
 {
+    // the data object's key: not a field of the class, but what a new object is named after anyway
+    public const KEY = 'key';
+
     private const LOCALIZED_FIELDS = 'localizedfields';
 
     public function __construct(
@@ -126,6 +129,10 @@ final class RowMatcherFactory
      */
     public function isMatchableField(ClassDefinition $class, string $attributeName): bool
     {
+        if ($attributeName === self::KEY) {
+            return true;
+        }
+
         $definition = $this->fieldDefinition($class, $attributeName);
 
         return $definition instanceof Input

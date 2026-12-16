@@ -9,7 +9,7 @@
  */
 
 import { type BundleDataImporterAdHocImportMappingResponse } from '../../data-importer-api-slice.gen'
-import { type InspectedFile, type ObjectsSettings } from '../file-step/file-step-state'
+import { MATCH_KEY, type InspectedFile, type ObjectsSettings } from '../file-step/file-step-state'
 import { isTaken } from './taken-fields'
 
 export type LoadedMapping = BundleDataImporterAdHocImportMappingResponse
@@ -145,7 +145,7 @@ export const createMapping = (
       column: dataIndex,
       label,
       sample: sampleOf(inspected, position),
-      choice: isMatch && objects.matchBy === 'field' && objects.matchField !== undefined
+      choice: isMatch && objects.matchBy === 'field' && objects.matchField !== undefined && objects.matchField !== MATCH_KEY
         ? { field: objects.matchField, language: null }
         : undefined,
       auto: false,

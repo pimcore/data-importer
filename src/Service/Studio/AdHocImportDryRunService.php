@@ -988,6 +988,9 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
         }
 
         $field = (string) $objects['matchField'];
+        if ($field === RowMatcherFactory::KEY) {
+            return $this->messages->keyLabel($user);
+        }
 
         return isset($targets[$field]) ? $this->title($targets[$field]) : $field;
     }

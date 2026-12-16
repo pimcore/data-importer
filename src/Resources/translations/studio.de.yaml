@@ -370,7 +370,7 @@ data-importer.ad-hoc-import.blocked.no-match-column: Wähle die Spalte, nach der
 data-importer.ad-hoc-import.blocked.no-match-field: Wähle das Feld, nach dem abgeglichen wird.
 data-importer.ad-hoc-import.blocked.configuration: Wähle eine Konfiguration, die zur Datei passt.
 data-importer.ad-hoc-import.file.title: Datei
-data-importer.ad-hoc-import.file.drop: Ziehen Sie eine XLSX- oder CSV-Datei hierher oder klicken Sie, um eine auszuwählen
+data-importer.ad-hoc-import.file.drop: Ziehen Sie eine XLSX- oder CSV-Datei von Ihrem Computer hierher oder klicken Sie, um eine auszuwählen
 data-importer.ad-hoc-import.file.remove: Datei entfernen
 data-importer.ad-hoc-import.file.cancel-upload: Upload abbrechen
 data-importer.ad-hoc-import.file.summary: '{{rows}} Zeilen · {{columns}} Spalten · {{size}}'
@@ -401,6 +401,7 @@ data-importer.ad-hoc-import.objects.after-the-file: nach Dateiauswahl
 data-importer.ad-hoc-import.objects.match-hint: Gefundene Datenobjekte werden an ihrem Ort aktualisiert.
 data-importer.ad-hoc-import.objects.key-from-column: Schlüssel aus Spalte
 data-importer.ad-hoc-import.objects.key-help: Der Key ist der Name des Datenobjekts im Baum; jedes neue Datenobjekt übernimmt ihn aus dieser Spalte.
+data-importer.ad-hoc-import.objects.match-key: Schlüssel
 data-importer.ad-hoc-import.objects.create-only-hint: Jede Zeile erstellt ein neues Datenobjekt, benannt nach dem Wert der Spalte.
 data-importer.ad-hoc-import.objects.new-objects-in: Neue Datenobjekte in
 data-importer.ad-hoc-import.objects.optional: (optional)

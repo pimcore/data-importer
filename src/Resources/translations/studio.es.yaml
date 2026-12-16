@@ -370,7 +370,7 @@ data-importer.ad-hoc-import.blocked.no-match-column: Elige la columna para busca
 data-importer.ad-hoc-import.blocked.no-match-field: Elige el campo para buscar coincidencias.
 data-importer.ad-hoc-import.blocked.configuration: Elige una configuración que se ajuste al archivo.
 data-importer.ad-hoc-import.file.title: Archivo
-data-importer.ad-hoc-import.file.drop: Arrastre y suelte aquí un archivo XLSX o CSV, o haga clic para elegir uno
+data-importer.ad-hoc-import.file.drop: Arrastre aquí un archivo XLSX o CSV desde su ordenador, o haga clic para elegir uno
 data-importer.ad-hoc-import.file.remove: Quitar archivo
 data-importer.ad-hoc-import.file.cancel-upload: Cancelar subida
 data-importer.ad-hoc-import.file.summary: '{{rows}} filas · {{columns}} columnas · {{size}}'
@@ -401,6 +401,7 @@ data-importer.ad-hoc-import.objects.after-the-file: tras subir el archivo
 data-importer.ad-hoc-import.objects.match-hint: Los objetos de datos encontrados se actualizan en su ubicación actual.
 data-importer.ad-hoc-import.objects.key-from-column: clave de la columna
 data-importer.ad-hoc-import.objects.key-help: La clave es el nombre del objeto de datos en el árbol; cada objeto de datos nuevo la toma de esta columna.
+data-importer.ad-hoc-import.objects.match-key: Clave
 data-importer.ad-hoc-import.objects.create-only-hint: Cada fila crea un objeto de datos nuevo, nombrado según el valor de la columna.
 data-importer.ad-hoc-import.objects.new-objects-in: Objetos de datos nuevos en
 data-importer.ad-hoc-import.objects.optional: (opcional)

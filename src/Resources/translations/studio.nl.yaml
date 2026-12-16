@@ -370,7 +370,7 @@ data-importer.ad-hoc-import.blocked.no-match-column: Kies de kolom om op te matc
 data-importer.ad-hoc-import.blocked.no-match-field: Kies het veld om op te matchen.
 data-importer.ad-hoc-import.blocked.configuration: Kies een configuratie die bij het bestand past.
 data-importer.ad-hoc-import.file.title: Bestand
-data-importer.ad-hoc-import.file.drop: Sleep een XLSX- of CSV-bestand hierheen, of klik om er een te kiezen
+data-importer.ad-hoc-import.file.drop: Sleep een XLSX- of CSV-bestand van uw computer hierheen, of klik om er een te kiezen
 data-importer.ad-hoc-import.file.remove: Bestand verwijderen
 data-importer.ad-hoc-import.file.cancel-upload: Upload annuleren
 data-importer.ad-hoc-import.file.summary: '{{rows}} rijen · {{columns}} kolommen · {{size}}'
@@ -401,6 +401,7 @@ data-importer.ad-hoc-import.objects.after-the-file: na het bestand
 data-importer.ad-hoc-import.objects.match-hint: Gevonden gegevensobjecten worden op hun huidige locatie bijgewerkt.
 data-importer.ad-hoc-import.objects.key-from-column: sleutel uit kolom
 data-importer.ad-hoc-import.objects.key-help: De sleutel is de naam van het gegevensobject in de boom; elk nieuw gegevensobject haalt die uit deze kolom.
+data-importer.ad-hoc-import.objects.match-key: Sleutel
 data-importer.ad-hoc-import.objects.create-only-hint: Elke rij maakt een nieuw gegevensobject aan, genoemd naar de waarde van de kolom.
 data-importer.ad-hoc-import.objects.new-objects-in: Nieuwe gegevensobjecten in
 data-importer.ad-hoc-import.objects.optional: (optioneel)

@@ -117,6 +117,13 @@ final class RowMatcher implements RowMatcherInterface
 
     private function lookupValue(string $value): ?string
     {
+        // a key is stored as a new object would get it, so `a/b` finds the object it named `a-b`
+        if ($this->configuration->attributeName === RowMatcherFactory::KEY) {
+            $key = Service::getValidKey($value, 'object');
+
+            return $key === '' ? null : $key;
+        }
+
         if ($this->field instanceof Numeric) {
             return NumericMatchValue::normalize($value, $this->field);
         }

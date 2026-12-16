@@ -116,6 +116,12 @@ describe('a new mapping', () => {
     expect(rowOf(byId, 'Artikelnr')).toMatchObject({ isMatch: true, choice: undefined })
   })
 
+  it('gives the match column no field when matching by the key, which names the objects without a column writing it', () => {
+    const byKey = createMapping(inspected, { ...objects, matchField: 'key' }, loaded)
+
+    expect(rowOf(byKey, 'Artikelnr')).toMatchObject({ isMatch: true, choice: undefined })
+  })
+
   it('maps the column naming new objects like any other when not matching, and makes another mapping', () => {
     const createOnly = createMapping(inspected, { ...objects, matchBy: 'none', matchField: undefined }, loaded)
 

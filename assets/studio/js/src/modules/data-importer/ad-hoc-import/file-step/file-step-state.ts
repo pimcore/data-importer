@@ -25,6 +25,9 @@ export type FilePhase =
 // none: every row creates an object, named by the column's value
 export type MatchBy = 'id' | 'field' | 'none'
 
+// the data object's key, offered among the fields: no field of the class, so no column writes it
+export const MATCH_KEY = 'key'
+
 export interface ObjectsSettings {
   classId?: string
   matchBy: MatchBy

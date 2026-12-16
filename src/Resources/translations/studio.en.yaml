@@ -370,7 +370,7 @@ data-importer.ad-hoc-import.blocked.no-match-column: Choose the column to match 
 data-importer.ad-hoc-import.blocked.no-match-field: Choose the field to match by.
 data-importer.ad-hoc-import.blocked.configuration: Choose a configuration that fits the file.
 data-importer.ad-hoc-import.file.title: File
-data-importer.ad-hoc-import.file.drop: Drag and drop an XLSX or CSV file here, or click to choose one
+data-importer.ad-hoc-import.file.drop: Drag an XLSX or CSV file from your computer here, or click to choose one
 data-importer.ad-hoc-import.file.remove: Remove file
 data-importer.ad-hoc-import.file.cancel-upload: Cancel upload
 data-importer.ad-hoc-import.file.summary: '{{rows}} rows · {{columns}} columns · {{size}}'
@@ -401,6 +401,7 @@ data-importer.ad-hoc-import.objects.after-the-file: after the file
 data-importer.ad-hoc-import.objects.match-hint: Found data objects are updated where they are.
 data-importer.ad-hoc-import.objects.key-from-column: key from column
 data-importer.ad-hoc-import.objects.key-help: The key is the data object's name in the tree; each new data object takes it from this column.
+data-importer.ad-hoc-import.objects.match-key: Key
 data-importer.ad-hoc-import.objects.create-only-hint: Each row creates a new data object, named by the column's value.
 data-importer.ad-hoc-import.objects.new-objects-in: New data objects in
 data-importer.ad-hoc-import.objects.optional: (optional)

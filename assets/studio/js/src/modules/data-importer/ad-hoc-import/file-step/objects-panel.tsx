@@ -15,7 +15,7 @@ import { Flex, Form, FormKit, Icon, ManyToOneRelationPath, Segmented, Select, Sw
 import { useBundleDataImporterAdHocImportLoadMatchFieldsQuery } from '../../data-importer-api-slice-enhanced'
 import { parseClassAttribute } from '../../components/tabs/steps/mapping-step/hooks/use-mapping-step-loader.types'
 import { filterByLabel } from '../../utils/select-utils'
-import { fieldName, type InspectedFile, type MatchBy, type ObjectsSettings } from './file-step-state'
+import { fieldName, MATCH_KEY, type InspectedFile, type MatchBy, type ObjectsSettings } from './file-step-state'
 import { PANEL_PADDING } from './panel-padding'
 
 const CLASS_WIDTH = 200
@@ -78,8 +78,8 @@ export const ObjectsPanel = ({ inspected, objects, onChange }: ObjectsPanelProps
     () => (fields?.attributes ?? [])
       .map(parseClassAttribute)
       .filter(({ localized }) => !localized)
-      .map(({ key, title }) => ({ value: key, label: fieldName(title, key) })),
-    [fields]
+      .map(({ key, title }) => ({ value: key, label: key === MATCH_KEY ? t('data-importer.ad-hoc-import.objects.match-key') : fieldName(title, key) })),
+    [fields, t]
   )
 
   const columnOptions = useMemo(
