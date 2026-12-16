@@ -40,7 +40,7 @@ jest.mock('../mapping-step', () => {
       const source = useMappingSource()
       return (
         <>
-          <span data-testid="mapping-source">{ `${source.id}:${String(source.revision)}` }</span>
+          <span data-testid="mapping-source">{ `${source.id}:${String(source.configName)}:${String(source.revision)}` }</span>
           <button
             onClick={ onPreviewDataChange }
             type="button"
@@ -137,7 +137,7 @@ describe('DataSetupTab', () => {
     render(<DataSetupTab configName="products" />)
 
     expect(getQuery).toHaveBeenCalledWith({ name: 'products' })
-    expect(screen.getByTestId('mapping-source').textContent).toBe('products:r1')
+    expect(screen.getByTestId('mapping-source').textContent).toBe('products:products:r1')
   })
 
   it('reloads the column lists once the preview data changed', () => {

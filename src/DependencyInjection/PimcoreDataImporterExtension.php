@@ -12,11 +12,16 @@
 
 namespace Pimcore\Bundle\DataImporterBundle\DependencyInjection;
 
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Check\CheckHandler;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileInspector;
 use Pimcore\Bundle\DataHubBundle\DependencyInjection\ConfigProposalLane;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Interpreter\XlsxFileInterpreter;
 use Pimcore\Bundle\DataImporterBundle\EventListener\DataImporterListener;
 use Pimcore\Bundle\DataImporterBundle\Maintenance\RestartQueueWorkersTask;
+use Pimcore\Bundle\DataImporterBundle\Mapping\Suggestion\AiSuggestionStage;
 use Pimcore\Bundle\DataImporterBundle\Messenger\DataImporterHandler;
+use Pimcore\Contracts\ChangeControl\BranchServiceInterface;
+use Pimcore\Contracts\ChangeControl\MergeProblemCode;
 use Symfony\Component\Config\Definition\ArrayNode;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
 use Symfony\Component\Config\FileLocator;
@@ -49,6 +54,10 @@ final class PimcoreDataImporterExtension extends Extension implements PrependExt
         // usage.* telemetry provider; core extension point guaranteed by the composer constraint
         $loader->load('telemetry.yaml');
         $loader->load('studio_backend.yaml');
+        // a core without the change control contract, or without its problem codes, has no branch to write into
+        if (interface_exists(BranchServiceInterface::class) && enum_exists(MergeProblemCode::class)) {
+            $loader->load('studio_backend_change_control.yaml');
+        }
 
         $queue = $config['messenger_queue_processing'];
         $definition = $container->getDefinition(DataImporterHandler::class);
@@ -60,6 +69,12 @@ final class PimcoreDataImporterExtension extends Extension implements PrependExt
         $definition->setArgument(
             '$windowedReadCellThreshold',
             $config['xlsx_interpreter']['windowed_read_cell_threshold']
+        );
+
+        // a parameter too: the walkthrough script must not take rows that went to the workers
+        $container->setParameter(
+            'pimcore_data_importer.messenger_queue_processing.activated',
+            $config['messenger_queue_processing']['activated']
         );
 
         $definition = $container->getDefinition(DataImporterListener::class);
@@ -76,6 +91,13 @@ final class PimcoreDataImporterExtension extends Extension implements PrependExt
 
         $definition = $container->getDefinition(RestartQueueWorkersTask::class);
         $definition->setArgument('$messengerQueueActivated', $config['messenger_queue_processing']['activated']);
+
+        $container->getDefinition(FileInspector::class)
+            ->setArgument('$maxCells', $config['ad_hoc_import']['xlsx']['max_cells']);
+
+        $definition = $container->getDefinition(AiSuggestionStage::class);
+        $definition->setArgument('$enabled', $config['mapping_suggestions']['ai']['enabled']);
+        $definition->setArgument('$sendSampleValues', $config['mapping_suggestions']['ai']['send_sample_values']);
     }
 
     public function prepend(ContainerBuilder $container): void
@@ -89,18 +111,22 @@ final class PimcoreDataImporterExtension extends Extension implements PrependExt
             $loader->load('doctrine_migrations.yml');
         }
 
-        // The Pimcore Agent Bundle reads agent skills from pimcore_agent.skills.paths.
-        // Contributing the path here, guarded on the extension being registered, keeps the
-        // integration optional: this bundle must not depend on the agent bundle.
+        // The Pimcore Agent Bundle reads agent skills from pimcore_agent.skills.paths and agents from
+        // pimcore_agent.agents.paths. Contributing them here, guarded on the extension being registered, keeps
+        // the integration optional: this bundle must not depend on the agent bundle.
         if ($container->hasExtension('pimcore_agent')) {
-            $agentConfig = ['skills' => ['paths' => [__DIR__ . '/../Resources/skills']]];
+            $agentConfig = [
+                'skills' => ['paths' => [__DIR__ . '/../Resources/skills']],
+                // the mapping suggestions' agent
+                'agents' => ['paths' => [dirname(__DIR__) . '/Resources/config/agents']],
+            ];
 
             // the Configuration agent takes its configuration kinds from the bundles that own them
             if (self::canPropose($container) && self::takesAgentContributions($container)) {
-                $agentConfig['agents'] = ['contributions' => ['configuration' => [
+                $agentConfig['agents']['contributions'] = ['configuration' => [
                     'pimcoreMcpServers' => ['pimcore-data-importer-read', 'pimcore-data-importer-propose'],
                     'skills' => ['data-importer-configuration'],
-                ]]];
+                ]];
             }
 
             $container->prependExtensionConfig('pimcore_agent', $agentConfig);
@@ -108,6 +134,13 @@ final class PimcoreDataImporterExtension extends Extension implements PrependExt
 
         $loader->load('studio_ui.yaml');
         $loader->load('pimcore/studio_backend.yaml');
+
+        // its own context: a failed check fails its job run without stopping the workers, whatever the default
+        if ($container->hasExtension('pimcore_generic_execution_engine')) {
+            $container->prependExtensionConfig('pimcore_generic_execution_engine', [
+                'execution_context' => [CheckHandler::CONTEXT => ['error_handling' => 'continue_on_error']],
+            ]);
+        }
     }
 
     private static function canPropose(ContainerBuilder $container): bool

@@ -50,6 +50,33 @@ trait MappingApplicationScopeAwareTrait
         return true;
     }
 
+    /**
+     * @template T of ElementInterface
+     *
+     * @param T|null $element
+     *
+     * @return T|null the element, or null where the caller's lookup does not let the mapping read it
+     */
+    private function visibleReference(?ElementInterface $element): ?ElementInterface
+    {
+        $lookup = $this->mappingApplicationScope?->getReferenceLookup();
+
+        return $element !== null && $lookup instanceof ReferenceVisibilityInterface && !$lookup->isVisible($element)
+            ? null
+            : $element;
+    }
+
+    /**
+     * Whether the caller's lookup lets the mapping read the element's field in the language; true without such a
+     * lookup.
+     */
+    private function readableField(ElementInterface $element, string $field, ?string $language): bool
+    {
+        $lookup = $this->mappingApplicationScope?->getReferenceLookup();
+
+        return !$lookup instanceof LanguageVisibilityInterface || $lookup->mayRead($element, $field, $language);
+    }
+
     private function hasReferenceLookup(): bool
     {
         return $this->mappingApplicationScope?->getReferenceLookup() !== null;

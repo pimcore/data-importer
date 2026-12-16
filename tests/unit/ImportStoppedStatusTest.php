@@ -179,6 +179,7 @@ class ImportStoppedStatusTest extends Unit
             $this->createStub(ApplicationLogger::class),
             $this->createStub(EventDispatcherInterface::class),
             $this->createStopper(),
+            static fn () => static::fail('no ad hoc rows here'),
         );
         $service->setLogger(new NullLogger());
 

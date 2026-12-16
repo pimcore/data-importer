@@ -33,6 +33,9 @@ use Pimcore\Tool;
  */
 final class RowMatcherFactory
 {
+    // the data object's key: not a field of the class, but what a new object is named after anyway
+    public const KEY = 'key';
+
     private const LOCALIZED_FIELDS = 'localizedfields';
 
     public function __construct(
@@ -51,12 +54,13 @@ final class RowMatcherFactory
             throw new InvalidConfigurationException("Class `{$configuration->classId}` not found.");
         }
 
-        $this->assertLanguage($configuration->language);
-        $field = null;
-        if ($configuration->attributeName !== null) {
-            $this->assertMatchableField($class, $configuration->attributeName, $configuration->language);
-            $field = $this->fieldDefinition($class, $configuration->attributeName);
+        if ($configuration->createOnly && $configuration->attributeName !== null) {
+            throw new InvalidConfigurationException('Creating only matches by no field.');
         }
+        $this->assertMatchable($class, $configuration->attributeName, $configuration->language);
+        $field = $configuration->attributeName === null
+            ? null
+            : $this->fieldDefinition($class, $configuration->attributeName);
 
         $targetFolder = $this->loadFolder($configuration->targetFolder);
         $newObjectFolder = $configuration->newObjectFolder === null
@@ -80,6 +84,20 @@ final class RowMatcherFactory
             $newObjectFolder,
             $field
         );
+    }
+
+    /**
+     * Checks without loading anything that objects of the class can be matched by this field (the object ID when null)
+     * in this language, as create() requires.
+     *
+     * @throws InvalidConfigurationException if they cannot
+     */
+    public function assertMatchable(ClassDefinition $class, ?string $attributeName, string $language): void
+    {
+        $this->assertLanguage($language);
+        if ($attributeName !== null) {
+            $this->assertMatchableField($class, $attributeName, $language);
+        }
     }
 
     private function loadFolder(string $path): ElementInterface
@@ -111,6 +129,10 @@ final class RowMatcherFactory
      */
     public function isMatchableField(ClassDefinition $class, string $attributeName): bool
     {
+        if ($attributeName === self::KEY) {
+            return true;
+        }
+
         $definition = $this->fieldDefinition($class, $attributeName);
 
         return $definition instanceof Input

@@ -25,7 +25,7 @@ use function sprintf;
 /**
  * @internal
  */
-final class PreviewService
+class PreviewService
 {
     use TemporaryFileHelperTrait;
 

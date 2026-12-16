@@ -12,6 +12,7 @@
 
 namespace Pimcore\Bundle\DataImporterBundle\DependencyInjection;
 
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileInspector;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
 
@@ -65,6 +66,54 @@ final class Configuration implements ConfigurationInterface
                     ->integerNode('worker_item_count')
                         ->defaultValue(200)
                         ->info('Count of items imported per worker message.')
+                    ->end()
+                ->end()
+            ->end()
+            ->arrayNode('ad_hoc_import')
+                ->addDefaultsIfNotSet()
+                ->info('Configure the ad hoc import of a file into a data object folder')
+                ->children()
+                    ->arrayNode('xlsx')
+                        ->addDefaultsIfNotSet()
+                        ->children()
+                            ->integerNode('max_cells')
+                                ->min(1)
+                                ->defaultValue(FileInspector::DEFAULT_MAX_CELLS)
+                                ->info(
+                                    'Cells a sheet may span, its last row times its last column: the reader loads ' .
+                                    'the whole sheet, about 0.7 KB per cell. Raise it only with the PHP memory limit.'
+                                )
+                            ->end()
+                        ->end()
+                    ->end()
+                ->end()
+            ->end()
+            ->arrayNode('mapping_suggestions')
+                ->addDefaultsIfNotSet()
+                ->info('Configure the suggestions of mapping fields for source columns')
+                ->children()
+                    ->arrayNode('ai')
+                        ->addDefaultsIfNotSet()
+                        ->info(
+                            'Let the Pimcore agent suggest fields for the columns the name comparison leaves open. ' .
+                            'Needs the agent bundle.'
+                        )
+                        ->children()
+                            ->booleanNode('enabled')
+                                ->defaultFalse()
+                                ->info(
+                                    'Send the headers of open columns and the fields of the class ' .
+                                    'to the agent\'s model.'
+                                )
+                            ->end()
+                            ->booleanNode('send_sample_values')
+                                ->defaultFalse()
+                                ->info(
+                                    'Also send a few values per open column, each column drawn on its own ' .
+                                    'from random rows and cut to 50 characters, so they form no record.'
+                                )
+                            ->end()
+                        ->end()
                     ->end()
                 ->end()
             ->end()

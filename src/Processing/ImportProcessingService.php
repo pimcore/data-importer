@@ -39,13 +39,16 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 /**
  * @internal
  */
-final class ImportProcessingService
+final class ImportProcessingService // NOSONAR php:S1200 every queue item goes through here, an ad hoc row too
 {
     use LoggerAwareTrait;
 
     public const JOB_TYPE_PROCESS = 'process';
 
     public const JOB_TYPE_CLEANUP = 'cleanup';
+
+    // one row of an ad hoc import, which has no stored configuration to load
+    public const JOB_TYPE_AD_HOC_ROW = 'ad-hoc-row';
 
     public const EXECUTION_TYPE_SEQUENTIAL = 'sequential';
 
@@ -86,6 +89,8 @@ final class ImportProcessingService
         private readonly ApplicationLogger $applicationLogger,
         private readonly EventDispatcherInterface $eventDispatcher,
         private readonly ImportStopper $importStopper,
+        // returns the AdHocRowProcessorInterface, wired in services.yml
+        private readonly \Closure $adHocRowProcessor,
     ) {
         $this->configLoader = new ConfigurationPreparationService();
     }
@@ -104,6 +109,16 @@ final class ImportProcessingService
                 return;
             }
 
+            if ($queueItem['jobType'] === self::JOB_TYPE_AD_HOC_ROW) {
+                ($this->adHocRowProcessor)()->processRow(
+                    $queueItem['configName'],
+                    (int) $queueItem['userOwner'],
+                    $queueItem['data']
+                );
+
+                return;
+            }
+
             //get config
             $configName = $queueItem['configName'];
             $config = $this->configLoader->prepareConfiguration($configName, null, true);
@@ -113,22 +128,7 @@ final class ImportProcessingService
                 return;
             }
 
-            if (empty($this->loggingConfigCache[$configName])) {
-                $this->loggingConfigCache[$configName] = $config['processingConfig']['logging'] ?? [];
-            }
-
-            if (empty($this->versioningConfigCache[$configName])) {
-                $this->versioningConfigCache[$configName] = $config['processingConfig']['disableVersioning'] ?? false;
-            }
-
-            //init resolver and mapping
-            if (empty($this->mappingConfigurationCache[$configName])) {
-                $this->mappingConfigurationCache[$configName] = $this->mappingConfigurationFactory->loadMappingConfiguration($configName, $config['mappingConfig']);
-            }
-
-            if (empty($this->resolverCache[$configName])) {
-                $this->resolverCache[$configName] = $this->resolverFactory->loadResolver($config['resolverConfig']);
-            }
+            $this->cacheConfiguration($configName, $config);
 
             $failed = !$this->runQueueJob(
                 $queueItem,
@@ -156,6 +156,26 @@ final class ImportProcessingService
             }
 
             $this->queueService->markQueueEntryAsProcessed($id);
+        }
+    }
+
+    private function cacheConfiguration(string $configName, array $config): void
+    {
+        if (empty($this->loggingConfigCache[$configName])) {
+            $this->loggingConfigCache[$configName] = $config['processingConfig']['logging'] ?? [];
+        }
+
+        if (empty($this->versioningConfigCache[$configName])) {
+            $this->versioningConfigCache[$configName] = $config['processingConfig']['disableVersioning'] ?? false;
+        }
+
+        //init resolver and mapping
+        if (empty($this->mappingConfigurationCache[$configName])) {
+            $this->mappingConfigurationCache[$configName] = $this->mappingConfigurationFactory->loadMappingConfiguration($configName, $config['mappingConfig']);
+        }
+
+        if (empty($this->resolverCache[$configName])) {
+            $this->resolverCache[$configName] = $this->resolverFactory->loadResolver($config['resolverConfig']);
         }
     }
 

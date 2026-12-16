@@ -21,15 +21,19 @@ export interface LoadingPanelProps {
   columnHeaderOptions: Array<{ value: string, label: string }>
   languageOptions: Array<{ value: string, label: string }>
   disabled?: boolean
+  // a host may offer only some strategies; a stored type outside them is kept as is
+  allowedLoadingStrategies?: readonly string[]
 }
 
-export const LoadingPanel = ({ registry, disabled, ...props }: LoadingPanelProps): React.JSX.Element => {
+export const LoadingPanel = ({ registry, disabled, allowedLoadingStrategies, ...props }: LoadingPanelProps): React.JSX.Element => {
   const { t } = useTranslation()
 
   const resolvers = useMemo(() => registry.getDynamicTypesForGroup('loading'), [registry])
   const options = useMemo(
-    () => resolvers.map(({ type, label }) => ({ value: type, label: t(label) })),
-    [resolvers, t]
+    () => resolvers
+      .filter(({ type }) => allowedLoadingStrategies === undefined || allowedLoadingStrategies.includes(type))
+      .map(({ type, label }) => ({ value: type, label: t(label) })),
+    [resolvers, allowedLoadingStrategies, t]
   )
 
   return (

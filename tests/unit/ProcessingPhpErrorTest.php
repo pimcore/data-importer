@@ -91,7 +91,8 @@ class ProcessingPhpErrorTest extends Unit
             new ImportStopper(
                 new QueueService(),
                 (new \ReflectionClass(DeltaChecker::class))->newInstanceWithoutConstructor()
-            )
+            ),
+            static fn () => static::fail('no ad hoc rows here'),
         );
         $service->setLogger(new NullLogger());
 

@@ -32,6 +32,7 @@ export interface UseMappingStepLoaderResult {
   classId: string | undefined
   mappingAttrMapKeyList: string[] | undefined
   getMappingConfig: () => MappingConfigItem[]
+  getSourcePreviewConfig: () => BackendConfiguration
   /** the form as the backend would store it — what a preview request should describe */
   getBackendConfig: () => BackendConfiguration
 }

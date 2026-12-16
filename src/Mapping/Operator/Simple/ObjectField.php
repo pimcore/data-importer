@@ -13,6 +13,7 @@
 namespace Pimcore\Bundle\DataImporterBundle\Mapping\Operator\Simple;
 
 use Pimcore\Bundle\DataImporterBundle\Exception\InvalidConfigurationException;
+use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\LanguageVisibilityInterface;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\MappingApplicationScopeAwareTrait;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Operator\AbstractOperator;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Type\TransformationDataTypeService;
@@ -71,6 +72,15 @@ final class ObjectField extends AbstractOperator
             return null;
         }
 
+        // a localized field is read in the language given, else in Pimcore's current one
+        $language = $this->forwardParameter !== '' ? $this->forwardParameter : null;
+        if (!$this->readableField($inputData, $this->attribute, $language)) {
+            // an empty value would clear the target, and only a warning makes the caller refuse the row
+            $this->logWarning(LanguageVisibilityInterface::REFUSED);
+
+            return null;
+        }
+
         if ($this->forwardParameter) {
             $value = $inputData->$getter($this->forwardParameter);
         } else {
@@ -79,7 +89,15 @@ final class ObjectField extends AbstractOperator
 
         // this expands paths
         if ($value instanceof ElementInterface) {
-            $value = $value->getFullPath();
+            $visible = $this->visibleReference($value);
+            if ($visible === null) {
+                // an empty value would clear the target, and only a warning makes the caller refuse the row
+                $this->logWarning('The related element cannot be read.');
+
+                return null;
+            }
+
+            $value = $visible->getFullPath();
         }
 
         return $value;

@@ -114,6 +114,21 @@ final class LoadDataObject extends AbstractOperator
     }
 
     /**
+     * An object found by a localized attribute in a language the caller's lookup does not let the mapping read
+     * counts as not found: whether it matched would tell the value.
+     */
+    private function readableMatch(?ElementInterface $object): ?ElementInterface
+    {
+        if ($object === null || $this->loadStrategy !== self::LOAD_STRATEGY_ATTRIBUTE) {
+            return $object;
+        }
+
+        $language = $this->attributeLanguage !== '' ? $this->attributeLanguage : null;
+
+        return $this->readableField($object, $this->attributeName, $language) ? $object : null;
+    }
+
+    /**
      * @param array<mixed> $inputData
      *
      * @return DataObject[]
@@ -130,12 +145,17 @@ final class LoadDataObject extends AbstractOperator
 
             $referencedObject = $this->lookupDataObject($data);
             if ($referencedObject !== null) {
-                $objects[] = $referencedObject;
+                if ($this->readableMatch($referencedObject) !== null) {
+                    $objects[] = $referencedObject;
+                } elseif (!$dryRun) {
+                    $this->reportMiss($data, '');
+                }
 
                 continue;
             }
 
             [$object, $logMessage, $data] = $this->loadByStrategy($data);
+            $object = $this->readableMatch($this->visibleReference($object));
             if ($object instanceof DataObject) {
                 $objects[] = $object;
             } elseif (!$dryRun && !empty($data)) {

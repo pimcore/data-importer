@@ -132,6 +132,7 @@ class ImportVersionNoteTest extends Unit
             $this->createStub(ApplicationLogger::class),
             $this->createStub(EventDispatcherInterface::class),
             new ImportStopper(new QueueService(), new DeltaChecker($this->createStub(Connection::class))),
+            static fn () => static::fail('no ad hoc rows here'),
         );
         $service->setLogger(new NullLogger());
 

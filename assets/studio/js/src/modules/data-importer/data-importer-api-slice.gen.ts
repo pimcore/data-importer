@@ -245,6 +245,35 @@ const injectedRtkApi = api
                 }),
                 providesTags: ["Bundle Data Importer"],
             }),
+            bundleDataImporterMappingSuggestionLoadAi: build.query<
+                BundleDataImporterMappingSuggestionLoadAiApiResponse,
+                BundleDataImporterMappingSuggestionLoadAiApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/mapping-suggestions/ai/${queryArg.requestId}`,
+                }),
+                providesTags: ["Bundle Data Importer"],
+            }),
+            bundleDataImporterMappingSuggestionSuggest: build.mutation<
+                BundleDataImporterMappingSuggestionSuggestApiResponse,
+                BundleDataImporterMappingSuggestionSuggestApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/mapping-suggestions`,
+                    method: "POST",
+                    body: queryArg.bundleDataImporterMappingSuggestionParameters,
+                }),
+                invalidatesTags: ["Bundle Data Importer"],
+            }),
+            bundleDataImporterAdHocImportListConfigurations: build.query<
+                BundleDataImporterAdHocImportListConfigurationsApiResponse,
+                BundleDataImporterAdHocImportListConfigurationsApiArg
+            >({
+                query: () => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/configurations`,
+                }),
+                providesTags: ["Bundle Data Importer"],
+            }),
             bundleDataImporterUtilityCheckCrontab: build.query<
                 BundleDataImporterUtilityCheckCrontabApiResponse,
                 BundleDataImporterUtilityCheckCrontabApiArg
@@ -252,6 +281,214 @@ const injectedRtkApi = api
                 query: (queryArg) => ({
                     url: `/pimcore-studio/api/bundle/data-importer/utility/check-crontab`,
                     params: { cronExpression: queryArg.cronExpression },
+                }),
+                providesTags: ["Bundle Data Importer"],
+            }),
+            bundleDataImporterAdHocImportUploadFile: build.mutation<
+                BundleDataImporterAdHocImportUploadFileApiResponse,
+                BundleDataImporterAdHocImportUploadFileApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/file`,
+                    method: "POST",
+                    body: queryArg.body,
+                }),
+                invalidatesTags: ["Bundle Data Importer"],
+            }),
+            bundleDataImporterAdHocImportInspectFile: build.mutation<
+                BundleDataImporterAdHocImportInspectFileApiResponse,
+                BundleDataImporterAdHocImportInspectFileApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/file/${queryArg.fileId}/inspect`,
+                    method: "POST",
+                    body: queryArg.bundleDataImporterAdHocImportFileSettings,
+                }),
+                invalidatesTags: ["Bundle Data Importer"],
+            }),
+            bundleDataImporterAdHocImportDeleteFile: build.mutation<
+                BundleDataImporterAdHocImportDeleteFileApiResponse,
+                BundleDataImporterAdHocImportDeleteFileApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/file/${queryArg.fileId}`,
+                    method: "DELETE",
+                }),
+                invalidatesTags: ["Bundle Data Importer"],
+            }),
+            bundleDataImporterAdHocImportLoadMatchFields: build.query<
+                BundleDataImporterAdHocImportLoadMatchFieldsApiResponse,
+                BundleDataImporterAdHocImportLoadMatchFieldsApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/match-fields`,
+                    params: { classId: queryArg.classId },
+                }),
+                providesTags: ["Bundle Data Importer"],
+            }),
+            bundleDataImporterAdHocImportLoadMapping: build.mutation<
+                BundleDataImporterAdHocImportLoadMappingApiResponse,
+                BundleDataImporterAdHocImportLoadMappingApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/mapping`,
+                    method: "POST",
+                    body: queryArg.bundleDataImporterMappingSuggestionParameters,
+                }),
+                invalidatesTags: ["Bundle Data Importer"],
+            }),
+            bundleDataImporterAdHocImportLoadClassificationStoreKeys:
+                build.query<
+                    BundleDataImporterAdHocImportLoadClassificationStoreKeysApiResponse,
+                    BundleDataImporterAdHocImportLoadClassificationStoreKeysApiArg
+                >({
+                    query: (queryArg) => ({
+                        url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/classification-store-keys`,
+                        params: {
+                            classId: queryArg.classId,
+                            fieldName: queryArg.fieldName,
+                            searchfilter: queryArg.searchfilter,
+                            start: queryArg.start,
+                            limit: queryArg.limit,
+                        },
+                    }),
+                    providesTags: ["Bundle Data Importer"],
+                }),
+            bundleDataImporterAdHocImportPreviewTransformations: build.mutation<
+                BundleDataImporterAdHocImportPreviewTransformationsApiResponse,
+                BundleDataImporterAdHocImportPreviewTransformationsApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/file/${queryArg.fileId}/transformations`,
+                    method: "POST",
+                    body: queryArg.bundleDataImporterAdHocImportTransformationParameters,
+                }),
+                invalidatesTags: ["Bundle Data Importer"],
+            }),
+            bundleDataImporterAdHocImportPreviewStoredValues: build.mutation<
+                BundleDataImporterAdHocImportPreviewStoredValuesApiResponse,
+                BundleDataImporterAdHocImportPreviewStoredValuesApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/file/${queryArg.fileId}/stored-values`,
+                    method: "POST",
+                    body: queryArg.bundleDataImporterAdHocImportStoredValuesParameters,
+                }),
+                invalidatesTags: ["Bundle Data Importer"],
+            }),
+            bundleDataImporterAdHocImportStartCheck: build.mutation<
+                BundleDataImporterAdHocImportStartCheckApiResponse,
+                BundleDataImporterAdHocImportStartCheckApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/file/${queryArg.fileId}/check`,
+                    method: "POST",
+                    body: queryArg.bundleDataImporterAdHocImportDryRunParameters,
+                }),
+                invalidatesTags: ["Bundle Data Importer"],
+            }),
+            bundleDataImporterAdHocImportLoadCheckStatus: build.query<
+                BundleDataImporterAdHocImportLoadCheckStatusApiResponse,
+                BundleDataImporterAdHocImportLoadCheckStatusApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/file/${queryArg.fileId}/check`,
+                }),
+                providesTags: ["Bundle Data Importer"],
+            }),
+            bundleDataImporterAdHocImportListCheckRows: build.query<
+                BundleDataImporterAdHocImportListCheckRowsApiResponse,
+                BundleDataImporterAdHocImportListCheckRowsApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/file/${queryArg.fileId}/check/rows`,
+                    params: {
+                        errorsOnly: queryArg.errorsOnly,
+                        page: queryArg.page,
+                        pageSize: queryArg.pageSize,
+                    },
+                }),
+                providesTags: ["Bundle Data Importer"],
+            }),
+            bundleDataImporterAdHocImportLoadCheckSummary: build.query<
+                BundleDataImporterAdHocImportLoadCheckSummaryApiResponse,
+                BundleDataImporterAdHocImportLoadCheckSummaryApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/file/${queryArg.fileId}/check/summary`,
+                }),
+                providesTags: ["Bundle Data Importer"],
+            }),
+            bundleDataImporterAdHocImportStartRun: build.mutation<
+                BundleDataImporterAdHocImportStartRunApiResponse,
+                BundleDataImporterAdHocImportStartRunApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/file/${queryArg.fileId}/run`,
+                    method: "POST",
+                    body: queryArg.bundleDataImporterAdHocImportRunParameters,
+                }),
+                invalidatesTags: ["Bundle Data Importer"],
+            }),
+            bundleDataImporterAdHocImportLoadRun: build.query<
+                BundleDataImporterAdHocImportLoadRunApiResponse,
+                BundleDataImporterAdHocImportLoadRunApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/file/${queryArg.fileId}/run`,
+                }),
+                providesTags: ["Bundle Data Importer"],
+            }),
+            bundleDataImporterAdHocImportDiscardRun: build.mutation<
+                BundleDataImporterAdHocImportDiscardRunApiResponse,
+                BundleDataImporterAdHocImportDiscardRunApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/file/${queryArg.fileId}/run`,
+                    method: "DELETE",
+                }),
+                invalidatesTags: ["Bundle Data Importer"],
+            }),
+            bundleDataImporterAdHocImportMergeLeavingOut: build.mutation<
+                BundleDataImporterAdHocImportMergeLeavingOutApiResponse,
+                BundleDataImporterAdHocImportMergeLeavingOutApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/file/${queryArg.fileId}/run/merge`,
+                    method: "POST",
+                }),
+                invalidatesTags: ["Bundle Data Importer"],
+            }),
+            bundleDataImporterAdHocImportWithdrawRun: build.mutation<
+                BundleDataImporterAdHocImportWithdrawRunApiResponse,
+                BundleDataImporterAdHocImportWithdrawRunApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/file/${queryArg.fileId}/run/withdraw`,
+                    method: "POST",
+                }),
+                invalidatesTags: ["Bundle Data Importer"],
+            }),
+            bundleDataImporterAdHocImportListWaitingRuns: build.query<
+                BundleDataImporterAdHocImportListWaitingRunsApiResponse,
+                BundleDataImporterAdHocImportListWaitingRunsApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/folder/${queryArg.folderId}/waiting-runs`,
+                }),
+                providesTags: ["Bundle Data Importer"],
+            }),
+            bundleDataImporterAdHocImportListRunObjects: build.query<
+                BundleDataImporterAdHocImportListRunObjectsApiResponse,
+                BundleDataImporterAdHocImportListRunObjectsApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/file/${queryArg.fileId}/run/objects`,
+                    params: {
+                        kind: queryArg.kind,
+                        page: queryArg.page,
+                        pageSize: queryArg.pageSize,
+                    },
                 }),
                 providesTags: ["Bundle Data Importer"],
             }),
@@ -423,11 +660,165 @@ export type BundleDataImporterDataTypeLoadClassAttributesApiArg = {
 export type BundleDataImporterDataTypeLoadUnitDataApiResponse =
     /** status 200 List of available quantity value units with IDs and abbreviations */ BundleDataImporterUnitDataResponse;
 export type BundleDataImporterDataTypeLoadUnitDataApiArg = void;
+export type BundleDataImporterMappingSuggestionLoadAiApiResponse =
+    /** status 200 Where the AI stage stands, with its suggestions once it finished */ BundleDataImporterMappingSuggestionsResponse;
+export type BundleDataImporterMappingSuggestionLoadAiApiArg = {
+    /** RequestId of the mapping suggestion request */
+    requestId: string;
+};
+export type BundleDataImporterMappingSuggestionSuggestApiResponse =
+    /** status 200 The suggested field per column, best score first */ BundleDataImporterMappingSuggestionsResponse;
+export type BundleDataImporterMappingSuggestionSuggestApiArg = {
+    bundleDataImporterMappingSuggestionParameters: BundleDataImporterMappingSuggestionParameters;
+};
 export type BundleDataImporterUtilityCheckCrontabApiResponse =
     /** status 200 Cron expression validation result with validity flag and error message */ BundleDataImporterCronValidationResponse;
 export type BundleDataImporterUtilityCheckCrontabApiArg = {
     /** The cron expression to validate */
     cronExpression?: string;
+};
+export type BundleDataImporterAdHocImportUploadFileApiResponse =
+    /** status 200 The file, its detected settings and first rows, or why it is refused */ BundleDataImporterAdHocImportFileResponse;
+export type BundleDataImporterAdHocImportUploadFileApiArg = {
+    body: {
+        /** The CSV or XLSX file */
+        file: Blob;
+        /** The data object folder the import starts from */
+        folderId: number;
+    };
+};
+export type BundleDataImporterAdHocImportInspectFileApiResponse =
+    /** status 200 The file under these settings, or why it is refused under them */ BundleDataImporterAdHocImportFileResponse;
+export type BundleDataImporterAdHocImportInspectFileApiArg = {
+    /** Name of the file */
+    fileId: string;
+    bundleDataImporterAdHocImportFileSettings: BundleDataImporterAdHocImportFileSettings;
+};
+export type BundleDataImporterAdHocImportDeleteFileApiResponse =
+    /** status 200 The file was deleted */ void;
+export type BundleDataImporterAdHocImportDeleteFileApiArg = {
+    /** Name of the file */
+    fileId: string;
+};
+export type BundleDataImporterAdHocImportLoadMatchFieldsApiResponse =
+    /** status 200 List of the fields */ BundleDataImporterClassAttributesResponse;
+export type BundleDataImporterAdHocImportLoadMatchFieldsApiArg = {
+    /** The ID of the data object class */
+    classId: string;
+};
+export type BundleDataImporterAdHocImportLoadMappingApiResponse =
+    /** status 200 The fields and the suggested field per column */ BundleDataImporterAdHocImportMappingResponse;
+export type BundleDataImporterAdHocImportLoadMappingApiArg = {
+    bundleDataImporterMappingSuggestionParameters: BundleDataImporterMappingSuggestionParameters;
+};
+export type BundleDataImporterAdHocImportLoadClassificationStoreKeysApiResponse =
+    /** status 200 A page of the keys and their total count */ BundleDataImporterClassificationStoreKeysResponse;
+export type BundleDataImporterAdHocImportLoadClassificationStoreKeysApiArg = {
+    /** The ID of the data object class */
+    classId: string;
+    /** The classification store field name */
+    fieldName: string;
+    /** Search string to filter keys by name, group name, or description */
+    searchfilter?: string;
+    /** Pagination offset */
+    start?: number;
+    /** Maximum number of results */
+    limit?: number;
+};
+export type BundleDataImporterAdHocImportListConfigurationsApiResponse =
+    /** status 200 The configurations, by name */ BundleDataImporterAdHocImportConfigurationsResponse;
+export type BundleDataImporterAdHocImportListConfigurationsApiArg = void;
+export type BundleDataImporterAdHocImportPreviewTransformationsApiResponse =
+    /** status 200 The values after each transformation, whether the result fits the field, and the transformations that can come next */ BundleDataImporterAdHocImportTransformationResponse;
+export type BundleDataImporterAdHocImportPreviewTransformationsApiArg = {
+    /** FileId of the file */
+    fileId: string;
+    bundleDataImporterAdHocImportTransformationParameters: BundleDataImporterAdHocImportTransformationParameters;
+};
+export type BundleDataImporterAdHocImportPreviewStoredValuesApiResponse =
+    /** status 200 Per column asked for, the values after each transformation and whether the result fits the field */ BundleDataImporterAdHocImportStoredValuesResponse;
+export type BundleDataImporterAdHocImportPreviewStoredValuesApiArg = {
+    /** FileId of the file */
+    fileId: string;
+    bundleDataImporterAdHocImportStoredValuesParameters: BundleDataImporterAdHocImportStoredValuesParameters;
+};
+export type BundleDataImporterAdHocImportStartRunApiResponse =
+    /** status 200 The run, as it starts */ BundleDataImporterAdHocImportRunResponse;
+export type BundleDataImporterAdHocImportStartRunApiArg = {
+    /** The file */
+    fileId: string;
+    bundleDataImporterAdHocImportRunParameters: BundleDataImporterAdHocImportRunParameters;
+};
+export type BundleDataImporterAdHocImportLoadRunApiResponse =
+    /** status 200 The run */ BundleDataImporterAdHocImportRunResponse;
+export type BundleDataImporterAdHocImportLoadRunApiArg = {
+    /** The file */
+    fileId: string;
+};
+export type BundleDataImporterAdHocImportDiscardRunApiResponse = unknown;
+export type BundleDataImporterAdHocImportDiscardRunApiArg = {
+    /** The file */
+    fileId: string;
+};
+export type BundleDataImporterAdHocImportMergeLeavingOutApiResponse =
+    /** status 200 The run, as its merge starts */ BundleDataImporterAdHocImportRunResponse;
+export type BundleDataImporterAdHocImportMergeLeavingOutApiArg = {
+    /** The file */
+    fileId: string;
+};
+export type BundleDataImporterAdHocImportWithdrawRunApiResponse = unknown;
+export type BundleDataImporterAdHocImportWithdrawRunApiArg = {
+    /** The file */
+    fileId: string;
+};
+export type BundleDataImporterAdHocImportListWaitingRunsApiResponse =
+    /** status 200 The imports waiting for a decision */ BundleDataImporterAdHocImportWaitingRunsResponse;
+export type BundleDataImporterAdHocImportListWaitingRunsApiArg = {
+    /** The folder */
+    folderId: number;
+};
+export type BundleDataImporterAdHocImportListRunObjectsApiResponse =
+    /** status 200 The objects on the page */ BundleDataImporterAdHocImportRunObjectsResponse;
+export type BundleDataImporterAdHocImportListRunObjectsApiArg = {
+    /** FileId of the file */
+    fileId: string;
+    /** updated or created */
+    kind: string;
+    /** Page, from 1 */
+    page?: number;
+    /** Objects per page, at most 200 */
+    pageSize?: number;
+};
+export type BundleDataImporterAdHocImportStartCheckApiResponse =
+    /** status 200 The job run that checks the file */ BundleDataImporterAdHocImportCheckStartResponse;
+export type BundleDataImporterAdHocImportStartCheckApiArg = {
+    /** FileId of the file */
+    fileId: string;
+    bundleDataImporterAdHocImportDryRunParameters: BundleDataImporterAdHocImportDryRunParameters;
+};
+export type BundleDataImporterAdHocImportLoadCheckStatusApiResponse =
+    /** status 200 The state of the check */ BundleDataImporterAdHocImportCheckStatusResponse;
+export type BundleDataImporterAdHocImportLoadCheckStatusApiArg = {
+    /** FileId of the file */
+    fileId: string;
+};
+export type BundleDataImporterAdHocImportListCheckRowsApiResponse =
+    /** status 200 A page of checked rows */ BundleDataImporterAdHocImportCheckRowsResponse;
+export type BundleDataImporterAdHocImportListCheckRowsApiArg = {
+    /** FileId of the file */
+    fileId: string;
+    /** Only the rows with an error or a value that cannot be imported */
+    errorsOnly?: boolean;
+    /** Page, from 1 */
+    page?: number;
+    /** Rows per page, at most 500 */
+    pageSize?: number;
+};
+export type BundleDataImporterAdHocImportLoadCheckSummaryApiResponse =
+    /** status 200 The summary of the check */ BundleDataImporterAdHocImportCheckSummaryResponse;
+export type BundleDataImporterAdHocImportLoadCheckSummaryApiArg = {
+    /** FileId of the file */
+    fileId: string;
 };
 export type BundleDataImporterClassAttributesResponse = {
     /** AdditionalAttributes */
@@ -704,6 +1095,53 @@ export type BundleDataImporterUnitDataResponse = {
         abbreviation?: string;
     }[];
 };
+export type BundleDataImporterMappingSuggestionsResponse = {
+    /** AdditionalAttributes */
+    additionalAttributes?: {
+        [key: string]: string | number | boolean | object;
+    };
+    /** The suggested field per column, best score first; a column without a match has none */
+    suggestions: {
+        /** Column data index */
+        sourceIndex: string;
+        /** Column name */
+        sourceLabel: string;
+        /** Key of the suggested field */
+        targetFieldName: string;
+        /** Title of the suggested field */
+        targetFieldLabel: string;
+        /** Transformation result type that writes the suggested field */
+        transformationResultType: string;
+        /** How well the names match, from 0 to 100 */
+        score: number;
+        /** Language guessed from the column name, for a localized field */
+        language: any;
+        /** Where the suggestion comes from: the name comparison or the AI stage */
+        source: "name" | "ai";
+    }[];
+    /** Where the AI stage stands; while it is running, load its suggestions with the request id */
+    aiStatus: "none" | "running" | "finished" | "failed";
+    /** The id to load the suggestions of the AI stage with; null when it started no task */
+    aiRequestId: any;
+};
+export type BundleDataImporterMappingSuggestionParameters = {
+    /** The ID of the data object class to suggest fields of */
+    classId: string;
+    /** The source columns to suggest a field for */
+    columns: {
+        /** Column data index */
+        index: string;
+        /** Column name */
+        label: string;
+    }[];
+    /** A stored configuration whose preview file may give sample values for the AI stage */
+    configName?: any;
+    /** Its unsaved in-progress settings, if any, to read the preview file with */
+    currentConfig?: {
+        loaderConfig?: object;
+        interpreterConfig?: object;
+    };
+};
 export type BundleDataImporterCronValidationResponse = {
     /** AdditionalAttributes */
     additionalAttributes?: {
@@ -713,6 +1151,477 @@ export type BundleDataImporterCronValidationResponse = {
     isValid: boolean;
     /** Error message if the cron expression is invalid, empty string otherwise */
     message: string;
+};
+export type BundleDataImporterAdHocImportFileResponse = {
+    /** Deprecated, always 0: a file has no row limit */
+    maxRows: number;
+    /** The stored file; null if it was refused for good and not kept */
+    fileId?: string | null;
+    /** The file type; null if it is none of the supported ones */
+    type?: ("csv" | "xlsx") | null;
+    /** Why the file cannot be imported under these settings; null if it can */
+    refusal?: ("too-many-rows" | "too-many-cells" | "unreadable" | "wrong-format") | null;
+    /** CSV: the delimiter in use */
+    delimiter?: string | null;
+    /** CSV: the delimiter detected in the file */
+    detectedDelimiter?: string | null;
+    /** CSV: the enclosure in use */
+    enclosure?: string | null;
+    /** CSV: the escape character in use */
+    escape?: string | null;
+    /** Whether the first row holds the column names */
+    hasHeaderRow: boolean;
+    /** XLSX: the sheet in use */
+    sheetName?: string | null;
+    /** XLSX: the sheets of the file */
+    sheets: string[];
+    /** Rows of data */
+    rowCount: number;
+    /** The columns; dataIndex is the key of the column in a row of an import */
+    columns: {
+        dataIndex: string;
+        label: string;
+        /** CSV with a header row: the column's place in the file, from 0; columns keyed by position have none */
+        position?: number;
+    }[];
+    /** The first rows, their values in the order of the columns */
+    firstRows: (string | null)[][];
+};
+export type BundleDataImporterAdHocImportFileSettings = {
+    /** CSV: the delimiter; empty for the detected one */
+    delimiter?: string | null;
+    /** CSV: the enclosure */
+    enclosure?: string | null;
+    /** CSV: the escape character */
+    escape?: string | null;
+    /** Whether the first row holds the column names */
+    hasHeaderRow?: boolean;
+    /** XLSX: the sheet; empty for the first one */
+    sheetName?: string | null;
+};
+export type BundleDataImporterAdHocImportMappingResponse = {
+    /** The fields of the class a column can be imported into */
+    fields: {
+        /** Key of the field */
+        key: string;
+        /** Title of the field */
+        title: string;
+        /** Whether the field holds a value per language */
+        localized: boolean;
+        /** Whether the class requires a value in the field */
+        mandatory: boolean;
+        /** Pimcore type of the field, empty when it is not known */
+        fieldType: string;
+        /** Transformation result type that writes the field */
+        transformationResultType: string;
+        /** Whether a column goes into the field without a transformation, converted to its type */
+        takesColumnAsIs: boolean;
+        /** Where the field is in the class layout, outermost first, as the grid groups it */
+        group: string[];
+        /** Whether the field is a classification store, whose key is chosen with the field */
+        classificationStore: boolean;
+    }[];
+    /** The suggested field per column, best score first; a column without a match has none */
+    suggestions: {
+        /** Column data index */
+        sourceIndex: string;
+        /** Column name */
+        sourceLabel: string;
+        /** Key of the suggested field */
+        targetFieldName: string;
+        /** Title of the suggested field */
+        targetFieldLabel: string;
+        /** Transformation result type that writes the suggested field */
+        transformationResultType: string;
+        /** How well the names match, from 0 to 100 */
+        score: number;
+        /** Language guessed from the column name, for a localized field */
+        language: string | null;
+    }[];
+};
+export type BundleDataImporterAdHocImportConfigurationsResponse = {
+    /** The data object import configurations the user may read, by name */
+    configurations: {
+        /** Name of the configuration */
+        name: string;
+        /** ID of the class it imports */
+        classId: string | null;
+        /** Name of the class it imports */
+        className: string | null;
+        /** What it finds objects by: the object ID or a field, or none to create every row */
+        matchBy: "id" | "field" | "none" | null;
+        /** The field it finds objects by */
+        matchField: string | null;
+        /** The title of the field it finds objects by, or its key when it has none */
+        matchFieldTitle: string | null;
+        /** The language of a localized field it finds objects by */
+        matchLanguage: string | null;
+        /** The column holding the value it finds objects by; null when it finds none */
+        matchColumn: string | null;
+        /** Path of the folder it creates new objects in */
+        newObjectsFolder: string | null;
+        /** The columns it reads */
+        columns: string[];
+        /** What its columns are named by: the header row's names or the position */
+        columnsBy: "name" | "position";
+        /** Why an ad hoc import cannot use it: class, matching, folder, folder-missing or folder-not-allowed; null if it can */
+        unusable: string | null;
+        /** The type of file or data it reads: csv, xlsx, json, xml or sql */
+        format: string | null;
+        /** The sheet an XLSX configuration reads */
+        sheet: string | null;
+        /** Whether its CSV or XLSX file starts with a header row */
+        headerRow: boolean;
+        /** Where it loads its data from: sftp, http, asset, upload, push or sql */
+        source: string | null;
+        /** The remote path of an SFTP source or the asset path of an asset source */
+        sourcePath: string | null;
+        /** The rows of its mapping */
+        fieldCount: number;
+        /** The rows of its mapping with transformations */
+        transformedCount: number;
+        /** The cron definition it runs on, null when it runs only by hand */
+        schedule: string | null;
+    }[];
+};
+export type BundleDataImporterAdHocImportStoredValuesParameters = {
+    /** The ID of the data object class to import into */
+    classId: string;
+    /** The mapped columns, each with its field and its transformations */
+    columns?: {
+        /** Data index of the column */
+        column: string;
+        /** Key of the field it goes into */
+        field: string;
+        /** The transformations of the column, in order */
+        transformationPipeline: object[];
+    }[];
+    /** CSV: the delimiter; empty for the detected one */
+    delimiter?: string | null;
+    /** CSV: the enclosure */
+    enclosure?: string | null;
+    /** CSV: the escape character */
+    escape?: string | null;
+    /** Whether the first row holds the column names */
+    hasHeaderRow?: boolean;
+    /** XLSX: the sheet; empty for the first one */
+    sheetName?: string | null;
+};
+export type BundleDataImporterAdHocImportStoredValuesResponse = {
+    /** Per column asked for, in its order: its values after its transformations and the conversion */
+    items: BundleDataImporterAdHocImportTransformationResponse[];
+};
+export type BundleDataImporterAdHocImportTransformationParameters = {
+    /** The ID of the data object class to import into */
+    classId: string;
+    /** Data index of the column */
+    column: string;
+    /** Key of the field the column goes into */
+    field: string;
+    /** The transformations of the column, in order */
+    transformationPipeline: {
+        /** Operator type */
+        type: string;
+        /** The operator's settings */
+        settings?: object;
+    }[];
+    /** CSV: the delimiter; empty for the detected one */
+    delimiter?: string | null;
+    /** CSV: the enclosure */
+    enclosure?: string | null;
+    /** CSV: the escape character */
+    escape?: string | null;
+    /** Whether the first row holds the column names */
+    hasHeaderRow?: boolean;
+    /** XLSX: the sheet; empty for the first one */
+    sheetName?: string | null;
+};
+export type BundleDataImporterAdHocImportTransformationCell = {
+    /** The value as text, one item per entry of a list; none for an empty value */
+    items: string[];
+    /** Whether a step failed on this row's value */
+    failed: boolean;
+};
+export type BundleDataImporterAdHocImportTransformationResponse = {
+    /** The column's values in the first rows of the file */
+    values: BundleDataImporterAdHocImportTransformationCell[];
+    /** Each transformation with the values after it */
+    steps: {
+        /** Operator type */
+        type: string;
+        /** Transformation result type after the step; null once a step cannot take its input */
+        resultType: string | null;
+        /** Why the step cannot take the result of the steps before it */
+        error: string | null;
+        /** One value per row of the first rows */
+        values: BundleDataImporterAdHocImportTransformationCell[];
+    }[];
+    /** The operator added to convert the result to the field's type; null when it fits as it is */
+    conversion: string | null;
+    /** Transformation result type that goes into the field; null once a step cannot take its input */
+    resultType: string | null;
+    /** Whether the result can go into the field */
+    fits: boolean;
+    /** The values that go into the field, converted */
+    results: BundleDataImporterAdHocImportTransformationCell[];
+    /** The operator types that can be added next and still lead to the field */
+    offered: string[];
+};
+export type BundleDataImporterAdHocImportRunParameters = {
+    settings: BundleDataImporterAdHocImportDryRunParameters;
+    /** skip: leave out every row with an error; values: import a row without its invalid values */
+    errorMode: "skip" | "values";
+    /** The name of the file, as the result names it */
+    fileName: string;
+};
+export type BundleDataImporterAdHocImportRunResponse = {
+    /** Whether its rows are being written, its branch is being merged, the user has to decide on rows that cannot be saved, or it ended */
+    state: "running" | "merging" | "decision" | "done";
+    /** The rows the run imports */
+    total: number;
+    /** The rows it has dealt with */
+    processed: number;
+    updated: number;
+    created: number;
+    /** The rows that could not be saved */
+    failed: number;
+    /** The rows left out by the choice in the preview */
+    skipped: number;
+    errorMode: "skip" | "values";
+    fileName: string;
+    /** How the column holding the match value is called */
+    matchColumn: string;
+    newObjectsFolder: string;
+    newObjectsFolderId: number;
+    /** Who runs the import */
+    userName: string;
+    /** When the run ended, as a timestamp */
+    finishedAt: number | null;
+    /** Whether the rows go into a Change Control branch that is merged */
+    throughBranch: boolean;
+    /** The objects the merge covers */
+    mergeTotal: number;
+    /** The objects the merge has written so far */
+    mergeDone: number;
+    /** What went wrong that concerns no row of the file */
+    notice: string | null;
+    /** The rows not saved, once the run has ended */
+    failures: {
+        row: number;
+        matchValue: string;
+        action: "update" | "create" | null;
+        /** Why it was not saved */
+        message: string;
+    }[];
+};
+export type BundleDataImporterAdHocImportRunObjectsResponse = {
+    /** The objects of the kind the run saved */
+    totalItems: number;
+    /** The fields the file wrote, in the order of the values */
+    fields: {
+        key: string;
+        label: string;
+    }[];
+    /** The objects on the page; one deleted since or no longer visible to the user is left out */
+    items: {
+        id: number;
+        fullPath: string;
+        /** As a timestamp */
+        modificationDate: number | null;
+        /** Per field, its value as the object holds it now */
+        values: (string | null)[];
+    }[];
+};
+export type BundleDataImporterAdHocImportWaitingRunsResponse = {
+    /** The imports into the folder that wait for a decision of the user */
+    items: {
+        /** ID of the imported file */
+        fileId: string;
+        /** Name of the imported file */
+        fileName: string;
+    }[];
+};
+export type BundleDataImporterAdHocImportDryRunParameters = {
+    /** The ID of the data object folder the import goes into */
+    folderId: number;
+    /** The ID of the data object class to import into */
+    classId: string;
+    /** Match existing objects by their Object ID or by a field, or none to create every row */
+    matchBy: "id" | "field" | "none";
+    /** Data index of the column holding the match value, the key of new objects when matching none */
+    matchColumn: string;
+    /** Key of the field to match by */
+    matchField?: string | null;
+    /** Language of a localized field to match by */
+    matchLanguage?: string | null;
+    /** Path of the folder new objects go to; empty for the folder the import goes into */
+    newObjectsFolder?: string | null;
+    /** The columns mapped here, each into one field; the column matched by goes into its field too */
+    columns?: {
+        /** Data index of the column */
+        column: string;
+        /** Key of the field */
+        field: string;
+        /** Language of a localized field */
+        language?: string | null;
+        /** For a classification store, the key the column goes into, as <group id>-<key id> */
+        key?: string | null;
+        /** The transformations of the column, in order */
+        transformationPipeline?: object[];
+    }[];
+    /** Name of the Data Importer configuration to map with instead */
+    configuration?: string | null;
+    /** Per column the configuration reads, the data index of that column in the file */
+    configurationColumns?: {
+        [key: string]: string;
+    };
+    /** CSV: the delimiter; empty for the detected one */
+    delimiter?: string | null;
+    /** CSV: the enclosure */
+    enclosure?: string | null;
+    /** CSV: the escape character */
+    escape?: string | null;
+    /** Whether the first row holds the column names */
+    hasHeaderRow?: boolean;
+    /** XLSX: the sheet; empty for the first one */
+    sheetName?: string | null;
+    /** Whether the objects the import creates are published; the objects it updates keep theirs */
+    publishNewObjects?: boolean;
+};
+export type BundleDataImporterAdHocImportDryRunResponse = {
+    /** How the column holding the match value is called */
+    matchColumn: string;
+    /** Path of the folder new objects go to */
+    newObjectsFolder: string;
+    /** The fields the import writes and the preview shows, beside the field matched by */
+    fields: {
+        /** Key of the field; null for a target the preview cannot read */
+        key: string | null;
+        /** Language of a localized field */
+        language: string | null;
+        /** How the field is called */
+        label: string;
+    }[];
+    /** Every row of the file, in its order */
+    rows: {
+        /** Number of the row in the file, the header row counted */
+        row: number;
+        /** The value matched by */
+        matchValue: string;
+        /** update or create; null for a row that means no object and is skipped */
+        action: ("update" | "create") | null;
+        /** Why the row means no object */
+        error: string | null;
+        /** Per field, the value before and after the import */
+        values: {
+            old: string | null;
+            new: string | null;
+        }[];
+        /** The values that cannot go into their field; skipping the row or leaving the field unchanged */
+        invalid: {
+            /** Position of the field among fields; null for the field matched by */
+            field: number | null;
+            /** How the field is called */
+            label: string;
+            /** The value in the file */
+            value: string;
+            /** What is wrong */
+            message: string;
+        }[];
+        /** A save would refuse the row even without its invalid values, so it is skipped in either error mode */
+        blocked: boolean;
+    }[];
+};
+export type BundleDataImporterAdHocImportCheckStartResponse = {
+    /** The job run checking the file; the execution engine's abort endpoint cancels it */
+    jobRunId: number;
+};
+export type BundleDataImporterAdHocImportCheckStatusResponse = {
+    /** Whether the check is still going, has its result, failed or was cancelled */
+    state: "running" | "done" | "failed" | "cancelled";
+    /** The job run checking the file; null for a check made in the request */
+    jobRunId: number | null;
+    /** The rows checked so far */
+    processedRows: number;
+    /** The rows of the file; null until the check has read the file */
+    totalRows: number | null;
+    /** Why the check failed: what is wrong with the file or its mapping, or that it stopped unexpectedly */
+    error: string | null;
+};
+export type BundleDataImporterAdHocImportCheckRowsResponse = {
+    /** The rows the filter keeps, on all pages */
+    totalItems: number;
+    /** The rows on the page, in the order of the file */
+    items: {
+        /** Number of the row in the file, the header row counted */
+        row: number;
+        /** The value matched by */
+        matchValue: string;
+        /** update or create; null for a row that means no object and is skipped */
+        action: ("update" | "create") | null;
+        /** Why the row means no object */
+        error: string | null;
+        /** Per field, the value before and after the import */
+        values: {
+            old: string | null;
+            new: string | null;
+        }[];
+        /** The values that cannot go into their field; skipping the row or leaving the field unchanged */
+        invalid: {
+            /** Position of the field among fields; null for the field matched by */
+            field: number | null;
+            /** How the field is called */
+            label: string;
+            /** The value in the file */
+            value: string;
+            /** What is wrong */
+            message: string;
+        }[];
+        /** A save would refuse the row even without its invalid values, so it is skipped in either error mode */
+        blocked: boolean;
+    }[];
+};
+export type BundleDataImporterAdHocImportCheckSummaryResponse = {
+    /** How the column holding the match value is called */
+    matchColumn: string;
+    /** Path of the folder new objects go to */
+    newObjectsFolder: string;
+    /** The fields the import writes and the preview shows, beside the field matched by */
+    fields: {
+        /** Key of the field; null for a target the preview cannot read */
+        key: string | null;
+        /** Language of a localized field */
+        language: string | null;
+        /** How the field is called */
+        label: string;
+    }[];
+    /** The rows of the file */
+    rowCount: number;
+    /** The rows with an error or a value that cannot be imported */
+    withErrors: number;
+    /** Per error mode, what an import does */
+    counts: {
+        skip: {
+            /** Objects it updates */
+            updated: number;
+            /** Objects it creates */
+            created: number;
+            /** Rows it imports */
+            imported: number;
+            /** Rows it skips */
+            skipped: number;
+        };
+        values: {
+            /** Objects it updates */
+            updated: number;
+            /** Objects it creates */
+            created: number;
+            /** Rows it imports */
+            imported: number;
+            /** Rows it skips */
+            skipped: number;
+        };
+    };
 };
 export const {
     useBundleDataImporterClassificationstoreLoadAttributesQuery,
@@ -736,5 +1645,27 @@ export const {
     useBundleDataImporterConnectionListQuery,
     useBundleDataImporterDataTypeLoadClassAttributesQuery,
     useBundleDataImporterDataTypeLoadUnitDataQuery,
+    useBundleDataImporterMappingSuggestionLoadAiQuery,
+    useBundleDataImporterMappingSuggestionSuggestMutation,
     useBundleDataImporterUtilityCheckCrontabQuery,
+    useBundleDataImporterAdHocImportUploadFileMutation,
+    useBundleDataImporterAdHocImportInspectFileMutation,
+    useBundleDataImporterAdHocImportDeleteFileMutation,
+    useBundleDataImporterAdHocImportLoadMatchFieldsQuery,
+    useBundleDataImporterAdHocImportLoadMappingMutation,
+    useBundleDataImporterAdHocImportLoadClassificationStoreKeysQuery,
+    useBundleDataImporterAdHocImportListConfigurationsQuery,
+    useBundleDataImporterAdHocImportPreviewTransformationsMutation,
+    useBundleDataImporterAdHocImportPreviewStoredValuesMutation,
+    useBundleDataImporterAdHocImportStartCheckMutation,
+    useBundleDataImporterAdHocImportLoadCheckStatusQuery,
+    useBundleDataImporterAdHocImportListCheckRowsQuery,
+    useBundleDataImporterAdHocImportLoadCheckSummaryQuery,
+    useBundleDataImporterAdHocImportStartRunMutation,
+    useBundleDataImporterAdHocImportLoadRunQuery,
+    useBundleDataImporterAdHocImportDiscardRunMutation,
+    useBundleDataImporterAdHocImportMergeLeavingOutMutation,
+    useBundleDataImporterAdHocImportWithdrawRunMutation,
+    useBundleDataImporterAdHocImportListWaitingRunsQuery,
+    useBundleDataImporterAdHocImportListRunObjectsQuery,
 } = injectedRtkApi;

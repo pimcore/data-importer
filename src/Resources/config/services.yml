@@ -191,6 +191,8 @@ services:
 
 
     Pimcore\Bundle\DataImporterBundle\Processing\ImportProcessingService:
+        arguments:
+            $adHocRowProcessor: !service_closure '@Pimcore\Bundle\DataImporterBundle\Processing\AdHocRowProcessorInterface'
         calls:
             - [ setLogger, [ '@logger' ] ]
         tags:

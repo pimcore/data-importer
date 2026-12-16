@@ -23,12 +23,17 @@ import {
   useMessage
 } from '@pimcore/studio-ui-bundle/components'
 import { useTranslation } from '@pimcore/studio-ui-bundle/app'
-import { useSettings } from '@pimcore/studio-ui-bundle/modules/app'
+import { ApiError, trackError } from '@pimcore/studio-ui-bundle/modules/app'
 import { useTheme } from 'antd-style'
 import { FieldWidthProvider } from '@pimcore/studio-ui-bundle/modules/element'
 import { type MappingConfigItem } from '../../../../types'
+import {
+  type BundleDataImporterMappingSuggestionsResponse,
+  useBundleDataImporterMappingSuggestionSuggestMutation
+} from '../../../../data-importer-api-slice-enhanced'
 import { normalizeDataRow } from '../../../../utils/normalize-data-row'
 import { usePreviewRecordQuery } from '../shared/use-preview-record-query'
+import { useMappingSource } from '../mapping-source/mapping-source'
 import { useStyles } from './mapping-step.styles'
 import { MappingsPanel } from './mappings-panel/mappings-panel'
 import { SourcePickerContent } from './source-picker-content/source-picker-content'
@@ -37,7 +42,8 @@ import { createMappingItem } from './utils/mapping-factory'
 import { ensureMappingIdAtIndex } from './utils/mapping-identity'
 import { PanelArrowIcon } from './panel-arrow-icon.inline'
 import { MappingItemContextProvider } from './mapping-item-context'
-import { type MappingSuggestion, computeAutofillSuggestions } from './utils/compute-autofill-suggestions'
+import { type MappingSuggestion, collectUnmappedColumns, toMappingSuggestions } from './utils/autofill-suggestions'
+import { useAiSuggestions } from './hooks/use-ai-suggestions'
 import { AutofillSuggestionsPanel, applySelectedSuggestions } from './autofill-suggestions-panel'
 import { MappingPreviewModeProvider } from './preview-mode/mapping-preview-mode'
 import { PreviewSourcesPanel } from './preview-mode/preview-sources-panel'
@@ -57,7 +63,6 @@ export const MappingStep = React.memo(({ isActive, onPreviewDataChange }: Mappin
   const { styles } = useStyles()
   const { t } = useTranslation()
   const theme = useTheme()
-  const { validLanguages } = useSettings()
   const modal = useFormModal()
   const message = useMessage()
   const form = Form.useFormInstance()
@@ -74,8 +79,10 @@ export const MappingStep = React.memo(({ isActive, onPreviewDataChange }: Mappin
     attributesMap,
     classId,
     getMappingConfig,
+    getSourcePreviewConfig,
     getBackendConfig
   } = useMappingStepLoader(isActive)
+  const { configName } = useMappingSource()
 
   // the new preview file is read here, and the other steps' column lists follow
   const handlePreviewDataChange = useCallback((): void => {
@@ -97,7 +104,11 @@ export const MappingStep = React.memo(({ isActive, onPreviewDataChange }: Mappin
   const [, expandTransition] = useTransition()
   const [activeFilter, setActiveFilter] = useState<string | null>(null)
   const [suggestions, setSuggestions] = useState<MappingSuggestion[] | null>(null)
+  const [suggestMappings, { isLoading: isSuggestingMappings }] = useBundleDataImporterMappingSuggestionSuggestMutation()
   const [selectedSuggestionIds, setSelectedSuggestionIds] = useState<Set<string>>(new Set())
+  const [aiRequestId, setAiRequestId] = useState<string | null>(null)
+  // the suggestion generation the AI stage was started for; a class or source change since makes its result stale
+  const aiRequestGenerationRef = useRef(0)
   const autoExpandNewKeysRef = useRef(true)
   const prevLoaderTypeRef = useRef<string | undefined>(loaderConfigType)
   const prevInterpreterTypeRef = useRef<string | undefined>(interpreterConfigType)
@@ -107,6 +118,12 @@ export const MappingStep = React.memo(({ isActive, onPreviewDataChange }: Mappin
   // capture it in their deps (which would make them new references on every filter change).
   const activeFilterRef = useRef(activeFilter)
   activeFilterRef.current = activeFilter
+
+  // a response for an earlier class or source no longer fits the configuration it would be applied to
+  const suggestionRequestRef = useRef(0)
+  useEffect(() => {
+    suggestionRequestRef.current++
+  }, [classId, columnHeaderOptions])
 
   const activeFilterLabel = useMemo(() => {
     if (activeFilter === null) return null
@@ -325,24 +342,69 @@ export const MappingStep = React.memo(({ isActive, onPreviewDataChange }: Mappin
     return rows.reduce<Record<string, string | null>>((acc, r) => { acc[r.dataIndex] = r.value; return acc }, {})
   }, [autofillPreviewData, sourceRows])
 
-  const handleOpenAutofillSuggestions = useCallback((): void => {
+  const loadAutofillSuggestions = useCallback(async (): Promise<void> => {
+    if (isSuggestingMappings) return
+
     if (columnHeaderOptions.length === 0) {
       void message.warning(t('data-importer.mapping.autofill-suggestions.no-source-columns'))
       return
     }
 
-    const currentItems = getMappingConfig()
-    const computed = computeAutofillSuggestions(
-      columnHeaderOptions,
-      attributesMap,
-      currentItems,
-      sourceRows,
-      (validLanguages as string[] | undefined) ?? []
-    )
+    const columns = collectUnmappedColumns(columnHeaderOptions, getMappingConfig())
+    let computed: MappingSuggestion[] = []
+    let startedAiRequestId: string | null = null
+
+    if (classId !== undefined && classId !== '' && columns.length > 0) {
+      const request = ++suggestionRequestRef.current
+      const result = await suggestMappings({
+        bundleDataImporterMappingSuggestionParameters: {
+          classId,
+          columns,
+          ...(configName !== undefined && { configName, currentConfig: getSourcePreviewConfig() })
+        }
+      })
+
+      if (request !== suggestionRequestRef.current) return
+
+      if (result.data === undefined) {
+        trackError(new ApiError(result.error ?? {}))
+        return
+      }
+
+      // columns mapped while the request ran are not proposed again
+      const stillUnmapped = new Set(collectUnmappedColumns(columnHeaderOptions, getMappingConfig()).map((column) => column.index))
+      computed = toMappingSuggestions(
+        result.data.suggestions.filter((suggestion) => stillUnmapped.has(suggestion.sourceIndex)),
+        sourceRows
+      )
+      startedAiRequestId = result.data.aiStatus === 'running' ? result.data.aiRequestId as string : null
+      aiRequestGenerationRef.current = request
+    }
+
     setSuggestions(computed)
     setSelectedSuggestionIds(new Set(computed.map((s) => s.id)))
+    setAiRequestId(startedAiRequestId)
     loadAutofillPreviewRecord(0)
-  }, [getMappingConfig, columnHeaderOptions, attributesMap, sourceRows, validLanguages, message, t, loadAutofillPreviewRecord])
+  }, [isSuggestingMappings, getMappingConfig, columnHeaderOptions, classId, configName, getSourcePreviewConfig, sourceRows, suggestMappings, message, t, loadAutofillPreviewRecord])
+
+  const handleAiSuggestionsSettled = useCallback((aiSuggestions: BundleDataImporterMappingSuggestionsResponse['suggestions']): void => {
+    setAiRequestId(null)
+    if (aiRequestGenerationRef.current !== suggestionRequestRef.current) return
+
+    const stillUnmapped = new Set(collectUnmappedColumns(columnHeaderOptions, getMappingConfig()).map((column) => column.index))
+    const added = toMappingSuggestions(
+      aiSuggestions.filter((suggestion) => stillUnmapped.has(suggestion.sourceIndex)),
+      sourceRows
+    )
+    setSuggestions((current) => current === null ? null : [...current, ...added])
+    setSelectedSuggestionIds((current) => new Set([...current, ...added.map((s) => s.id)]))
+  }, [columnHeaderOptions, getMappingConfig, sourceRows])
+
+  const isLoadingAiSuggestions = useAiSuggestions(aiRequestId, handleAiSuggestionsSettled)
+
+  const handleOpenAutofillSuggestions = useCallback((): void => {
+    void loadAutofillSuggestions()
+  }, [loadAutofillSuggestions])
 
   const handlePrevPreviewRow = useCallback((): void => {
     const prev = Math.max(0, autofillRecordIndex - 1)
@@ -367,6 +429,7 @@ export const MappingStep = React.memo(({ isActive, onPreviewDataChange }: Mappin
 
   const handleCloseSuggestionsModal = useCallback((): void => {
     setSuggestions(null)
+    setAiRequestId(null)
     setSelectedSuggestionIds(new Set())
   }, [])
 
@@ -392,6 +455,7 @@ export const MappingStep = React.memo(({ isActive, onPreviewDataChange }: Mappin
 
     form.setFieldValue('mappingConfig', [...currentItems, ...newItems], { triggerChange: true })
     setSuggestions(null)
+    setAiRequestId(null)
     setSelectedSuggestionIds(new Set())
   }, [suggestions, selectedSuggestionIds, getMappingConfig, form])
 
@@ -558,6 +622,7 @@ export const MappingStep = React.memo(({ isActive, onPreviewDataChange }: Mappin
         { suggestions !== null && (
           <AutofillSuggestionsPanel
             hasPrevRow={ autofillRecordIndex > 0 }
+            isLoadingAiSuggestions={ isLoadingAiSuggestions }
             isLoadingPreviewRow={ isAutofillPreviewFetching }
             onNextRow={ handleNextPreviewRow }
             onPrevRow={ handlePrevPreviewRow }

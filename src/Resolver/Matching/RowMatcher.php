@@ -31,7 +31,7 @@ use Pimcore\Model\Element\Service;
  *
  * @internal use RowMatcherFactory::create()
  */
-final class RowMatcher
+final class RowMatcher implements RowMatcherInterface
 {
     // the resolver loads what this class found, so it reads an id from a row of its own, not from the file's row
     public const OBJECT_ID_INDEX = 'objectId';
@@ -90,6 +90,11 @@ final class RowMatcher
             return new RowMatch(RowMatchOutcome::InvalidValue, $value);
         }
 
+        // keys tell case and accents apart, so only the key check below finds a row creating what an earlier one does
+        if ($this->configuration->createOnly) {
+            return $this->newObject($value, $lookupValue, $rowNumber);
+        }
+
         // the class tables' collation ignores case and accents, so `abc` and `ABC` would be one object after the import
         $valueKey = $this->valueCollator->getSortKey($lookupValue) ?: $lookupValue;
         if (isset($this->rowByValue[$valueKey])) {
@@ -112,6 +117,13 @@ final class RowMatcher
 
     private function lookupValue(string $value): ?string
     {
+        // a key is stored as a new object would get it, so `a/b` finds the object it named `a-b`
+        if ($this->configuration->attributeName === RowMatcherFactory::KEY) {
+            $key = Service::getValidKey($value, 'object');
+
+            return $key === '' ? null : $key;
+        }
+
         if ($this->field instanceof Numeric) {
             return NumericMatchValue::normalize($value, $this->field);
         }
@@ -230,6 +242,10 @@ final class RowMatcher
         $element = $this->resolver->loadOrCreateAndPrepareElement([self::OBJECT_ID_INDEX => null]);
         $element->setKey($key);
         $element->setParent($this->newObjectFolder);
+        // published before the check, so that it checks what saving a published object needs
+        if ($element instanceof Concrete) {
+            $element->setPublished($this->configuration->publishNew);
+        }
 
         return new RowMatch(RowMatchOutcome::New, $value, $element);
     }

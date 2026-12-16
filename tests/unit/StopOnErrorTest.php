@@ -352,6 +352,7 @@ class StopOnErrorTest extends Unit
                 new QueueService(),
                 $deltaChecker ?? new DeltaChecker($this->createStub(Connection::class))
             ),
+            static fn () => static::fail('no ad hoc rows here'),
         );
         $service->setLogger(new NullLogger());
 

@@ -24,6 +24,8 @@ const moduleNameMapper: Config['moduleNameMapper'] = {
   '^@pimcore/studio-ui-bundle$': '<rootDir>/js/test/__mocks__/studio-ui-bundle/index',
   '^@pimcore/studio-ui-bundle/(.+)$': '<rootDir>/js/test/__mocks__/studio-ui-bundle/$1',
   '^@pimcore/data-hub$': '<rootDir>/js/test/__mocks__/data-hub/index',
+  // the plugin runs on Studio's antd, not the version hoisted for antd-style
+  '^antd(/.*)?$': '<rootDir>/node_modules/@pimcore/studio-ui-bundle/node_modules/antd$1',
   '^@pimcore/change-control-bundle/(.+)$': '<rootDir>/js/test/__mocks__/change-control-bundle/$1'
 }
 
