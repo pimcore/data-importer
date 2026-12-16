@@ -456,6 +456,7 @@ data-importer.ad-hoc-import.mapping.undecided-one: '1 kolumna bez decyzji: wybie
 data-importer.ad-hoc-import.mapping.all-decided: Decyzja podjęta dla każdej kolumny
 data-importer.ad-hoc-import.mapping.unfit: 'Kolumny niepasujące do swojego pola ({{count}}): dodaj transformację, wybierz inne pole lub „Pomiń”'
 data-importer.ad-hoc-import.mapping.unfit-one: '1 kolumna nie pasuje do swojego pola: dodaj transformację, wybierz inne pole lub „Pomiń”'
+data-importer.ad-hoc-import.mapping.undecided-and-unfit: 'Kolumny wymagające jeszcze decyzji ({{count}}): bez decyzji {{open}}, niepasujące do swojego pola {{unfit}}. Wybierz pole, dodaj transformację lub „Pomiń”'
 data-importer.ad-hoc-import.mapping.does-not-fit: Jeszcze nie pasuje do swojego pola
 data-importer.ad-hoc-import.mapping.panel.aria: 'Kolumna {{column}}'
 data-importer.ad-hoc-import.mapping.panel.column: Kolumna

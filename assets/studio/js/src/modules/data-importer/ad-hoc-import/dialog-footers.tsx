@@ -243,7 +243,10 @@ export const StepFooter = ({ canGoOn, blocked, isFirstStep, undecided, unfit = 0
   }
 
   let undecidedText = t('data-importer.ad-hoc-import.mapping.all-decided')
-  if (undecided === 1) {
+  if (undecided > 0 && unfit > 0) {
+    // both hold the import up: naming one alone hides the other
+    undecidedText = t('data-importer.ad-hoc-import.mapping.undecided-and-unfit', { count: undecided + unfit, open: undecided, unfit })
+  } else if (undecided === 1) {
     undecidedText = t('data-importer.ad-hoc-import.mapping.undecided-one')
   } else if (undecided > 1) {
     undecidedText = t('data-importer.ad-hoc-import.mapping.undecided', { count: undecided })

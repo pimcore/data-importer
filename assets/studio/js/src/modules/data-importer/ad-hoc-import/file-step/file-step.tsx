@@ -10,13 +10,14 @@
 
 import React from 'react'
 import { useTranslation } from '@pimcore/studio-ui-bundle/app'
-import { Form, FormKit, Space } from '@pimcore/studio-ui-bundle/components'
+import { Flex, Form, FormKit, Space } from '@pimcore/studio-ui-bundle/components'
 import { type BundleDataImporterAdHocImportFileSettings } from '../../data-importer-api-slice.gen'
 import { FileCard } from './file-card'
 import { FileDropZone } from './file-drop-zone'
 import { FileSettings } from './file-settings'
 import { FirstRows } from './first-rows'
 import { ObjectsPanel } from './objects-panel'
+import { PANEL_PADDING } from './panel-padding'
 import { RefusalAlert } from './refusal-alert'
 import { type FilePhase, type ObjectsSettings } from './file-step-state'
 
@@ -44,9 +45,10 @@ export const FileStep = ({ phase, isInspecting, objects, onFile, onRemoveFile, o
       <Space
         className="w-full"
         direction="vertical"
-        size="normal"
+        size="small"
       >
         <FormKit.Panel
+          contentPadding={ PANEL_PADDING }
           title={ t('data-importer.ad-hoc-import.file.title') }
         >
           <Space
@@ -54,23 +56,30 @@ export const FileStep = ({ phase, isInspecting, objects, onFile, onRemoveFile, o
             direction="vertical"
             size="small"
           >
-            { phase.kind === 'empty'
-              ? <FileDropZone onFile={ onFile } />
-              : (
-                <FileCard
-                  onRemove={ onRemoveFile }
-                  phase={ phase }
+            { /* the file's settings sit beside its card, where the card leaves room */ }
+            <Flex
+              align="flex-end"
+              gap="normal"
+              wrap="wrap"
+            >
+              { phase.kind === 'empty'
+                ? <FileDropZone onFile={ onFile } />
+                : (
+                  <FileCard
+                    onRemove={ onRemoveFile }
+                    phase={ phase }
+                  />
+                  ) }
+              { inspected !== undefined && fileId !== null && (
+                <FileSettings
+                  inspected={ inspected }
+                  // the settings restart from what the server read when another file comes
+                  key={ fileId }
+                  onChange={ onSettingsChange }
                 />
-                ) }
+              ) }
+            </Flex>
             { inspected !== undefined && <RefusalAlert inspected={ inspected } /> }
-            { inspected !== undefined && fileId !== null && (
-              <FileSettings
-                inspected={ inspected }
-                // the settings restart from what the server read when another file comes
-                key={ fileId }
-                onChange={ onSettingsChange }
-              />
-            ) }
             { inspected !== undefined && fileId !== null && !refused && (
               <FirstRows
                 inspected={ inspected }

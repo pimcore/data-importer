@@ -456,6 +456,7 @@ data-importer.ad-hoc-import.mapping.undecided-one: '1 colonne sans décision: ch
 data-importer.ad-hoc-import.mapping.all-decided: Une décision a été prise pour chaque colonne
 data-importer.ad-hoc-import.mapping.unfit: '{{count}} colonnes ne peuvent pas aller dans leur champ: ajoutez une transformation, choisissez un autre champ ou « Passer »'
 data-importer.ad-hoc-import.mapping.unfit-one: '1 colonne ne peut pas aller dans son champ: ajoutez une transformation, choisissez un autre champ ou « Passer »'
+data-importer.ad-hoc-import.mapping.undecided-and-unfit: '{{count}} colonnes attendent encore votre choix : {{open}} pas encore décidées, {{unfit}} ne peuvent pas aller dans leur champ. Choisissez un champ, ajoutez une transformation ou « Passer »'
 data-importer.ad-hoc-import.mapping.does-not-fit: Ne peut pas encore aller dans son champ
 data-importer.ad-hoc-import.mapping.panel.aria: 'Colonne {{column}}'
 data-importer.ad-hoc-import.mapping.panel.column: Colonne

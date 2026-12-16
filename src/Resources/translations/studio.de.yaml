@@ -456,6 +456,7 @@ data-importer.ad-hoc-import.mapping.undecided-one: '1 Spalte noch nicht entschie
 data-importer.ad-hoc-import.mapping.all-decided: Alle Spalten sind entschieden
 data-importer.ad-hoc-import.mapping.unfit: '{{count}} Spalten passen nicht in ihr Feld: Fügen Sie eine Transformation hinzu, wählen Sie ein anderes Feld oder „Überspringen“'
 data-importer.ad-hoc-import.mapping.unfit-one: '1 Spalte passt nicht in ihr Feld: Fügen Sie eine Transformation hinzu, wählen Sie ein anderes Feld oder „Überspringen“'
+data-importer.ad-hoc-import.mapping.undecided-and-unfit: '{{count}} Spalten brauchen noch Sie: {{open}} noch nicht entschieden, {{unfit}} passen nicht in ihr Feld. Wählen Sie ein Feld, fügen Sie eine Transformation hinzu oder „Überspringen“'
 data-importer.ad-hoc-import.mapping.does-not-fit: Passt noch nicht in sein Feld
 data-importer.ad-hoc-import.mapping.panel.aria: 'Spalte {{column}}'
 data-importer.ad-hoc-import.mapping.panel.column: Spalte

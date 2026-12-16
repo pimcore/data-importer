@@ -41,7 +41,7 @@ jest.mock('@pimcore/studio-ui-bundle/components', () => {
   }
 })
 
-const footer = (undecided?: number): void => {
+const footer = (undecided?: number, unfit?: number): void => {
   render(
     <StepFooter
       canGoOn
@@ -50,6 +50,7 @@ const footer = (undecided?: number): void => {
       onClose={ () => {} }
       onNext={ () => {} }
       undecided={ undecided }
+      unfit={ unfit }
     />
   )
 }
@@ -63,6 +64,12 @@ describe('the footer of a step', () => {
     footer(3)
 
     expect(screen.getByText('3 columns not decided yet: choose a field or “Skip”')).toBeTruthy()
+  })
+
+  it('names both what is not decided and what cannot go in, when the mapping has both', () => {
+    footer(1, 1)
+
+    expect(screen.getByText('2 columns still need you: 1 not decided yet, 1 cannot go into their field. Choose a field, add a transformation or “Skip”')).toBeTruthy()
   })
 
   it('names nothing outside the mapping', () => {

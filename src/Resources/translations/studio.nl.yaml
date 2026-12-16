@@ -456,6 +456,7 @@ data-importer.ad-hoc-import.mapping.undecided-one: '1 kolom nog niet beslist: ki
 data-importer.ad-hoc-import.mapping.all-decided: Over elke kolom is beslist
 data-importer.ad-hoc-import.mapping.unfit: '{{count}} kolommen passen niet in hun veld: voeg een transformatie toe, kies een ander veld of “Overslaan”'
 data-importer.ad-hoc-import.mapping.unfit-one: '1 kolom past niet in zijn veld: voeg een transformatie toe, kies een ander veld of “Overslaan”'
+data-importer.ad-hoc-import.mapping.undecided-and-unfit: '{{count}} kolommen wachten nog op je: {{open}} nog niet beslist, {{unfit}} passen niet in hun veld. Kies een veld, voeg een transformatie toe of “Overslaan”'
 data-importer.ad-hoc-import.mapping.does-not-fit: Past nog niet in zijn veld
 data-importer.ad-hoc-import.mapping.panel.aria: 'Kolom {{column}}'
 data-importer.ad-hoc-import.mapping.panel.column: Kolom

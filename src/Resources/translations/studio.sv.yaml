@@ -456,6 +456,7 @@ data-importer.ad-hoc-import.mapping.undecided-one: '1 kolumn är inte avgjord ä
 data-importer.ad-hoc-import.mapping.all-decided: Alla kolumner är avgjorda
 data-importer.ad-hoc-import.mapping.unfit: '{{count}} kolumner passar inte i sitt fält: lägg till en transformation, välj ett annat fält eller ”Hoppa över”'
 data-importer.ad-hoc-import.mapping.unfit-one: '1 kolumn passar inte i sitt fält: lägg till en transformation, välj ett annat fält eller ”Hoppa över”'
+data-importer.ad-hoc-import.mapping.undecided-and-unfit: '{{count}} kolumner väntar fortfarande på dig: {{open}} inte avgjorda än, {{unfit}} passar inte i sitt fält. Välj ett fält, lägg till en transformation eller ”Hoppa över”'
 data-importer.ad-hoc-import.mapping.does-not-fit: Passar inte i sitt fält än
 data-importer.ad-hoc-import.mapping.panel.aria: 'Kolumn {{column}}'
 data-importer.ad-hoc-import.mapping.panel.column: Kolumn

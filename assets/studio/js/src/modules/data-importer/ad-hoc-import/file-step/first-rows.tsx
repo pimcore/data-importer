@@ -19,12 +19,23 @@ const COLUMN_WIDTH = 160
 
 type Row = Array<string | null>
 
-// only the grid scrolls sideways, not the step around it
-const useStyles = createStyles(({ css }) => ({
+// only the grid scrolls sideways, not the step around it; each value keeps to one line, the whole on hover. The grid
+// makes a cell's child a flex box, where no ellipsis works: the text sits in a span of its own
+const useStyles = createStyles(({ token, css }) => ({
   scroller: css`
     max-width: 100%;
     min-width: 0;
     overflow-x: auto;
+  `,
+  cellBox: css`
+    align-items: center;
+    min-width: 0;
+    padding: 0 ${token.paddingXS}px;
+  `,
+  cell: css`
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   `
 }))
 
@@ -39,8 +50,18 @@ export const FirstRows = ({ inspected, isLoading }: FirstRowsProps): React.JSX.E
     id: `column-${position}`,
     header: label,
     accessorFn: (row) => row[position] ?? '',
+    cell: ({ getValue }) => (
+      <span className={ styles.cellBox }>
+        <span
+          className={ styles.cell }
+          title={ getValue<string>() }
+        >
+          { getValue<string>() }
+        </span>
+      </span>
+    ),
     size: COLUMN_WIDTH
-  })), [inspected.columns])
+  })), [inspected.columns, styles])
 
   return (
     <div className={ styles.scroller }>

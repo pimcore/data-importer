@@ -456,6 +456,7 @@ data-importer.ad-hoc-import.mapping.undecided-one: '1 columna aún sin decidir: 
 data-importer.ad-hoc-import.mapping.all-decided: Todas las columnas están decididas
 data-importer.ad-hoc-import.mapping.unfit: '{{count}} columnas no caben en su campo: añada una transformación, elija otro campo o “Omitir”'
 data-importer.ad-hoc-import.mapping.unfit-one: '1 columna no cabe en su campo: añada una transformación, elija otro campo o “Omitir”'
+data-importer.ad-hoc-import.mapping.undecided-and-unfit: '{{count}} columnas aún requieren su decisión: {{open}} sin decidir, {{unfit}} no caben en su campo. Elija un campo, añada una transformación o “Omitir”'
 data-importer.ad-hoc-import.mapping.does-not-fit: Aún no cabe en su campo
 data-importer.ad-hoc-import.mapping.panel.aria: 'Columna {{column}}'
 data-importer.ad-hoc-import.mapping.panel.column: Columna
