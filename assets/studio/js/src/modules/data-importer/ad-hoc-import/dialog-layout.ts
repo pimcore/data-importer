@@ -14,5 +14,3 @@ export const BOLD = 700
 // the import tab's side padding, which a line across the whole tab spans
 export const DIALOG_PADDING = 24
 
-// a panel's title, line and content share the dialog's left edge
-export const PANEL_PADDING = { top: 'small', x: 'none', bottom: 'none' } as const

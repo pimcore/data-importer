@@ -16,7 +16,6 @@ import { useBundleDataImporterAdHocImportLoadMatchFieldsQuery } from '../../data
 import { parseClassAttribute } from '../../components/tabs/steps/mapping-step/hooks/use-mapping-step-loader.types'
 import { filterByLabel } from '../../utils/select-utils'
 import { fieldName, type InspectedFile, type MatchBy, type ObjectsSettings } from './file-step-state'
-import { PANEL_PADDING } from '../dialog-layout'
 
 const CLASS_WIDTH = 200
 const MATCH_WIDTH = 140
@@ -100,7 +99,6 @@ export const ObjectsPanel = ({ inspected, objects, onChange }: ObjectsPanelProps
 
   return (
     <FormKit.Panel
-      contentPadding={ PANEL_PADDING }
       title={ t('data-importer.ad-hoc-import.objects.title') }
     >
       <Form.Item
