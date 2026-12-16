@@ -396,15 +396,19 @@ export const components = {
       id={ id }
     >{ children }</span>
   ),
-  Switch: ({ checked, labelRight, onChange }: { checked?: boolean, labelRight?: string, onChange?: (checked: boolean) => void }) => (
-    <label>
-      <input
-        checked={ checked }
-        onChange={ (event) => { onChange?.(event.target.checked) } }
-        type="checkbox"
-      />
-      { labelRight }
-    </label>
+  // the tooltip icon's text stands beside the label, as the tooltip shows it on hover
+  Switch: ({ checked, labelRight, tooltip, onChange }: { checked?: boolean, labelRight?: string, tooltip?: string, onChange?: (checked: boolean) => void }) => (
+    <>
+      <label>
+        <input
+          checked={ checked }
+          onChange={ (event) => { onChange?.(event.target.checked) } }
+          type="checkbox"
+        />
+        { labelRight }
+      </label>
+      { tooltip !== undefined && <span role="tooltip">{ tooltip }</span> }
+    </>
   )
 }
 

@@ -96,7 +96,7 @@ describe('ObjectsPanel', () => {
     const onObjects = jest.fn()
     render(<Stateful onObjects={ onObjects } />)
 
-    expect(screen.getByText('Off: new data objects are saved unpublished. Data objects that exist keep whether they are published. Publishing needs the publish right and every required field.')).toBeTruthy()
+    expect(screen.getByRole('tooltip').textContent).toBe('Off: new data objects are saved unpublished. Data objects that exist keep whether they are published. Publishing needs the publish right and every required field.')
     fireEvent.click(screen.getByRole('checkbox', { name: 'Publish new data objects' }))
 
     expect(onObjects).toHaveBeenLastCalledWith(expect.objectContaining({ publishNew: true }))

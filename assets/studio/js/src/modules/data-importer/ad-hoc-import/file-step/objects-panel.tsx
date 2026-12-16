@@ -199,14 +199,12 @@ export const ObjectsPanel = ({ inspected, objects, onChange }: ObjectsPanelProps
         />
       </Form.Item>
 
-      <Form.Item
-        extra={ t('data-importer.ad-hoc-import.objects.publish-new-hint') }
-        style={ FORM_ITEM_STYLE }
-      >
+      <Form.Item style={ FORM_ITEM_STYLE }>
         <Switch
           checked={ publishNew }
           labelRight={ t('data-importer.ad-hoc-import.objects.publish-new') }
           onChange={ (next: boolean) => { onChange({ ...objects, publishNew: next }) } }
+          tooltip={ t('data-importer.ad-hoc-import.objects.publish-new-hint') }
         />
       </Form.Item>
     </FormKit.Panel>
