@@ -345,7 +345,7 @@ data-importer.execution.status.cancel: Ausführung abbrechen & Warteschlange ber
 data-importer.execution.cron-validating: Cron-Ausdruck wird validiert...
 data-importer.validation.required: '{{field}} ist erforderlich'
 user-management.permissions.plugin_datahub_adapter_dataImporterDataObject: Datahub Adapter - Datenobjekt-Importer
-user-management.permissions.plugin_data_importer_ad_hoc_import: Ad-hoc-Import
+user-management.permissions.plugin_data_importer_ad_hoc_import: 'Data Importer - Ad-hoc-Import von Datenobjekten'
 
 # Ad hoc import
 data-importer.ad-hoc-import.menu-item: Datei importieren

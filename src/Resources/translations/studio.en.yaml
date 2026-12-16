@@ -345,7 +345,7 @@ data-importer.execution.status.cancel: Cancel execution & clean up queue
 data-importer.execution.cron-validating: Validating cron expression...
 data-importer.validation.required: '{{field}} is required'
 user-management.permissions.plugin_datahub_adapter_dataImporterDataObject: Datahub Adapter - Data Object Importer
-user-management.permissions.plugin_data_importer_ad_hoc_import: Ad-hoc import
+user-management.permissions.plugin_data_importer_ad_hoc_import: 'Data Importer - Ad-hoc Data Object Import'
 
 # Ad hoc import
 data-importer.ad-hoc-import.menu-item: Import File

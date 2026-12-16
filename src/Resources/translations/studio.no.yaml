@@ -345,7 +345,7 @@ data-importer.execution.status.cancel: Avbryt kjøring og tøm kø
 data-importer.execution.cron-validating: Validerer Cron-uttrykk...
 data-importer.validation.required: '{{field}} er påkrevd'
 user-management.permissions.plugin_datahub_adapter_dataImporterDataObject: Datahub Adapter - Dataobjektimportør
-user-management.permissions.plugin_data_importer_ad_hoc_import: Ad hoc-import
+user-management.permissions.plugin_data_importer_ad_hoc_import: 'Data Importer - Ad hoc-import av dataobjekter'
 
 # Ad hoc import
 data-importer.ad-hoc-import.menu-item: Importer fil

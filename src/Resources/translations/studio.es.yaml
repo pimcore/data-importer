@@ -345,7 +345,7 @@ data-importer.execution.status.cancel: Cancelar ejecución y limpiar cola
 data-importer.execution.cron-validating: Validando expresión Cron...
 data-importer.validation.required: '{{field}} es obligatorio'
 user-management.permissions.plugin_datahub_adapter_dataImporterDataObject: Datahub Adapter - Importador de objetos de datos
-user-management.permissions.plugin_data_importer_ad_hoc_import: Importación ad hoc
+user-management.permissions.plugin_data_importer_ad_hoc_import: 'Data Importer - Importación ad hoc de objetos de datos'
 
 # Ad hoc import
 data-importer.ad-hoc-import.menu-item: Importar archivo

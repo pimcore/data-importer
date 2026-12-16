@@ -345,7 +345,7 @@ data-importer.execution.status.cancel: Uitvoering annuleren & wachtrij opschonen
 data-importer.execution.cron-validating: Cron-expressie valideren...
 data-importer.validation.required: "{{field}} is verplicht"
 user-management.permissions.plugin_datahub_adapter_dataImporterDataObject: Datahub-adapter - Gegevensobjectimport
-user-management.permissions.plugin_data_importer_ad_hoc_import: Ad-hoc-import
+user-management.permissions.plugin_data_importer_ad_hoc_import: 'Data Importer - Ad-hoc-import van data-objecten'
 
 # Ad hoc import
 data-importer.ad-hoc-import.menu-item: Bestand importeren
