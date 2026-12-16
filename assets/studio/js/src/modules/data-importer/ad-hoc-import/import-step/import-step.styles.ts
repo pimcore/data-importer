@@ -42,6 +42,7 @@ export const useStyles = createStyles(({ token, css }) => ({
   result: css`
     &.ant-card {
       position: relative;
+      max-width: 960px;
       overflow: hidden;
     }
   `,
@@ -61,13 +62,16 @@ export const useStyles = createStyles(({ token, css }) => ({
   resultBarSkipped: css`
     background: var(--ant-color-text-quaternary, rgba(0, 0, 0, 0.25));
   `,
+  // the outcomes go below the summary once the tab is too narrow for both side by side
   resultContent: css`
-    display: grid;
-    grid-template-columns: 320px minmax(0, 1fr);
-    gap: ${token.marginXXL}px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: ${token.marginLG}px ${token.marginXXL}px;
     padding: ${token.paddingLG}px ${token.paddingXL}px;
   `,
   summary: css`
+    flex: 0 1 320px;
+    min-width: 240px;
     display: flex;
     flex-direction: column;
     gap: ${token.marginXXS}px;
@@ -98,6 +102,8 @@ export const useStyles = createStyles(({ token, css }) => ({
     line-height: ${token.lineHeightLG};
   `,
   lines: css`
+    flex: 1 1 360px;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -120,7 +126,7 @@ export const useStyles = createStyles(({ token, css }) => ({
   // dot, label, count and action each in their own column, so the counts and actions line up
   line: css`
     display: grid;
-    grid-template-columns: 10px minmax(0, 1fr) 48px 120px;
+    grid-template-columns: 10px minmax(0, 1fr) minmax(48px, max-content) minmax(120px, max-content);
     gap: 10px;
     align-items: center;
     padding: 10px 0;
@@ -198,27 +204,6 @@ export const useStyles = createStyles(({ token, css }) => ({
     font-size: 16px;
     line-height: 0;
     color: ${token.colorPrimary};
-  `,
-  // the rows that were not saved: lines between the rows only, each row one 20px line with 4px above and below and its
-  // divider (29px); doubled to win over the grid's own cell borders, line height and 32px small rows
-  failures: css`
-    && .ant-table-cell:not(:first-child) {
-      border-left: 0;
-    }
-
-    /* nor antd's short split lines between the header cells: its own selector, doubled, to win over it */
-    && .ant-table-thead > tr > th:not(:last-child):not(.ant-table-selection-column):not(.ant-table-row-expand-icon-cell):not([colspan])::before {
-      display: none;
-    }
-
-    && th,
-    && td {
-      line-height: 20px;
-    }
-
-    && .ant-table-row {
-      height: 29px;
-    }
   `,
   // a cell of one's own loses the grid's padding
   rowNumber: css`

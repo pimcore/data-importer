@@ -76,7 +76,8 @@ use Symfony\Component\Uid\Uuid;
  *     matchField: string|null,
  *     matchLanguage: string|null,
  *     matchColumn: string,
- *     newObjectsFolder: string|null
+ *     newObjectsFolder: string|null,
+ *     publishNew: bool
  * }
  * @phpstan-type Checked array{
  *     type: FileType,
@@ -141,20 +142,26 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
         return new AdHocImportDryRunResponse(
             $checked->plan->matchColumn,
             $plan->newObjectFolder,
-            array_map(static function (int $position) use ($plan): array {
-                $field = $plan->writers[$position]->field();
+            array_map(
+                static function (int $position) use ($plan): array {
+                    $field = $plan->writers[$position]->field();
 
-                return ['key' => $field->key, 'language' => $field->language, 'label' => $field->label];
-            }, $plan->shown),
-            array_map(static fn (DryRunRow $row): array => [
-                'row' => $row->row,
-                'matchValue' => $row->matchValue,
-                'action' => $row->action,
-                'error' => $row->error,
-                'values' => $row->values,
-                'invalid' => $row->invalid,
-                'blocked' => $row->blocked,
-            ], $checked->results)
+                    return ['key' => $field->key, 'language' => $field->language, 'label' => $field->label];
+                },
+                $plan->shown
+            ),
+            array_map(
+                static fn (DryRunRow $row): array => [
+                    'row' => $row->row,
+                    'matchValue' => $row->matchValue,
+                    'action' => $row->action,
+                    'error' => $row->error,
+                    'values' => $row->values,
+                    'invalid' => $row->invalid,
+                    'blocked' => $row->blocked,
+                ],
+                $checked->results
+            )
         );
     }
 
@@ -363,7 +370,8 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
                 $objects['matchBy'] === AdHocImportDryRunParameters::MATCH_BY_FIELD ? $objects['matchField'] : null,
                 $objects['matchLanguage'] ?? '',
                 $newObjectPath === $targetPath ? null : $newObjectPath,
-                $objects['matchBy'] === AdHocImportDryRunParameters::MATCH_BY_NONE
+                $objects['matchBy'] === AdHocImportDryRunParameters::MATCH_BY_NONE,
+                $objects['publishNew']
             ));
         } catch (InvalidConfigurationException $exception) {
             throw new InvalidArgumentException($exception->getMessage(), $exception);
@@ -503,6 +511,7 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
             'matchLanguage' => $parameters->getMatchLanguage(),
             'matchColumn' => $parameters->getMatchColumn(),
             'newObjectsFolder' => $parameters->getNewObjectsFolder(),
+            'publishNew' => $parameters->getPublishNewObjects(),
         ];
     }
 
@@ -537,6 +546,8 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
             'matchLanguage' => $configuration['matchLanguage'],
             'matchColumn' => $matchColumn,
             'newObjectsFolder' => $configuration['newObjectsFolder'],
+            // whether new objects are published is the file step's choice, whatever the configuration publishes
+            'publishNew' => $parameters->getPublishNewObjects(),
         ];
     }
 
@@ -983,6 +994,9 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
         }
 
         $field = (string) $objects['matchField'];
+        if ($field === RowMatcherFactory::KEY) {
+            return $this->messages->keyLabel($user);
+        }
 
         return isset($targets[$field]) ? $this->title($targets[$field]) : $field;
     }

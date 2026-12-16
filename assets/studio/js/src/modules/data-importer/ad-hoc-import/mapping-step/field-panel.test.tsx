@@ -24,7 +24,8 @@ let mockLanguages = ['en', 'de', 'fr']
 jest.mock('@pimcore/studio-ui-bundle/modules/app', () => ({ useSettings: () => ({ validLanguages: mockLanguages }) }))
 // runs only with a file to run the transformations on, which these tests do not give
 jest.mock('../../data-importer-api-slice-enhanced', () => ({
-  useBundleDataImporterAdHocImportPreviewTransformationsMutation: () => [jest.fn()]
+  useBundleDataImporterAdHocImportPreviewTransformationsMutation: () => [jest.fn()],
+  useBundleDataImporterAdHocImportPreviewStoredValuesMutation: () => [async () => await new Promise(() => {})]
 }))
 // the key dialog loads its keys from the server; here it offers one key to take, and a way out
 jest.mock('./store-key-dialog', () => ({
@@ -66,14 +67,14 @@ const inspected: InspectedFile = {
   firstRows: [['NH-1', 'Jacke', '12.50', 'Größe M & L']]
 }
 
-const objects: ObjectsSettings = { classId: 'PROD', matchBy: 'field', matchField: 'sku', matchColumn: 'Artikelnr', newObjectsFolder: null }
+const objects: ObjectsSettings = { classId: 'PROD', matchBy: 'field', matchField: 'sku', matchColumn: 'Artikelnr', newObjectsFolder: null, publishNew: false }
 
 const field = (key: string, title: string, given: Partial<LoadedMapping['fields'][number]> = {}): LoadedMapping['fields'][number] =>
-  ({ key, title, localized: false, mandatory: false, transformationResultType: 'default', takesColumnAsIs: true, group: ['Product'], classificationStore: false, ...given })
+  ({ key, title, localized: false, mandatory: false, fieldType: '', transformationResultType: 'default', takesColumnAsIs: true, group: ['Product'], classificationStore: false, ...given })
 
 const loaded: LoadedMapping = {
   fields: [
-    field('sku', 'SKU'),
+    field('sku', 'SKU', { fieldType: 'input' }),
     field('name', 'Name', { localized: true }),
     field('price', 'Price', { group: ['Prices'] }),
     field('note', 'Note & remark'),
@@ -145,11 +146,20 @@ describe('picking fields', () => {
       expect(within(panelOf('Name DE')).getByRole('treeitem', { name: 'EAN (required)' })).toBeTruthy()
     })
 
+    it('names each field\'s type after it, when Studio knows the type', () => {
+      renderStep()
+
+      openPanel('Notiz')
+
+      expect(within(panelOf('Notiz')).getByRole('treeitem', { name: 'SKU [Input]' })).toBeTruthy()
+      expect(within(panelOf('Notiz')).getByRole('treeitem', { name: 'Note & remark' })).toBeTruthy()
+    })
+
     it('moves to the next and the previous column, passing the match column', () => {
       renderStep()
       openPanel('Name DE')
 
-      fireEvent.click(within(panelOf('Name DE')).getByRole('button', { name: 'Next column ›' }))
+      fireEvent.click(within(panelOf('Name DE')).getByRole('button', { name: 'Next column' }))
       expect(panelOf('Preis')).toBeTruthy()
 
       fireEvent.click(within(panelOf('Preis')).getByRole('button', { name: 'Previous column' }))

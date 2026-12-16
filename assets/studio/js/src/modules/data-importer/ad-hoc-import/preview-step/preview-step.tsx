@@ -17,8 +17,6 @@ import { CheckProblem } from './check-problem'
 import { messageOf, statusCodeOf, type CheckSummary, type RequestError } from './check-state'
 import {
   cellText,
-  FOLD_SEPARATOR,
-  foldedFields,
   isSkipped,
   PAGE_SIZE,
   rowTone,
@@ -27,22 +25,13 @@ import {
 } from './preview-state'
 import { ROW_ERROR_MARK, ROW_WARNING_MARK, useStyles } from './preview-step.styles'
 import { useFormatCount } from '../format-count'
+import { CellText, RowMessageFrame } from './preview-cells'
 
-// the board's proportions inside the tab, so every column fits without a horizontal scroll
-const COLUMN_WIDTH = { row: 64, match: 120, action: 190, field: 160, rest: 240 }
+// every field in a column of its own; the grid scrolls sideways once they pass the tab's width
+const COLUMN_WIDTH = { row: 64, match: 180, action: 150, field: 180, message: 240 }
 
 // while loading the grid shows empty placeholder rows; one id for all of them would leave them behind on the next page
 const rowId = (row: Partial<CheckRow>, index: number): string => row.row === undefined ? `loading-${index}` : String(row.row)
-
-// one line, cut off at the column's edge; the whole text on hover
-const CellText = ({ className, value }: { className: string, value: string }): React.JSX.Element => (
-  <span
-    className={ className }
-    title={ value }
-  >
-    { value }
-  </span>
-)
 
 export interface PreviewStepProps {
   // the file whose finished check the rows come from
@@ -103,18 +92,22 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
           })).join('; ')
     }
 
-    const { shown, folded } = foldedFields(summary.fields)
+    // a row with an error or a warning tells why on every cell of it
+    const rowMessage = (row: CheckRow): string => rowTone(row, errorMode) === 'none' ? '' : messageText(row)
+
     const header = (field: CheckSummary['fields'][number]): string => field.language === null ? field.label : `${field.label} (${field.language})`
 
     // the grid keeps a row's accessor values until the rows change, so what follows the error mode is worked out in the cell
-    return [
+    const all: Array<ColumnDef<CheckRow>> = [
       {
         id: 'row',
         header: t('data-importer.ad-hoc-import.preview.column.row'),
         accessorFn: (row) => String(row.row),
-        cell: ({ getValue }) => (
+        cell: ({ getValue, row }) => (
           <CellText
+            box={ styles.cellBox }
             className={ `${styles.cell} ${styles.rowNumber}` }
+            message={ rowMessage(row.original) }
             value={ getValue<string>() }
           />
         ),
@@ -124,9 +117,11 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
         id: 'match',
         header: summary.matchColumn,
         accessorFn: (row) => row.matchValue,
-        cell: ({ getValue }) => (
+        cell: ({ getValue, row }) => (
           <CellText
+            box={ styles.cellBox }
             className={ `${styles.cell} ${styles.matchValue}` }
+            message={ rowMessage(row.original) }
             value={ getValue<string>() }
           />
         ),
@@ -137,53 +132,59 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
         header: t('data-importer.ad-hoc-import.preview.column.action'),
         cell: ({ row }) => (
           <CellText
+            box={ styles.cellBox }
             className={ styles.cell }
+            message={ rowMessage(row.original) }
             value={ actionText(row.original) }
           />
         ),
         size: COLUMN_WIDTH.action
       },
-      ...shown.map((field, position): ColumnDef<CheckRow> => ({
+      ...summary.fields.map((field, position): ColumnDef<CheckRow> => ({
         id: `field-${position}`,
         header: header(field),
         accessorFn: (row) => cellText(row, position),
-        cell: ({ getValue }) => (
+        cell: ({ getValue, row }) => (
           <CellText
+            box={ styles.cellBox }
             className={ styles.cell }
+            message={ rowMessage(row.original) }
             value={ getValue<string>() }
           />
         ),
         size: COLUMN_WIDTH.field
       })),
       {
-        // the fields past the shown ones share the last column, whose place a row's message takes
-        id: 'rest',
-        header: folded.length === 0
-          ? t('data-importer.ad-hoc-import.preview.column.message')
-          : folded.map(header).join(FOLD_SEPARATOR),
+        // what keeps a row from being saved whole, empty for one that is
+        id: 'message',
+        header: t('data-importer.ad-hoc-import.preview.column.message'),
         cell: ({ row }) => {
-          const value = rowTone(row.original, errorMode) === 'none'
-            ? folded.map((_, position) => cellText(row.original, shown.length + position)).join(FOLD_SEPARATOR)
-            : messageText(row.original)
+          const tone = rowTone(row.original, errorMode)
+          const value = rowMessage(row.original)
           const toneClass = {
             none: undefined,
             error: `${styles.error} ${ROW_ERROR_MARK}`,
             warning: `${styles.warning} ${ROW_WARNING_MARK}`
-          }[rowTone(row.original, errorMode)]
+          }[tone]
 
           return (
-            <span
+            <CellText
+              box={ styles.cellBox }
               className={ styles.cell }
-              title={ value }
+              message={ value }
+              value={ value }
             >
               <span className={ toneClass }>{ value }</span>
-            </span>
+            </CellText>
           )
         },
-        size: COLUMN_WIDTH.rest,
+        size: COLUMN_WIDTH.message,
         meta: { autoWidth: true }
       }
     ]
+
+    // new objects named automatically have no column to show
+    return all.filter(({ id }) => id !== 'match' || summary.matchColumn !== '')
   }, [summary, errorMode, styles, t])
 
   if (summary === undefined || (lastRows === undefined && rowsError === undefined)) {
@@ -195,7 +196,7 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
   const totalItems = (rows ?? lastRows)?.totalItems ?? 0
 
   return (
-    <div>
+    <div className={ styles.step }>
       <div className={ styles.counts }>
         <div className={ styles.count }>
           <span className={ styles.number }>{ formatCount(counts.updated) }</span>
@@ -219,7 +220,6 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
         <span className={ styles.checkedTitle }>
           { t('data-importer.ad-hoc-import.preview.checked', { count: summary.rowCount }) }
         </span>
-        <span className={ styles.hint }>{ t('data-importer.ad-hoc-import.preview.old-new') }</span>
         <Switch
           checked={ errorsOnly }
           labelRight={ t('data-importer.ad-hoc-import.preview.errors-only') }
@@ -229,18 +229,20 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
       </div>
       { rowsError === undefined
         ? (
-          <div className={ styles.table }>
-            <Grid
-              autoWidth
-              className={ styles.grid }
-              columns={ columns }
-              data={ rows?.items ?? [] }
-              docked
-              isLoading={ isFetching }
-              setRowId={ rowId }
-              size="small"
-            />
-          </div>
+          <RowMessageFrame>
+            <div className={ styles.table }>
+              <Grid
+                autoWidth
+                className={ styles.grid }
+                columns={ columns }
+                data={ rows?.items ?? [] }
+                isLoading={ isFetching }
+                resizable
+                setRowId={ rowId }
+                size="small"
+              />
+            </div>
+          </RowMessageFrame>
           )
         : (
           <CheckProblem

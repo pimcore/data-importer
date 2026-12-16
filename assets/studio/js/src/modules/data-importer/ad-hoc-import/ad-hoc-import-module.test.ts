@@ -17,6 +17,7 @@ import { ImportTabTitle } from './import-tab-title'
 
 const mockContextMenu = { registerToSlot: jest.fn() }
 const mockWidgets = { registerWidget: jest.fn() }
+const mockTreePermissions = { registerItem: jest.fn() }
 const mockGet = jest.fn()
 
 jest.mock('@pimcore/studio-ui-bundle', () => ({
@@ -28,6 +29,7 @@ jest.mock('@pimcore/studio-ui-bundle/app', () => ({
   serviceIds: {
     'App/ContextMenuRegistry/ContextMenuRegistry': 'context-menu',
     widgetManager: 'widgets',
+    elementTreeWidgetPermissionRegistry: 'tree-permissions',
     widgetRestorerRegistry: 'widget-restorers'
   }
 }))
@@ -38,6 +40,7 @@ jest.mock('./ad-hoc-import-widget', () => ({ AdHocImportWidget: () => null }))
 jest.mock('./import-tab-title', () => ({ ImportTabTitle: () => null }))
 jest.mock('./import-objects/import-objects-widget', () => ({ ImportObjectsWidget: () => null }))
 jest.mock('./use-import-file-menu-item', () => ({
+  IMPORT_FILE_TREE_PERMISSION: 'importFile',
   useImportFileMenuItem: () => ({ key: 'importFile' }),
   useImportFileDivider: (_node: unknown, key: string) => ({ type: 'divider', key })
 }))
@@ -49,7 +52,7 @@ const registeredEntries = (): Entry[] => mockContextMenu.registerToSlot.mock.cal
   .sort((a: Entry, b: Entry) => a.priority - b.priority)
 
 beforeEach(() => {
-  mockGet.mockImplementation((id: string) => ({ 'context-menu': mockContextMenu, widgets: mockWidgets })[id])
+  mockGet.mockImplementation((id: string) => ({ 'context-menu': mockContextMenu, widgets: mockWidgets, 'tree-permissions': mockTreePermissions })[id])
   mockWidgets.registerWidget.mockClear()
 })
 
@@ -72,6 +75,13 @@ describe('AdHocImportModule', () => {
     ])
     expect(entries[0].priority).toBeGreaterThan(120)
     expect(entries[2].priority).toBeLessThan(200)
+  })
+
+  it('lets a perspective switch the menu item off for its data object tree', () => {
+    mockTreePermissions.registerItem.mockClear()
+    AdHocImportModule.onInit()
+
+    expect(mockTreePermissions.registerItem).toHaveBeenCalledWith('data-object', { key: 'importFile', priority: 350 })
   })
 
   it('registers the import as a tab whose title asks before an import in progress is closed', () => {

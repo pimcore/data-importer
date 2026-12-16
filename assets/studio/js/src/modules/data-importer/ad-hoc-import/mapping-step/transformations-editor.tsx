@@ -10,7 +10,7 @@
 
 import React, { useEffect, useRef, useState } from 'react'
 import { createStyles, useTranslation } from '@pimcore/studio-ui-bundle/app'
-import { Alert, Button, Card, Flex, Text } from '@pimcore/studio-ui-bundle/components'
+import { Alert, Button, Card, Flex, Skeleton, Text } from '@pimcore/studio-ui-bundle/components'
 import { ApiError, trackError } from '@pimcore/studio-ui-bundle/modules/app'
 import { useBundleDataImporterAdHocImportPreviewTransformationsMutation } from '../../data-importer-api-slice-enhanced'
 import {
@@ -28,6 +28,8 @@ import { inPreviewTurn } from './preview-turn'
 const PREVIEW_DELAY = 300
 
 const PREFIX = 'data-importer.ad-hoc-import.transformations'
+// about as many as most fields are offered
+const LOADING_OFFERS = 4
 
 const useStyles = createStyles(({ token, css }) => ({
   step: css`
@@ -45,6 +47,13 @@ const useStyles = createStyles(({ token, css }) => ({
 
     .ant-btn {
       justify-content: flex-start;
+    }
+  `,
+  // until the server names the transformations, button-high placeholders hold their place
+  offeredLoading: css`
+    .ant-skeleton-title {
+      height: ${token.controlHeight}px;
+      margin: 0;
     }
   `
 }))
@@ -241,6 +250,15 @@ export const TransformationsEditor = ({ field, steps, preview: { answer, isLoadi
 
       <Text strong>{ t(`${PREFIX}.add`) }</Text>
       <div className={ styles.offered }>
+        { answer === null && isLoading && Array.from({ length: LOADING_OFFERS }, (_, index) => (
+          <Skeleton
+            active
+            className={ styles.offeredLoading }
+            key={ index }
+            paragraph={ false }
+            title={ { width: '100%' } }
+          />
+        )) }
         { offered.map((type) => (
           <Button
             disabled={ !settled }

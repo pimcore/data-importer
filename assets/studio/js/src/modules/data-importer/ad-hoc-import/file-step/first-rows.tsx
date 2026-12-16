@@ -10,36 +10,32 @@
 
 import React, { useMemo } from 'react'
 import { type ColumnDef } from '@tanstack/react-table'
-import { createStyles, useTranslation } from '@pimcore/studio-ui-bundle/app'
+import { createStyles } from '@pimcore/studio-ui-bundle/app'
 import { Grid } from '@pimcore/studio-ui-bundle/components'
 import { type InspectedFile } from './file-step-state'
 
-const VISIBLE_COLUMNS = 6
-const MORE_COLUMN_WIDTH = 72
+// every column of the file; the grid scrolls sideways once they pass the tab's width
+const COLUMN_WIDTH = 160
 
 type Row = Array<string | null>
 
-const ROW_HEIGHT = 29
-
+// only the grid scrolls sideways, not the step around it; each value keeps to one line, the whole on hover. The grid
+// makes a cell's child a flex box, where no ellipsis works: the text sits in a span of its own
 const useStyles = createStyles(({ token, css }) => ({
-  // a note on the columns left out, not a column name
-  more: css`
-    font-weight: normal;
-    color: ${token.colorTextDescription};
+  scroller: css`
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
   `,
-  // a glance at the file, not a grid to work in: no lines between the columns and the rows as low as the text allows
-  rows: css`
-    .ant-table-wrapper .ant-table-cell:not(:first-child) {
-      border-left: 0;
-    }
-
-    .ant-table-wrapper .ant-table-thead > tr > th.ant-table-cell::before {
-      display: none;
-    }
-
-    .ant-table-wrapper .ant-table-row {
-      height: ${ROW_HEIGHT}px;
-    }
+  cellBox: css`
+    align-items: center;
+    min-width: 0;
+    padding: 0 ${token.paddingXS}px;
+  `,
+  cell: css`
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   `
 }))
 
@@ -49,37 +45,31 @@ export interface FirstRowsProps {
 }
 
 export const FirstRows = ({ inspected, isLoading }: FirstRowsProps): React.JSX.Element => {
-  const { t } = useTranslation()
   const { styles } = useStyles()
-
-  const hiddenColumns = inspected.columns.length - VISIBLE_COLUMNS
-
-  const columns = useMemo<Array<ColumnDef<Row>>>(() => {
-    const visible: Array<ColumnDef<Row>> = inspected.columns.slice(0, VISIBLE_COLUMNS).map(({ label }, position) => ({
-      id: `column-${position}`,
-      header: label,
-      accessorFn: (row) => row[position] ?? ''
-    }))
-
-    if (hiddenColumns <= 0) {
-      return visible
-    }
-
-    return [...visible, {
-      id: 'more-columns',
-      header: () => <span className={ styles.more }>{ t('data-importer.ad-hoc-import.first-rows.more-columns', { count: hiddenColumns }) }</span>,
-      accessorFn: () => '',
-      size: MORE_COLUMN_WIDTH
-    }]
-  }, [inspected.columns, hiddenColumns, styles.more, t])
+  const columns = useMemo<Array<ColumnDef<Row>>>(() => inspected.columns.map(({ label }, position) => ({
+    id: `column-${position}`,
+    header: label,
+    accessorFn: (row) => row[position] ?? '',
+    cell: ({ getValue }) => (
+      <span className={ styles.cellBox }>
+        <span
+          className={ styles.cell }
+          title={ getValue<string>() }
+        >
+          { getValue<string>() }
+        </span>
+      </span>
+    ),
+    size: COLUMN_WIDTH
+  })), [inspected.columns, styles])
 
   return (
-    <div className={ styles.rows }>
+    <div className={ styles.scroller }>
       <Grid
-        autoWidth
         columns={ columns }
         data={ inspected.firstRows }
         isLoading={ isLoading }
+        resizable
         size="small"
       />
     </div>

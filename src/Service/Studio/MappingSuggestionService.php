@@ -26,11 +26,16 @@ use Pimcore\Bundle\DataImporterBundle\Service\Studio\Traits\CurrentUserResolverT
 use Pimcore\Bundle\DataImporterBundle\Utils\Constants\PermissionConstants;
 use Pimcore\Bundle\StaticResolverBundle\Lib\ToolResolverInterface;
 use Pimcore\Bundle\StaticResolverBundle\Models\DataObject\ClassDefinitionResolverInterface;
+use Pimcore\Bundle\StaticResolverBundle\Models\DataObject\Objectbrick\DefinitionResolverInterface;
 use Pimcore\Bundle\StudioBackendBundle\Class\Schema\ClassDefinitionList;
 use Pimcore\Bundle\StudioBackendBundle\Class\Service\ClassDefinitionServiceInterface;
 use Pimcore\Bundle\StudioBackendBundle\Exception\Api\ForbiddenException;
 use Pimcore\Bundle\StudioBackendBundle\Exception\Api\NotFoundException;
 use Pimcore\Bundle\StudioBackendBundle\Security\Service\SecurityServiceInterface;
+use Pimcore\Model\DataObject\ClassDefinition;
+use Pimcore\Model\DataObject\ClassDefinition\Data;
+use Pimcore\Model\DataObject\ClassDefinition\Data\Localizedfields;
+use Pimcore\Model\DataObject\ClassDefinition\Data\Objectbricks;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 /**
@@ -65,6 +70,14 @@ final readonly class MappingSuggestionService implements MappingSuggestionServic
         TransformationDataTypeService::DATA_OBJECT_ARRAY => TransformationDataTypeService::DATA_OBJECT_ARRAY,
     ];
 
+    // what a relation must allow to take the result of loading an asset or an object
+    private const array RELATION_KINDS = [
+        TransformationDataTypeService::ASSET => 'assets',
+        TransformationDataTypeService::ASSET_ARRAY => 'assets',
+        TransformationDataTypeService::DATA_OBJECT => 'objects',
+        TransformationDataTypeService::DATA_OBJECT_ARRAY => 'objects',
+    ];
+
     public function __construct(
         private DataTypeServiceInterface $dataTypeService,
         private ClassDefinitionResolverInterface $classDefinitionResolver,
@@ -75,7 +88,8 @@ final readonly class MappingSuggestionService implements MappingSuggestionServic
         private AiSuggestionStage $aiStage,
         private SampleValueReader $sampleValueReader,
         private SecurityServiceInterface $securityService, // NOSONAR php:S1068 read by CurrentUserResolverTrait
-        private ClassDefinitionServiceInterface $classDefinitionService
+        private ClassDefinitionServiceInterface $classDefinitionService,
+        private DefinitionResolverInterface $brickDefinitionResolver
     ) {
     }
 
@@ -272,6 +286,7 @@ final readonly class MappingSuggestionService implements MappingSuggestionServic
 
     public function loadTargets(string $classId): array
     {
+        $class = $this->classDefinitionResolver->getById($classId);
         $targets = [];
         foreach (self::TRANSFORMATION_RESULT_TYPES as $resultType => $requestedTypes) {
             $attributes = $this->dataTypeService
@@ -279,6 +294,14 @@ final readonly class MappingSuggestionService implements MappingSuggestionServic
                 ->getAttributes();
 
             foreach ($attributes as $attribute) {
+                // a relation is offered as an asset and as an object field: it takes what it allows
+                $key = $attribute['key'];
+                if (isset($targets[$key]) &&
+                    !$this->relationTakes($class, $key, $targets[$key]['transformationResultType']) &&
+                    $this->relationTakes($class, $key, $resultType)
+                ) {
+                    $targets[$key]['transformationResultType'] = $resultType;
+                }
                 $targets[$attribute['key']] ??= [
                     'key' => $attribute['key'],
                     'title' => $attribute['title'],
@@ -289,5 +312,45 @@ final readonly class MappingSuggestionService implements MappingSuggestionServic
         }
 
         return array_values($targets);
+    }
+
+    /**
+     * Whether a relation field allows what the result type loads; any other field takes it.
+     */
+    private function relationTakes(?ClassDefinition $class, string $key, string $resultType): bool
+    {
+        $kind = self::RELATION_KINDS[$resultType] ?? null;
+        $field = $kind === null ? null : $this->definitionOf($class, $key);
+        if ($kind === null || $field === null) {
+            return true;
+        }
+        $allows = 'get' . ucfirst($kind) . 'Allowed';
+
+        return !method_exists($field, $allows) || (bool) $field->$allows();
+    }
+
+    /**
+     * The definition of a field, of a localized field or of a field of an object brick (`container.brick.field`).
+     */
+    private function definitionOf(?ClassDefinition $class, string $key): ?Data
+    {
+        $parts = explode('.', $key);
+        if (count($parts) === 3) {
+            [$container, $brickType, $field] = $parts;
+            $containerDefinition = $class?->getFieldDefinition($container);
+
+            return $containerDefinition instanceof Objectbricks
+                && in_array($brickType, $containerDefinition->getAllowedTypes(), true)
+                ? $this->brickDefinitionResolver->getByKey($brickType)?->getFieldDefinition($field)
+                : null;
+        }
+
+        $definition = $class?->getFieldDefinition($key);
+        $localized = $class?->getFieldDefinition('localizedfields');
+        if ($definition === null && $localized instanceof Localizedfields) {
+            $definition = $localized->getFieldDefinition($key);
+        }
+
+        return $definition;
     }
 }

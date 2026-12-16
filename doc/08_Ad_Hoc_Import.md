@@ -13,8 +13,10 @@ an existing one for its mapping.
 
 ## Who Can Use It
 
-- The `plugin_data_importer_ad_hoc_import` permission ("Ad-hoc import"), in the Datahub permission category. The
-  installer creates it, and on an existing installation the bundle's migrations add it.
+- The `plugin_data_importer_ad_hoc_import` permission ("Data Importer - Ad-hoc Data Object Import"), in the Datahub
+  permission category. The installer creates it, and on an existing installation the bundle's migrations add it.
+- In the perspective: the data object tree must allow adding objects and **Import File**. Both are context menu actions
+  of the tree widget in the widget editor; **Import File** is on unless it is switched off there.
 - On the folder: the rights to create and save objects. Each row is checked again when it is written, with the rights
   the user has at that moment: saving or publishing an object that exists, creating one in the folder, and editing each
   language of a localized field. The preview checks the same rights, so a row the user may not write is an error there
@@ -25,11 +27,11 @@ The import writes as the user who started it, so the version history shows that 
 
 ## The Dialog
 
-Right-click a data object folder and choose **Import file…**. The dialog has four steps.
+Right-click a data object folder and choose **Import File**. The dialog has four steps.
 
 ### File
 
-Drop a CSV or XLSX file, or choose one. A CSV file or the chosen XLSX sheet over 5,000 rows (not counting the column
+Drop a CSV or XLSX file from your computer, or choose one. A CSV file or the chosen XLSX sheet over 5,000 rows (not counting the column
 names), a sheet whose last row times its last column exceeds 1,000,000 cells, a file that cannot be read, or a file of
 another type is refused; another sheet of the same workbook can still be chosen. For larger files use an import
 configuration.
@@ -38,20 +40,24 @@ configuration.
   column names are in the first row.
 - **XLSX:** choose the sheet and whether the column names are in the first row.
 
-The first rows of the file follow every change. Under **Objects**, choose:
+The first rows of the file follow every change. Under **Data objects**, choose:
 
 - **Class:** the class of the objects to import.
-- **Match existing objects by:** **Object ID** or a **Field** of the class, each read from a column of the file. A found
-  object is updated where it is. With **Don't match**, every row creates a new object, keyed by the column's value.
-- **New objects in** (optional): the folder for new objects. Empty means the folder you clicked.
+- **Match existing data objects by:** **Data object ID** or a **Field** of the class, each read from a column of the
+  file. A found object is updated where it is. **Field** also offers the object's **Key**, compared as a new object
+  would be keyed: `A/B` finds the object keyed `A-B`. With **Don't match**, every row creates a new object, keyed by
+  the column's value.
+- **New data objects in** (optional): the folder for new objects. Empty means the folder you clicked.
+- **Publish new data objects:** off, new objects are saved unpublished. Publishing needs the publish right and every
+  required field.
 
-Objects are matched only in the folder you clicked and below it, and directly in the **New objects in** folder when
-that lies outside it.
+Objects are matched only in the folder you clicked and below it, and directly in the **New data objects in** folder
+when that lies outside it.
 
 ### Mapping
 
 **Map the columns here** lists one row per column of the file. Choose the field each column goes into, or
-**Don't import** to leave it out. Columns left out are listed under **Not imported** and can be brought back.
+**Skip** to leave it out. Columns left out are listed under **Not imported** and can be brought back.
 
 - Fields are grouped as in the class layout. Localized fields take a language, object bricks and classification
   store keys can be chosen as well.
@@ -64,7 +70,8 @@ that lies outside it.
   date as year-month-day, yes or no, a list or a gallery). A column whose values cannot go into its field is marked
   and needs a transformation or another field.
 
-The footer counts the columns that are not decided yet: give each a field or **Don't import**.
+The footer counts the columns that are not decided yet: give each a field or **Skip** it. The preview opens only once
+every column is decided.
 
 **Use a Data Importer configuration** takes the mapping of an existing configuration as it is, read only. Only
 configurations the user may read are listed, and only those that fit an ad hoc import: their class must be one the
@@ -78,7 +85,7 @@ The whole file is checked before anything is written: what each row will do (cre
 values) and every error, with its row and column. **Errors only** shows the rows with errors. Rows with errors include:
 
 - a match value that is empty, appears twice in the file, matches several objects, or is found outside the folder;
-- an Object ID that does not exist or belongs to a folder or an object of another class;
+- a data object ID that does not exist or belongs to a folder or an object of another class;
 - a key for a new object that the folder or another row of the file already uses;
 - a value that does not fit its field: no number, no date, neither yes nor no, no option of the field, or a required
   field left empty on an object that is published.
@@ -87,13 +94,13 @@ Choose what happens with the rows with errors: **Skip them**, or **Import them w
 leaves the invalid values unchanged and still skips rows that cannot be matched or saved. Skipped rows can be
 downloaded afterwards, by the user who uploaded the file only.
 
-New objects are created unpublished; updated objects keep their published state. An empty cell clears the mapped
-field.
+New objects are created unpublished unless **Publish new data objects** is on; updated objects keep their published
+state. An empty cell clears the mapped field.
 
 ### Import
 
-The import runs in the background. The dialog shows its progress and can be closed: Studio sends a notification when
-the import is done. The result lists how many objects were updated and created, which rows were skipped in the preview,
+The import runs in the background. The dialog shows its progress and can be closed; **Import File** on the folder opens
+it again. The result lists how many objects were updated and created, which rows were skipped in the preview,
 and which rows could not be saved, with the reason for each and a download.
 
 ## With Change Control
@@ -106,8 +113,7 @@ nothing is merged yet and the dialog asks for a decision:
 - **Back to mapping:** change the mapping and check again.
 - **Discard import:** discard the branch; nothing is written.
 
-The user who started the import gets a notification when a decision is needed; **Import file…** on the folder opens it
-again. An import waiting for a decision is discarded after a week. Without Change Control, rows are written directly to
+**Import File** on the folder opens a waiting decision again. An import waiting for a decision is discarded after a week. Without Change Control, rows are written directly to
 the objects.
 
 ## Operations

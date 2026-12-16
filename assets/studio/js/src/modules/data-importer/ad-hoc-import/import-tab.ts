@@ -27,10 +27,11 @@ export interface AdHocImportWidgetProps {
 // no widget restorer is registered for it: Studio drops the tab from the saved layout, so a reload does not bring it back
 export const AD_HOC_IMPORT_WIDGET = 'data-importer-ad-hoc-import'
 
-export const titlePath = ({ folderPath, folderLabel }: AdHocImportTarget): string => {
-  const path = folderPath.split('/').filter((part) => part !== '').join(' / ')
+// the tab names the folder alone, its path would crowd the tab; the root has no name of its own and keeps its label
+export const titleFolder = ({ folderPath, folderLabel }: AdHocImportTarget): string => {
+  const parts = folderPath.split('/').filter((part) => part !== '')
 
-  return path === '' ? folderLabel : path
+  return parts.length === 0 ? folderLabel : parts[parts.length - 1]
 }
 
 let opened = 0

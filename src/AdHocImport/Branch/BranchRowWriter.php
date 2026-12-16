@@ -74,17 +74,20 @@ final readonly class BranchRowWriter implements RowWriterInterface
         $change = $this->changes->changeOf($object, $before, $write->isNew ? $token : null);
         $this->branches->record(self::branchOf($run), self::context($run), $write->user, [$change]);
 
-        $this->runs->addRecorded($run, new RecordedRow(
-            $write->rowNumber,
-            $write->isNew ? null : (int) $object->getId(),
-            $write->isNew ? $token : null,
-            $write->matchValue,
-            $write->isNew ? 'create' : 'update',
-            (string) $object->getKey(),
-            $write->folder,
-            $write->values,
-            $write->row
-        ));
+        $this->runs->addRecorded(
+            $run,
+            new RecordedRow(
+                $write->rowNumber,
+                $write->isNew ? null : (int) $object->getId(),
+                $write->isNew ? $token : null,
+                $write->matchValue,
+                $write->isNew ? 'create' : 'update',
+                (string) $object->getKey(),
+                $write->folder,
+                $write->values,
+                $write->row
+            )
+        );
     }
 
     public function close(RunRecord $run): array

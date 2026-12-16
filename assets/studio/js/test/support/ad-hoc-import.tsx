@@ -13,6 +13,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import React from 'react'
+import { Upload, type UploadProps } from 'antd'
 import { PickerGroupView, type PickerGroup, type PickerItem } from './ad-hoc-import-picker'
 
 const catalogue: Record<string, string> = Object.fromEntries(
@@ -22,6 +23,10 @@ const catalogue: Record<string, string> = Object.fromEntries(
     .filter((match): match is RegExpExecArray => match !== null)
     .map((match) => [match[1], match[2].replace(/^'(.*)'$/, '$1').replace(/''/g, "'")])
 )
+
+// Studio's own names of two field types, which its catalogue holds and this bundle's does not
+catalogue['field-definition.input'] = 'Input'
+catalogue['field-definition.many-to-one-relation'] = 'Many-to-One Relation'
 
 // as i18next does for English: a count picks the key's _one or _other form when it has them
 const pluralOf = (key: string, values: Record<string, unknown>): string => {
@@ -46,7 +51,10 @@ export const translate = (key: string, values: Record<string, unknown> = {}): st
 // class names are not under test; each style key becomes its own name
 export const createStyles = () => () => ({ styles: new Proxy({}, { get: (_target, key) => String(key) }) })
 
-export const useTranslation = (): { t: typeof translate, i18n: { language: string } } => ({ t: translate, i18n: { language: 'en' } })
+export const useTranslation = (): { t: typeof translate, i18n: { language: string, exists: (key: string) => boolean } } => ({
+  t: translate,
+  i18n: { language: 'en', exists: (key) => catalogue[key] !== undefined }
+})
 
 interface WithChildren {
   children?: React.ReactNode
@@ -139,6 +147,10 @@ export const components = {
       { children }
       <footer>{ renderToolbar }</footer>
     </div>
+  ),
+  // Studio's drop zone is antd's Dragger with the props handed in
+  FileDropZone: ({ uploadProps, dragDropLabel }: { uploadProps: UploadProps, dragDropLabel?: string }) => (
+    <Upload.Dragger { ...uploadProps }>{ dragDropLabel }</Upload.Dragger>
   ),
   Flex: ({ children, role, onClick, onFocus, 'aria-label': label, 'aria-labelledby': labelledBy, 'aria-current': current }: WithChildren & { role?: string, onClick?: () => void, onFocus?: () => void, 'aria-label'?: string, 'aria-labelledby'?: string, 'aria-current'?: 'true' }) => (
     <div
@@ -345,15 +357,25 @@ export const components = {
     />
   ),
   Skeleton: () => <div aria-busy="true" />,
+  Tooltip: ({ children }: WithChildren) => <>{ children }</>,
   Space: ({ children }: WithChildren) => <div>{ children }</div>,
-  Steps: ({ current, items }: { current: number, items: Array<{ title: string }> }) => (
+  Steps: ({ current, items, onChange }: { current: number, items: Array<{ title: string, disabled?: boolean }>, onChange?: (step: number) => void }) => (
     <ol>
       { items.map((item, index) => (
         <li
           aria-current={ index === current ? 'step' : undefined }
           key={ item.title }
         >
-          { item.title }
+          { onChange === undefined || item.disabled === true
+            ? item.title
+            : (
+              <button
+                onClick={ () => { onChange(index) } }
+                type="button"
+              >
+                { item.title }
+              </button>
+              ) }
         </li>
       )) }
     </ol>
@@ -374,15 +396,19 @@ export const components = {
       id={ id }
     >{ children }</span>
   ),
-  Switch: ({ checked, labelRight, onChange }: { checked?: boolean, labelRight?: string, onChange?: (checked: boolean) => void }) => (
-    <label>
-      <input
-        checked={ checked }
-        onChange={ (event) => { onChange?.(event.target.checked) } }
-        type="checkbox"
-      />
-      { labelRight }
-    </label>
+  // the tooltip icon's text stands beside the label, as the tooltip shows it on hover
+  Switch: ({ checked, labelRight, tooltip, onChange }: { checked?: boolean, labelRight?: string, tooltip?: string, onChange?: (checked: boolean) => void }) => (
+    <>
+      <label>
+        <input
+          checked={ checked }
+          onChange={ (event) => { onChange?.(event.target.checked) } }
+          type="checkbox"
+        />
+        { labelRight }
+      </label>
+      { tooltip !== undefined && <span role="tooltip">{ tooltip }</span> }
+    </>
   )
 }
 

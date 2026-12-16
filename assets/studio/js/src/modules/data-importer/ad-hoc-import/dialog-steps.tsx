@@ -18,9 +18,10 @@ const STEPS_WIDTH = 720
 export const STEPS = ['file', 'mapping', 'preview', 'import']
 
 const useStyles = createStyles(({ token, css }) => ({
+  // the steps sit in the middle of their band: as much room above them as below, down to the line
   band: css`
-    margin: ${token.marginSM}px -${DIALOG_PADDING}px ${token.marginSM}px;
-    padding: 0 ${DIALOG_PADDING}px ${token.padding}px;
+    margin: 0 -${DIALOG_PADDING}px ${token.marginSM}px;
+    padding: ${token.padding}px ${DIALOG_PADDING}px;
     border-bottom: ${token.lineWidth}px solid ${token.colorBorderContainer};
   `,
   // the small steps keep their 24px circles; the board draws their numbers at the body size (12px; antd's small font
@@ -62,10 +63,12 @@ const useStyles = createStyles(({ token, css }) => ({
 export interface DialogStepsProps {
   // past the last step once the import has ended
   current: number
+  // a step done before can be opened again to correct it; none once the import has started
+  onOpen?: (step: number) => void
 }
 
 // the steps head the tab, set off from the step below by a line across it
-export const DialogSteps = ({ current }: DialogStepsProps): React.JSX.Element => {
+export const DialogSteps = ({ current, onOpen }: DialogStepsProps): React.JSX.Element => {
   const { t } = useTranslation()
   const { styles } = useStyles()
 
@@ -74,7 +77,11 @@ export const DialogSteps = ({ current }: DialogStepsProps): React.JSX.Element =>
       <div className={ styles.steps }>
         <Steps
           current={ current }
-          items={ STEPS.map((name) => ({ title: t(`data-importer.ad-hoc-import.step.${name}`) })) }
+          items={ STEPS.map((name, index) => ({
+            title: t(`data-importer.ad-hoc-import.step.${name}`),
+            disabled: onOpen === undefined || index >= current
+          })) }
+          onChange={ onOpen === undefined ? undefined : (step) => { if (step < current) onOpen(step) } }
           size="small"
         />
       </div>

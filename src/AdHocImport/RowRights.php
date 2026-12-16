@@ -63,9 +63,15 @@ final readonly class RowRights
     ): ?string {
         $folder = self::folderOf($object, $isNew);
         if ($isNew) {
-            return $object->getParent()?->isAllowed('create', $user)
+            $parent = $object->getParent();
+            if (!$parent?->isAllowed('create', $user)) {
+                return $this->messages->mayNotCreate($folder, $user);
+            }
+
+            // a new object that goes live needs publish there too, as publishing it in Studio does
+            return !$object->isPublished() || $parent->isAllowed('publish', $user)
                 ? null
-                : $this->messages->mayNotCreate($folder, $user);
+                : $this->messages->mayNotPublish($folder, $user);
         }
 
         if (!$object->isAllowed('view', $user)) {

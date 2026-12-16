@@ -14,6 +14,13 @@ export const ROW_ERROR_MARK = 'ad-hoc-import-row-error'
 export const ROW_WARNING_MARK = 'ad-hoc-import-row-warning'
 
 export const useStyles = createStyles(({ token, css }) => ({
+  // the rows take the height the tab leaves
+  step: css`
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  `,
   counts: css`
     display: flex;
     gap: ${token.marginSM}px;
@@ -48,18 +55,20 @@ export const useStyles = createStyles(({ token, css }) => ({
   checkedTitle: css`
     font-weight: ${token.fontWeightStrong};
   `,
-  hint: css`
-    color: ${token.colorTextTertiary};
-    flex-grow: 1;
+  // the grid's flex box around a cell's text, padded as its own cells are
+  cellBox: css`
+    align-items: center;
+    min-width: 0;
+    padding: 0 ${token.paddingXS}px;
   `,
-  // a cell of one's own loses the grid's padding and its vertical centering; a long value wraps, as the board's message does
+  // one line, cut off at the column's edge; the whole value on hover
   cell: css`
     display: block;
     width: 100%;
-    padding: ${token.paddingXXS}px ${token.paddingXS}px;
-    line-height: ${token.lineHeight};
-    white-space: normal;
-    overflow-wrap: anywhere;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   `,
   matchValue: css`
     font-weight: ${token.fontWeightStrong};
@@ -74,36 +83,28 @@ export const useStyles = createStyles(({ token, css }) => ({
   warning: css`
     color: ${token.Colors.Brand.Warning.colorWarningText};
   `,
-  // a body of its own height that scrolls, so the footer stays in view on a small screen
-  table: css`
-    height: clamp(160px, calc(100vh - 443px), 430px);
-    overflow: auto;
-    border: ${token.lineWidth}px solid ${token.colorBorderContainer};
-    border-radius: ${token.borderRadius}px;
+  // the rows scroll in the height left, so the footer stays in view
+  // the frame does not scroll, so the pointer's anchor never widens what the table scrolls over
+  tableFrame: css`
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    min-height: 160px;
+    overflow: hidden;
   `,
-  // Studio's grid takes no class per row, a row is tinted through what its cells hold;
-  // the board separates rows only, and its rows are as high as one line of text
+  table: css`
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: auto;
+  `,
+  pointer: css`
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+  `,
+  // Studio's grid takes no class per row, a row is tinted through what its cells hold
   grid: css`
-    && .ant-table-cell {
-      border-left-width: 0;
-      border-right-width: 0;
-    }
-
-    // the docked grid drops the border under its last row, which in the header is the one row it has
-    && .ant-table-thead .ant-table-cell {
-      border-top: 0 !important;
-      border-bottom: ${token.lineWidth}px solid ${token.colorBorderContainer} !important;
-    }
-
-    // the board's header has no split lines between its column titles
-    && .ant-table-thead > tr > th:not(:last-child)::before {
-      background-color: transparent !important;
-    }
-
-    && .ant-table-row {
-      height: auto;
-    }
-
     tr:has(.${ROW_ERROR_MARK}) > td {
       background: ${token.colorErrorBg};
     }
@@ -114,17 +115,8 @@ export const useStyles = createStyles(({ token, css }) => ({
   `,
   pagination: css`
     margin-top: ${token.marginXS}px;
-
-    // the board's page field and page-size select are narrower than the pager's defaults
-    && .ant-pagination.ant-pagination-simple .ant-pagination-simple-pager input {
-      width: 38px;
-      font-size: ${token.fontSize}px;
-    }
-
-    && .ant-select {
-      width: 94px !important;
-    }
   `,
+
   total: css`
     padding-right: ${token.paddingXS}px;
     border-right: ${token.lineWidth}px solid ${token.colorBorderContainer};

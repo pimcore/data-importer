@@ -10,7 +10,7 @@
 
 import React from 'react'
 import { createStyles, useTranslation } from '@pimcore/studio-ui-bundle/app'
-import { Button, Flex, ModalFooter, Select } from '@pimcore/studio-ui-bundle/components'
+import { Button, Flex, ModalFooter, Select, Tooltip } from '@pimcore/studio-ui-bundle/components'
 import { DIALOG_PADDING } from './dialog-layout'
 import { failedRowsUrl, importedCount, isDeciding, isDone, type ImportRun } from './import-step/import-state'
 import { type ErrorMode } from './preview-step/preview-state'
@@ -202,52 +202,68 @@ export const ImportFooter = ({ onClose, run, runFileId, decision }: ImportFooter
 
 interface StepFooterProps {
   canGoOn: boolean
+  // why the next step is not open yet, shown on the button
+  blocked?: string
   isFirstStep: boolean
   // how many columns the mapping still leaves open
   undecided?: number
+  // how many chosen columns cannot go into their field
+  unfit?: number
   onBack: () => void
   onClose: () => void
   onNext: () => void
 }
 
-export const StepFooter = ({ canGoOn, isFirstStep, undecided, onBack, onClose, onNext }: StepFooterProps): React.JSX.Element => {
+export const StepFooter = ({ canGoOn, blocked, isFirstStep, undecided, unfit = 0, onBack, onClose, onNext }: StepFooterProps): React.JSX.Element => {
   const { t } = useTranslation()
   const { styles } = useStyles()
 
-  const buttons = (
+  const buttons = (reason?: string): React.JSX.Element => (
     <>
       { isFirstStep
         ? <Button onClick={ onClose }>{ t('data-importer.ad-hoc-import.cancel') }</Button>
         : <Button onClick={ onBack }>{ t('data-importer.ad-hoc-import.back') }</Button> }
-      <Button
-        disabled={ !canGoOn }
-        onClick={ onNext }
-        type="primary"
-      >
-        { t(isFirstStep ? 'data-importer.ad-hoc-import.next' : 'data-importer.ad-hoc-import.next-preview') }
-      </Button>
+      <Tooltip title={ canGoOn ? undefined : reason }>
+        { /* a disabled button gets no pointer events: the tooltip hangs on its wrapper */ }
+        <span>
+          <Button
+            disabled={ !canGoOn }
+            onClick={ onNext }
+            type="primary"
+          >
+            { t(isFirstStep ? 'data-importer.ad-hoc-import.next' : 'data-importer.ad-hoc-import.next-preview') }
+          </Button>
+        </span>
+      </Tooltip>
     </>
   )
 
   if (undecided === undefined) {
-    return <DialogFooter>{ buttons }</DialogFooter>
+    return <DialogFooter>{ buttons(blocked) }</DialogFooter>
   }
 
   let undecidedText = t('data-importer.ad-hoc-import.mapping.all-decided')
-  if (undecided === 1) {
+  if (undecided > 0 && unfit > 0) {
+    // both hold the import up: naming one alone hides the other
+    undecidedText = t('data-importer.ad-hoc-import.mapping.undecided-and-unfit', { count: undecided + unfit, open: undecided, unfit })
+  } else if (undecided === 1) {
     undecidedText = t('data-importer.ad-hoc-import.mapping.undecided-one')
   } else if (undecided > 1) {
     undecidedText = t('data-importer.ad-hoc-import.mapping.undecided', { count: undecided })
+  } else if (unfit === 1) {
+    undecidedText = t('data-importer.ad-hoc-import.mapping.unfit-one')
+  } else if (unfit > 1) {
+    undecidedText = t('data-importer.ad-hoc-import.mapping.unfit', { count: unfit })
   }
 
   return (
     <DialogFooter
       justify="space-between"
     >
-      <span className={ undecided === 0 ? styles.decided : styles.undecided }>
+      <span className={ undecided === 0 && unfit === 0 ? styles.decided : styles.undecided }>
         { undecidedText }
       </span>
-      <Flex gap="small">{ buttons }</Flex>
+      <Flex gap="small">{ buttons(blocked ?? (undecided > 0 || unfit > 0 ? undecidedText : undefined)) }</Flex>
     </DialogFooter>
   )
 }

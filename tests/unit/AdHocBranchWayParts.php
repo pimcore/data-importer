@@ -24,7 +24,6 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\DataImporterRunQueue;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\DirectRowWriter;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RowImporter;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunMessages;
-use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunNotifier;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunProcessor;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunStoreInterface;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\WorkerMemory;
@@ -63,7 +62,6 @@ final readonly class AdHocBranchWayParts
         $runs = $tester->grabService(RunStoreInterface::class);
         $files = $tester->grabService(FileStore::class);
         $messages = $tester->grabService(RunMessages::class);
-        $notifier = $tester->grabService(RunNotifier::class);
         $dryRunMessages = $tester->grabService(DryRunMessages::class);
         $dryRun = $tester->grabService(AdHocImportDryRunServiceInterface::class);
 
@@ -78,7 +76,6 @@ final readonly class AdHocBranchWayParts
         $merge = new BranchMerge(
             $runs,
             $files,
-            $notifier,
             $messages,
             new MessageBus(),
             $dispatcher,
@@ -106,7 +103,6 @@ final readonly class AdHocBranchWayParts
             $importer,
             $writer,
             $messages,
-            $notifier,
             new CurrentUser(new UserResolver()),
             $logger,
             $merge

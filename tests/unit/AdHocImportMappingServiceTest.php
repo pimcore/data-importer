@@ -67,10 +67,35 @@ class AdHocImportMappingServiceTest extends Unit
         // a class without a layout groups every field by its name
         $grouped = ['group' => ['Product'], 'classificationStore' => false];
         $this->assertSame([
-            [...$this->target('sku'), 'mandatory' => true, 'takesColumnAsIs' => true, ...$grouped],
-            [...$this->target('name', localized: true), 'mandatory' => true, 'takesColumnAsIs' => true, ...$grouped],
-            [...$this->target('price', 'numeric'), 'mandatory' => false, 'takesColumnAsIs' => true, ...$grouped],
-            [...$this->target('notes'), 'mandatory' => false, 'takesColumnAsIs' => true, ...$grouped],
+            [
+                ...$this->target('sku'),
+                'mandatory' => true,
+                'fieldType' => 'input',
+                'takesColumnAsIs' => true,
+                ...$grouped,
+            ],
+            [
+                ...$this->target('name', localized: true),
+                'mandatory' => true,
+                'fieldType' => 'input',
+                'takesColumnAsIs' => true,
+                ...$grouped,
+            ],
+            [
+                ...$this->target('price', 'numeric'),
+                'mandatory' => false,
+                'fieldType' => 'input',
+                'takesColumnAsIs' => true,
+                ...$grouped,
+            ],
+            // a field the class does not define has no type to name
+            [
+                ...$this->target('notes'),
+                'mandatory' => false,
+                'fieldType' => '',
+                'takesColumnAsIs' => true,
+                ...$grouped,
+            ],
         ], $mapping->getFields());
     }
 
@@ -141,6 +166,7 @@ class AdHocImportMappingServiceTest extends Unit
             'localized' => true,
             'transformationResultType' => 'default',
             'mandatory' => false,
+            'fieldType' => 'classificationstore',
             'group' => ['Specification'],
             'classificationStore' => true,
             'takesColumnAsIs' => true,

@@ -48,29 +48,29 @@ describe('the preview grid', () => {
     expect(styles.rowNumber).toMatch(/color: grey;/)
   })
 
-  it('separates rows only, as the board does, and lets a long value wrap instead of cutting it off', () => {
-    expect(styles.grid).toMatch(/&& \.ant-table-cell \{\s*border-left-width: 0;\s*border-right-width: 0;/)
-    expect(styles.grid).toMatch(/&& \.ant-table-row \{\s*height: auto;/)
-    expect(styles.cell).toMatch(/white-space: normal;/)
-    expect(styles.cell).toMatch(/overflow-wrap: anywhere;/)
-    expect(styles.cell).not.toMatch(/text-overflow: ellipsis;/)
+  // Studio's grid as it is: only the tint of a row is the preview's own
+  it('keeps the grid\'s own lines and only tints the rows that are skipped or incomplete', () => {
+    expect(styles.grid).not.toMatch(/ant-table/)
+    expect(styles.grid).toMatch(/tr:has\(\.ad-hoc-import-row-error\) > td \{/)
+    expect(styles.grid).toMatch(/tr:has\(\.ad-hoc-import-row-warning\) > td \{/)
   })
 
-  it('draws a line under the header and no split lines between its column titles, as the board does', () => {
-    expect(styles.grid).toMatch(/&& \.ant-table-thead \.ant-table-cell \{[^}]*border-bottom: 1px solid light-grey !important;/)
-    expect(styles.grid).toMatch(/&& \.ant-table-thead > tr > th:not\(:last-child\)::before \{\s*background-color: transparent !important;/)
+  it('shows a value on one line, cut off at its column, the whole of it on hover', () => {
+    expect(styles.cell).toMatch(/text-overflow: ellipsis;/)
+    expect(styles.cell).toMatch(/white-space: nowrap;/)
   })
 
-  // a body that follows its rows pushes the footer below a 720px high screen
-  it('gives the table a body of its own height that scrolls', () => {
-    expect(styles.table).toMatch(/height: clamp\(160px, calc\(100vh - 443px\), 430px\);/)
+  // the step fills the tab and the rows take what the counts and the pager leave
+  it('gives the rows the height the tab leaves', () => {
+    expect(styles.step).toMatch(/flex: 1 1 auto;/)
+    expect(styles.tableFrame).toMatch(/flex: 1 1 0;/)
+    expect(styles.tableFrame).toMatch(/overflow: hidden;/)
     expect(styles.table).toMatch(/overflow: auto;/)
-    expect(styles.table).toMatch(/border: 1px solid light-grey;/)
+    expect(styles.table).not.toMatch(/clamp/)
   })
 
-  it('sets the total apart from the pager with a line and narrows its page field and page-size select', () => {
+  it('leaves the pager as Studio draws it', () => {
     expect(styles.total).toMatch(/border-right: 1px solid light-grey;/)
-    expect(styles.pagination).toMatch(/input \{\s*width: 38px;/)
-    expect(styles.pagination).toMatch(/\.ant-select \{\s*width: 94px !important;/)
+    expect(styles.pagination).not.toMatch(/ant-/)
   })
 })

@@ -16,6 +16,10 @@ use Pimcore\Bundle\DataImporterBundle\Event\Studio\PreResponse\MappingSuggestion
 use Pimcore\Bundle\DataImporterBundle\Utils\Constants\PermissionConstants;
 use Pimcore\Bundle\StudioBackendBundle\Exception\Api\ForbiddenException;
 use Pimcore\Bundle\StudioBackendBundle\Exception\Api\NotFoundException;
+use Pimcore\Model\DataObject\ClassDefinition;
+use Pimcore\Model\DataObject\ClassDefinition\Data\ManyToOneRelation;
+use Pimcore\Model\DataObject\ClassDefinition\Data\Objectbricks;
+use Pimcore\Model\DataObject\Objectbrick\Definition;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
 class MappingSuggestionServiceTest extends MappingSuggestionServiceTestCase
@@ -127,6 +131,57 @@ class MappingSuggestionServiceTest extends MappingSuggestionServiceTestCase
                 'transformationResultType' => 'date',
             ],
         ], $targets);
+    }
+
+    public function testARelationGoesInAsWhatItAllows(): void
+    {
+        $maker = new ManyToOneRelation();
+        $maker->setName('maker');
+        $maker->setObjectsAllowed(true);
+        $image = new ManyToOneRelation();
+        $image->setName('picture');
+        $image->setAssetsAllowed(true);
+        $class = new ClassDefinition();
+        $class->setFieldDefinitions(['maker' => $maker, 'picture' => $image]);
+
+        $relations = [$this->attribute('maker'), $this->attribute('picture')];
+        $targets = $this->service(
+            ['asset' => $relations, 'dataObject' => $relations],
+            class: $class
+        )->loadTargets('Product');
+
+        $this->assertSame(
+            ['maker' => 'dataObject', 'picture' => 'asset'],
+            array_column($targets, 'transformationResultType', 'key')
+        );
+    }
+
+    public function testARelationInAnObjectBrickGoesInAsWhatItAllows(): void
+    {
+        $maker = new ManyToOneRelation();
+        $maker->setName('maker');
+        $maker->setObjectsAllowed(true);
+        $brick = new Definition();
+        $brick->setKey('Engine');
+        $brick->setFieldDefinitions(['maker' => $maker]);
+        // setAllowedTypes() drops brick types the Pimcore registry does not know
+        $container = $this->createStub(Objectbricks::class);
+        $container->method('getName')->willReturn('bricks');
+        $container->method('getAllowedTypes')->willReturn(['Engine']);
+        $class = new ClassDefinition();
+        $class->setFieldDefinitions(['bricks' => $container]);
+
+        $relations = [$this->attribute('bricks.Engine.maker')];
+        $targets = $this->service(
+            ['asset' => $relations, 'dataObject' => $relations],
+            class: $class,
+            bricks: ['Engine' => $brick]
+        )->loadTargets('Product');
+
+        $this->assertSame(
+            ['bricks.Engine.maker' => 'dataObject'],
+            array_column($targets, 'transformationResultType', 'key')
+        );
     }
 
     public function testAnAttributeWithoutTheLocalizedFlagIsNotLocalized(): void

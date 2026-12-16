@@ -67,16 +67,14 @@ describe('ObjectsPanel', () => {
     let objects: ObjectsSettings = { ...initialObjects, classId: 'PROD' }
     render(<Stateful onObjects={ (next) => { objects = next } } />)
 
-    expect(screen.getAllByRole('radio').map((radio) => radio.textContent)).toEqual(['Object ID', 'Field', 'Don\'t match'])
-    expect(screen.getByText('Found objects are updated where they are.')).toBeTruthy()
+    // a file of new objects is the most common: not matching comes first and is chosen to begin with
+    expect(screen.getAllByRole('radio').map((radio) => radio.textContent)).toEqual(['Don\'t match', 'Data object ID', 'Field'])
+    expect(screen.getByRole('radio', { name: 'Don\'t match' }).getAttribute('aria-checked')).toBe('true')
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Don\'t match' }))
-
-    expect(objects.matchBy).toBe('none')
     expect(screen.getByRole('radio', { name: 'Don\'t match' }).getAttribute('aria-checked')).toBe('true')
     expect(screen.queryByRole('combobox', { name: 'Field' })).toBeNull()
-    expect(screen.getByText('Each row creates a new object, named by the column\'s value.')).toBeTruthy()
-    expect(screen.queryByText('Found objects are updated where they are.')).toBeNull()
+    expect(screen.getByText('Each row creates a new data object, named by the column\'s value.')).toBeTruthy()
+    expect(screen.queryByText('Found data objects are updated where they are.')).toBeNull()
 
     fireEvent.change(screen.getByRole('combobox', { name: 'key from column' }), { target: { value: 'Artikelnr' } })
 
@@ -87,9 +85,20 @@ describe('ObjectsPanel', () => {
 
   it('matches by a field from a column', () => {
     render(<Stateful onObjects={ () => {} } />)
+    fireEvent.click(screen.getByRole('radio', { name: 'Field' }))
+    expect(screen.getByText('Found data objects are updated where they are.')).toBeTruthy()
 
     expect(screen.getByRole('combobox', { name: 'Field' })).toBeTruthy()
     expect(screen.getByRole('combobox', { name: 'from column' })).toBeTruthy()
     expect(screen.queryByRole('combobox', { name: 'key from column' })).toBeNull()
+  })
+  it('publishes new objects only when switched on', () => {
+    const onObjects = jest.fn()
+    render(<Stateful onObjects={ onObjects } />)
+
+    expect(screen.getByRole('tooltip').textContent).toBe('Off: new data objects are saved unpublished. Data objects that exist keep whether they are published. Publishing needs the publish right and every required field.')
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Publish new data objects' }))
+
+    expect(onObjects).toHaveBeenLastCalledWith(expect.objectContaining({ publishNew: true }))
   })
 })

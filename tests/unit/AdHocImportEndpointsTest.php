@@ -236,6 +236,7 @@ class AdHocImportEndpointsTest extends Unit
             'title' => 'Name',
             'localized' => true,
             'mandatory' => true,
+            'fieldType' => 'input',
             'transformationResultType' => 'default',
             'takesColumnAsIs' => true,
             'group' => ['Base data'],

@@ -10,16 +10,17 @@
 
 import React, { useState } from 'react'
 import { createStyles, useTranslation } from '@pimcore/studio-ui-bundle/app'
-import { Button, Card, Collapse, Flex, Input, Text } from '@pimcore/studio-ui-bundle/components'
+import { Button, Card, Collapse, Flex, Text } from '@pimcore/studio-ui-bundle/components'
 import { type MappingRow } from './mapping-state'
+import { ROW_MIN_WIDTH } from './mapping-row.styles'
 
 const MAPPING = 'data-importer.ad-hoc-import.mapping'
-const SEARCH_WIDTH = 260
 const AREA = 'not-imported'
 
 const useStyles = createStyles(({ token, css }) => ({
-  // a light fieldset area, the arrow a text mark before the bold title
+  // a light fieldset area, the arrow a text mark before the bold title; as wide as the rows above it, also once they scroll
   area: css`
+    min-width: ${ROW_MIN_WIDTH}px;
     margin-top: ${token.marginSM}px;
 
     &.collapse .ant-collapse.collapse-item--theme-default.collapse-item--bordered {
@@ -82,9 +83,6 @@ export const NotImportedPanel = ({ skipped, onRestore }: NotImportedPanelProps):
   const { t } = useTranslation()
   const { styles } = useStyles()
   const [isOpen, setIsOpen] = useState(false)
-  const [search, setSearch] = useState('')
-  const term = search.trim().toLowerCase()
-  const columns = term === '' ? skipped : skipped.filter(({ label }) => label.toLowerCase().includes(term))
 
   return (
     <Collapse
@@ -101,23 +99,11 @@ export const NotImportedPanel = ({ skipped, onRestore }: NotImportedPanelProps):
         extra: <span className={ styles.action }>{ t(`${MAPPING}.not-imported.${isOpen ? 'hide' : 'show'}`) }</span>,
         children: (
           <div className={ styles.body }>
-            <Flex
-              align="center"
-              gap="small"
-            >
-              <Input
-                aria-label={ t(`${MAPPING}.not-imported.search`) }
-                onChange={ (event: React.ChangeEvent<HTMLInputElement>) => { setSearch(event.target.value) } }
-                placeholder={ t(`${MAPPING}.not-imported.search`) }
-                style={ { width: SEARCH_WIDTH } }
-                value={ search }
-              />
-              <Text type="secondary">{ t(`${MAPPING}.not-imported.note`) }</Text>
-            </Flex>
+            <Text type="secondary">{ t(`${MAPPING}.not-imported.note`) }</Text>
             <div className={ styles.columns }>
-              { columns.map(({ column, label, sample }) => (
+              { skipped.map(({ column, label, sample }) => (
                 <Card
-                  contentPadding={ { x: 'mini', y: 'mini' } }
+                  contentPadding={ { x: 'small', y: 'mini' } }
                   key={ column }
                 >
                   <Flex

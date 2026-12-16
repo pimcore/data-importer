@@ -290,6 +290,14 @@ class RowMatcherTest extends Unit
         $this->assertNull(DataObject::getByPath(self::TARGET . '/SKU-1'));
     }
 
+    public function testANewObjectIsPublishedWhenTheUserChoseSo(): void
+    {
+        $match = $this->matchOne($this->configuration(attributeName: 'sku', publishNew: true), 'SKU-1');
+
+        $this->assertSame(RowMatchOutcome::New, $match->outcome);
+        $this->assertTrue($match->element?->getPublished());
+    }
+
     public function testANewObjectGoesToTheFolderForNewObjects(): void
     {
         $folder = Service::createFolderByPath(self::NEW_FOLDER);
@@ -412,6 +420,38 @@ class RowMatcherTest extends Unit
 
         $this->assertSame('A/B', $match->matchValue);
         $this->assertSame('A-B', $match->element?->getKey());
+    }
+
+    public function testTheKeyMatchesTheObjectItNames(): void
+    {
+        $object = $this->createObject(self::TARGET . '/2026', 'SKU-1', 'own-key');
+
+        $match = $this->matchOne($this->byKey(), 'own-key');
+
+        $this->assertSame(RowMatchOutcome::Existing, $match->outcome);
+        $this->assertSame($object->getId(), $match->element?->getId());
+    }
+
+    public function testTheKeyIsMatchedAsANewObjectWouldBeNamed(): void
+    {
+        $object = $this->createObject(self::TARGET, 'SKU-1', 'A-B');
+
+        $match = $this->matchOne($this->byKey(), 'A/B');
+
+        $this->assertSame('A/B', $match->matchValue);
+        $this->assertSame($object->getId(), $match->element?->getId());
+    }
+
+    public function testAKeyNoObjectHasIsANewObjectNamedByIt(): void
+    {
+        $this->createObject(self::ELSEWHERE, 'SKU-1', 'taken-elsewhere');
+
+        $new = $this->matchOne($this->byKey(), 'fresh');
+        $outside = $this->matchOne($this->byKey(), 'taken-elsewhere');
+
+        $this->assertSame(RowMatchOutcome::New, $new->outcome);
+        $this->assertSame('fresh', $new->element?->getKey());
+        $this->assertSame(RowMatchOutcome::OutsideTargetFolder, $outside->outcome);
     }
 
     public function testAKeyTakenByAnObjectThatDoesNotMatchIsAnErrorRowNamingIt(): void
@@ -1161,6 +1201,11 @@ class RowMatcherTest extends Unit
         return $this->configuration(attributeName: 'sku');
     }
 
+    private function byKey(): MatchingConfiguration
+    {
+        return $this->configuration(attributeName: RowMatcherFactory::KEY);
+    }
+
     private function createOnly(?string $newObjectFolder = null): MatchingConfiguration
     {
         return new MatchingConfiguration(
@@ -1182,7 +1227,8 @@ class RowMatcherTest extends Unit
         string $targetFolder = self::TARGET,
         ?string $attributeName = null,
         string $language = '',
-        ?string $newObjectFolder = null
+        ?string $newObjectFolder = null,
+        bool $publishNew = false
     ): MatchingConfiguration {
         return new MatchingConfiguration(
             $classId ?? $this->class->getId(),
@@ -1190,7 +1236,8 @@ class RowMatcherTest extends Unit
             $targetFolder,
             $attributeName,
             $language,
-            $newObjectFolder
+            $newObjectFolder,
+            publishNew: $publishNew
         );
     }
 

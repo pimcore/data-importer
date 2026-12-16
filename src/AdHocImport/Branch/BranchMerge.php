@@ -22,7 +22,6 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RecordedRow;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RowFailure;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RowImporter;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunMessages;
-use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunNotifier;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunRecord;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunStoreInterface;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\WorkerMemory;
@@ -47,8 +46,8 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Merges a run's branch as the user who started it, at once when every row went in. Changed objects keep whether they
- * are published and new ones stay unpublished; the file wins over what changed on an object meanwhile. What the merge
- * cannot save is told per row of the file, in the import's own words.
+ * are published, new ones are published when the user chose so; the file wins over what changed on an object
+ * meanwhile. What the merge cannot save is told per row of the file, in the import's own words.
  *
  * @internal
  */
@@ -69,7 +68,6 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
     public function __construct(
         private RunStoreInterface $runs,
         private FileStore $files,
-        private RunNotifier $notifier,
         private RunMessages $messages,
         private MessageBusInterface $bus,
         private EventDispatcherInterface $eventDispatcher,
@@ -240,7 +238,10 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
                 BranchRowWriter::branchOf($run),
                 BranchRowWriter::context($run),
                 $user,
-                MergeMode::Save,
+                // objects that exist keep whether they are published either way
+                ($run->parameters['publishNewObjects'] ?? false) === true
+                    ? MergeMode::SaveAndPublishNew
+                    : MergeMode::Save,
                 ConflictPolicy::BranchWins
             );
         } catch (ChangeControlExceptionInterface $exception) {
@@ -400,7 +401,6 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
         $this->storeFailures($run, $failures);
         $run = $run->waitingForDecision(time());
         $this->runs->save($run);
-        $this->notifier->notifyDecision($run, $failures, $user);
 
         return $run;
     }
@@ -423,9 +423,6 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
         } catch (\Throwable $throwable) { // NOSONAR php:S2221 the run has ended, whatever keeps its file
             $this->log($run, $throwable->getMessage());
         }
-        if ($user instanceof User) {
-            $this->notifier->notify($run, $failures, $user);
-        }
 
         return $run;
     }
@@ -447,11 +444,14 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
                 $this->eventDispatcher->dispatch(new PostSaveEvent(RowImporter::CONFIG_NAME, $row->data, $object));
             }
         } catch (\Throwable $throwable) { // NOSONAR php:S2221 the object is saved, whatever a listener does after that
-            $this->log($run, sprintf(
-                'a listener failed after object %d was saved: %s',
-                $objectId,
-                $throwable->getMessage()
-            ));
+            $this->log(
+                $run,
+                sprintf(
+                    'a listener failed after object %d was saved: %s',
+                    $objectId,
+                    $throwable->getMessage()
+                )
+            );
         }
     }
 
@@ -468,12 +468,15 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
         $messages = [];
         $notices = [];
         foreach ($problems as $problem) {
-            $this->log($run, sprintf(
-                'merge problem %s%s: %s',
-                $problem->code->value,
-                $problem->field === null ? '' : ' at ' . $problem->field,
-                $problem->reason
-            ));
+            $this->log(
+                $run,
+                sprintf(
+                    'merge problem %s%s: %s',
+                    $problem->code->value,
+                    $problem->field === null ? '' : ' at ' . $problem->field,
+                    $problem->reason
+                )
+            );
             $rows = [];
             foreach ($problem->object === null ? [] : self::keysOf($problem->object) as $key) {
                 $rows = [...$rows, ...($rowsByKey[$key] ?? [])];
@@ -510,10 +513,17 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
      */
     private function storeFailures(RunRecord $run, array $failures): void
     {
-        $this->files->storeFailedRows($run->userId, $run->fileId, (string) json_encode([
-            'columns' => $run->columns,
-            'rows' => array_map(static fn (RowFailure $failure): array => $failure->toArray(), $failures),
-        ], JSON_THROW_ON_ERROR));
+        $this->files->storeFailedRows(
+            $run->userId,
+            $run->fileId,
+            (string) json_encode(
+                [
+                    'columns' => $run->columns,
+                    'rows' => array_map(static fn (RowFailure $failure): array => $failure->toArray(), $failures),
+                ],
+                JSON_THROW_ON_ERROR
+            )
+        );
     }
 
     /**

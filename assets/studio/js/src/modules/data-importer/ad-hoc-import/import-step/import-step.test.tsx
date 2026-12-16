@@ -62,7 +62,7 @@ describe('the running import', () => {
       total={ 306 }
            />)
 
-    expect(screen.getByText('Importing 306 objects')).toBeTruthy()
+    expect(screen.getByText('Importing 306 data objects')).toBeTruthy()
     expect(screen.getAllByText('0 of 306')).toHaveLength(2)
     expect(screen.getByText('Runs in the background. You can close this window; Studio tells you when the import is done.')).toBeTruthy()
   })
@@ -74,7 +74,7 @@ describe('the running import', () => {
       total={ 306 }
            />)
 
-    expect(screen.getByText('Importing 306 objects')).toBeTruthy()
+    expect(screen.getByText('Importing 306 data objects')).toBeTruthy()
     expect(screen.getAllByText('184 of 306')).toHaveLength(2)
     expect(screen.getByText('Saving').parentElement!.getAttribute('aria-current')).toBe('step')
     expect(within(screen.getByText('Saving').parentElement!).getByRole('status')).toBeTruthy()
@@ -89,7 +89,7 @@ describe('the running import', () => {
       total={ 306 }
            />)
 
-    expect(within(screen.getByTestId('studio-card')).getByText('Importing 306 objects')).toBeTruthy()
+    expect(within(screen.getByTestId('studio-card')).getByText('Importing 306 data objects')).toBeTruthy()
   })
 })
 
@@ -103,9 +103,9 @@ describe('an import that saved every row', () => {
 
     expect(screen.getByText('Import complete')).toBeTruthy()
     expect(screen.getByText('309')).toBeTruthy()
-    expect(screen.getByText('objects imported from northhike-autumn.xlsx')).toBeTruthy()
+    expect(screen.getByText('data objects imported from northhike-autumn.xlsx')).toBeTruthy()
     expect(screen.getByText(/^Saved as Jo Doe · /)).toBeTruthy()
-    expect(screen.getByText('Every object keeps its version history.')).toBeTruthy()
+    expect(screen.getByText('To undo a change, open the data object and restore its previous version under Versions.')).toBeTruthy()
     expect(within(screen.getByText('Skipped in the preview').parentElement!).getByText('3')).toBeTruthy()
     expect(screen.getByText('Created in /Products/Outdoor')).toBeTruthy()
     expect(screen.getByTestId('result-bar').children).toHaveLength(3)
@@ -153,6 +153,7 @@ describe('an import that saved every row', () => {
            />)
 
     expect(screen.queryByRole('button', { name: 'Show in a list' })).toBeNull()
+    expect(screen.queryByText(/^To undo a change/)).toBeNull()
   })
 
   it('draws each outcome of the result bar by its share', () => {
@@ -193,8 +194,8 @@ describe('an import with rows that were not saved', () => {
     created: 9,
     failed: 4,
     failures: [
-      { row: 41, matchValue: 'NH-1090', action: 'create', message: '/Products/Outdoor already holds an object named NH-1090' },
-      { row: 77, matchValue: 'NH-1121', action: 'update', message: 'You may not save objects in /Products/Outdoor/Archive' },
+      { row: 41, matchValue: 'NH-1090', action: 'create', message: '/Products/Outdoor already holds a data object named NH-1090' },
+      { row: 77, matchValue: 'NH-1121', action: 'update', message: 'You may not save data objects in /Products/Outdoor/Archive' },
       { row: 120, matchValue: 'NH-1155', action: 'create', message: 'A value must be unique, and another object holds it' },
       { row: 203, matchValue: 'SB-310', action: null, message: 'Saving failed; the application log has the details' }
     ]
@@ -219,7 +220,7 @@ describe('an import with rows that were not saved', () => {
     const row = screen.getByText('NH-1121').closest('tr') as HTMLElement
     expect(within(row).getByText('77')).toBeTruthy()
     expect(within(row).getByText('update')).toBeTruthy()
-    expect(within(row).getByText('You may not save objects in /Products/Outdoor/Archive').className).toBe('error')
+    expect(within(row).getByText('You may not save data objects in /Products/Outdoor/Archive').className).toBe('error')
     expect(within(screen.getByText('SB-310').closest('tr') as HTMLElement).queryByText('update')).toBeNull()
     expect(screen.queryByText('Import complete')).toBeNull()
   })
@@ -248,7 +249,7 @@ describe('an import through a branch', () => {
       total={ 306 }
            />)
 
-    expect(within(screen.getByText('Written into a branch').parentElement!).getByText('306 objects')).toBeTruthy()
+    expect(within(screen.getByText('Written into a branch').parentElement!).getByText('306 data objects')).toBeTruthy()
     expect(screen.getByText('Checking: rights, keys, values').parentElement!.getAttribute('aria-current')).toBe('step')
 
     cleanup()
@@ -296,7 +297,7 @@ describe('an import through a branch', () => {
         updated: 300,
         created: 5,
         failed: 4,
-        failures: [{ row: 41, matchValue: 'NH-1090', action: 'create', message: '/Products/Outdoor already holds an object named NH-1090' }]
+        failures: [{ row: 41, matchValue: 'NH-1090', action: 'create', message: '/Products/Outdoor already holds a data object named NH-1090' }]
       }) }
       total={ 309 }
            />)
@@ -308,7 +309,7 @@ describe('an import through a branch', () => {
     expect(within(screen.getByText('cannot be saved').parentElement!).getByText('4')).toBeTruthy()
     expect(within(screen.getByText('skipped in the preview').parentElement!).getByText('3')).toBeTruthy()
     expect(screen.getByRole('columnheader', { name: 'Why it cannot be saved' })).toBeTruthy()
-    expect(screen.getByText('/Products/Outdoor already holds an object named NH-1090').className).toBe('error')
+    expect(screen.getByText('/Products/Outdoor already holds a data object named NH-1090').className).toBe('error')
   })
 
   it('writes the large counts of a decision as the language does', () => {

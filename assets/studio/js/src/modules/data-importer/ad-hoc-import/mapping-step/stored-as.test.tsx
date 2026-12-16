@@ -12,6 +12,7 @@ import React from 'react'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { type MappingField, type MappingRow } from './mapping-state'
 import { MappingRowView } from './mapping-row'
+import { useStoredValues } from './use-stored-values'
 import { type TransformationAnswer, type TransformationSource } from './transformations-editor'
 
 jest.mock('@pimcore/studio-ui-bundle/app', () => ({
@@ -24,12 +25,12 @@ jest.mock('@pimcore/studio-ui-bundle/modules/app', () => ({
   trackError: jest.fn()
 }))
 jest.mock('../../data-importer-api-slice-enhanced', () => ({
-  useBundleDataImporterAdHocImportPreviewTransformationsMutation: () => [mockPreview]
+  useBundleDataImporterAdHocImportPreviewStoredValuesMutation: () => [mockPreview]
 }))
 
 const mockPreview = jest.fn()
 
-const price: MappingField = { key: 'price', title: 'Price', localized: false, mandatory: false, transformationResultType: 'default', takesColumnAsIs: false, group: ['Sales'], classificationStore: false }
+const price: MappingField = { key: 'price', title: 'Price', localized: false, mandatory: false, fieldType: '', transformationResultType: 'default', takesColumnAsIs: false, group: ['Sales'], classificationStore: false }
 const row: MappingRow = { column: 'Preis', label: 'Preis', sample: '1.189,90', choice: { field: 'price', language: null }, auto: true, skipped: false, isMatch: false, transformations: [] }
 const source: TransformationSource = { fileId: 'file-1', classId: 'PROD', settings: { hasHeaderRow: true } }
 
@@ -44,24 +45,36 @@ const answer = (given: Partial<TransformationAnswer> = {}): TransformationAnswer
   ...given
 })
 
-const renderRow = (given: Partial<MappingRow> = {}, withSource: TransformationSource | null = source): void => {
-  const shown = { ...row, ...given }
-  render(
+// the rows as the mapping step shows them: their stored values asked for together
+const Rows = ({ rows, fields = [price], from = source }: { rows: MappingRow[], fields?: MappingField[], from?: TransformationSource | null }): React.JSX.Element => {
+  const storedFor = useStoredValues({ mapping: { basis: '', rows }, fields, source: from })
+
+  return (
     <ul>
-      <MappingRowView
-        fields={ [price] }
-        isActive={ false }
-        languages={ ['en'] }
-        mapping={ { basis: '', rows: [shown] } }
-        onChange={ () => {} }
-        onOpenField={ () => {} }
-        onPickStoreKey={ () => {} }
-        onSkip={ () => {} }
-        row={ shown }
-        source={ withSource }
-      />
+      { rows.map((shown) => (
+        <MappingRowView
+          fields={ fields }
+          isActive={ false }
+          key={ shown.column }
+          languages={ ['en'] }
+          mapping={ { basis: '', rows } }
+          onChange={ () => {} }
+          onOpenField={ () => {} }
+          onPickStoreKey={ () => {} }
+          onSkip={ () => {} }
+          row={ shown }
+          stored={ storedFor(shown) }
+        />
+      )) }
     </ul>
   )
+}
+
+const renderRow = (given: Partial<MappingRow> = {}, withSource: TransformationSource | null = source): void => {
+  render(<Rows
+    from={ withSource }
+    rows={ [{ ...row, ...given }] }
+         />)
 }
 
 const settle = async (): Promise<void> => {
@@ -75,7 +88,7 @@ const settle = async (): Promise<void> => {
 beforeEach(() => {
   jest.useFakeTimers()
   mockPreview.mockReset()
-  mockPreview.mockResolvedValue({ data: answer() })
+  mockPreview.mockResolvedValue({ data: { items: [answer()] } })
 })
 
 afterEach(() => {
@@ -91,7 +104,7 @@ describe('what a column is stored as', () => {
     expect(mockPreview).toHaveBeenCalledTimes(1)
     expect(mockPreview.mock.calls[0][0]).toMatchObject({
       fileId: 'file-1',
-      bundleDataImporterAdHocImportTransformationParameters: { classId: 'PROD', column: 'Preis', field: 'price', transformationPipeline: [] }
+      bundleDataImporterAdHocImportStoredValuesParameters: { classId: 'PROD', columns: [{ column: 'Preis', field: 'price', transformationPipeline: [] }] }
     })
     expect(screen.getByText('1189.9').className).toBe('value')
     expect(screen.getByText('1189.9').getAttribute('title')).toBeNull()
@@ -99,7 +112,7 @@ describe('what a column is stored as', () => {
   })
 
   it('marks a value that does not reach the field', async () => {
-    mockPreview.mockResolvedValue({ data: answer({ fits: false, results: [{ items: [], failed: false }, { items: [], failed: true }] }) })
+    mockPreview.mockResolvedValue({ data: { items: [answer({ fits: false, results: [{ items: [], failed: false }, { items: [], failed: true }] })] } })
     renderRow()
     await settle()
 
@@ -108,8 +121,22 @@ describe('what a column is stored as', () => {
     expect(screen.getByText('Cannot be converted').getAttribute('title')).toBe('Needs a transformation')
   })
 
+  // a name is no relation: what goes into an object field has to be loaded first
+  it('says a value needs a transformation, and which one, when nothing of it reaches a relation field', async () => {
+    const maker: MappingField = { ...price, key: 'maker', title: 'Manufacturer', transformationResultType: 'dataObject' }
+    mockPreview.mockResolvedValue({ data: { items: [answer({ fits: false, conversion: null, results: [{ items: [], failed: false }, { items: [], failed: false }] })] } })
+    render(<Rows
+      fields={ [maker] }
+      rows={ [{ ...row, choice: { field: 'maker', language: null } }] }
+           />)
+    await settle()
+
+    expect(screen.getByText('Needs a transformation').className).toBe('value failed')
+    expect(screen.getByText('Add “Load data object”')).toBeTruthy()
+  })
+
   it('names no conversion for a value that fits as it is', async () => {
-    mockPreview.mockResolvedValue({ data: answer({ conversion: null }) })
+    mockPreview.mockResolvedValue({ data: { items: [answer({ conversion: null })] } })
     renderRow()
     await settle()
 
@@ -129,6 +156,15 @@ describe('what a column is stored as', () => {
     expect(screen.queryByText('1189.9')).toBeNull()
   })
 
+  it('shows the value of the column that finds the objects by their key as their key, asking nothing', async () => {
+    renderRow({ isMatch: true, matchesKey: true, choice: undefined })
+    await settle()
+
+    expect(mockPreview).not.toHaveBeenCalled()
+    expect(screen.getByText('1.189,90')).toBeTruthy()
+    expect(screen.getByText('as the data object\'s key')).toBeTruthy()
+  })
+
   it('asks nothing without a file to run the values on', async () => {
     renderRow({}, null)
     await settle()
@@ -137,70 +173,40 @@ describe('what a column is stored as', () => {
   })
 })
 
-const answerAll = async (pending: Array<() => void>): Promise<void> => {
-  for (let round = 0; round < 3; round++) {
-    await act(async () => {
-      pending.splice(0).forEach((resolve) => { resolve() })
-      for (let tick = 0; tick < 6; tick++) {
-        await Promise.resolve()
-      }
-    })
-  }
-}
-
-const renderRows = (columns: MappingRow[]): void => {
-  render(
-    <ul>
-      { columns.map((shown) => (
-        <MappingRowView
-          fields={ [price] }
-          isActive={ false }
-          key={ shown.column }
-          languages={ ['en'] }
-          mapping={ { basis: '', rows: columns } }
-          onChange={ () => {} }
-          onOpenField={ () => {} }
-          onPickStoreKey={ () => {} }
-          onSkip={ () => {} }
-          row={ shown }
-          source={ source }
-        />
-      )) }
-    </ul>
-  )
-}
-
 describe('many mapped columns', () => {
-  it('asks the server for a few columns at a time, not for all of them at once', async () => {
-    const pending: Array<() => void> = []
+  const columns = Array.from({ length: 12 }, (_, index) => ({ ...row, column: `Preis ${index}`, label: `Preis ${index}` }))
+
+  it('asks the server once for all of them, and shows a skeleton until it answers', async () => {
+    let answerNow: () => void = () => {}
     mockPreview.mockImplementation(async () => await new Promise((resolve) => {
-      pending.push(() => { resolve({ data: answer() }) })
+      answerNow = () => { resolve({ data: { items: columns.map(() => answer()) } }) }
     }))
-    const columns = Array.from({ length: 12 }, (_, index) => ({ ...row, column: `Preis ${index}`, label: `Preis ${index}` }))
-    renderRows(columns)
+    const { container } = render(<Rows rows={ columns } />)
     await settle()
 
-    expect(mockPreview).toHaveBeenCalledTimes(4)
+    expect(mockPreview).toHaveBeenCalledTimes(1)
+    expect(mockPreview.mock.calls[0][0].bundleDataImporterAdHocImportStoredValuesParameters.columns).toHaveLength(12)
+    expect(container.querySelectorAll('[aria-busy="true"]')).toHaveLength(12)
 
-    await answerAll(pending)
+    await act(async () => { answerNow(); await Promise.resolve(); await Promise.resolve() })
 
-    expect(mockPreview).toHaveBeenCalledTimes(12)
     expect(screen.getAllByText('1189.9')).toHaveLength(12)
   })
 
-  it('does not send a waiting request once its column is gone', async () => {
-    const pending: Array<() => void> = []
-    mockPreview.mockImplementation(async () => await new Promise((resolve) => {
-      pending.push(() => { resolve({ data: answer() }) })
-    }))
-    const columns = Array.from({ length: 12 }, (_, index) => ({ ...row, column: `Preis ${index}`, label: `Preis ${index}` }))
-    renderRows(columns)
+  it('asks again only for the column whose transformations changed', async () => {
+    mockPreview.mockImplementation(async (request: { bundleDataImporterAdHocImportStoredValuesParameters: { columns: unknown[] } }) =>
+      await Promise.resolve({ data: { items: request.bundleDataImporterAdHocImportStoredValuesParameters.columns.map(() => answer()) } }))
+    const { rerender } = render(<Rows rows={ columns } />)
     await settle()
-    cleanup()
 
-    await answerAll(pending)
+    const changed = columns.map((shown, index) => index === 3 ? { ...shown, transformations: [{ type: 'trim', settings: { mode: 'both' } }] } : shown)
+    rerender(<Rows rows={ changed } />)
+    await settle()
 
-    expect(mockPreview).toHaveBeenCalledTimes(4)
+    expect(mockPreview).toHaveBeenCalledTimes(2)
+    expect(mockPreview.mock.calls[1][0].bundleDataImporterAdHocImportStoredValuesParameters.columns).toEqual([
+      { column: 'Preis 3', field: 'price', transformationPipeline: [{ type: 'trim', settings: { mode: 'both' } }] }
+    ])
   })
 })
 

@@ -119,10 +119,13 @@ class AdHocImportConfigurationServiceTest extends Unit
         $this->expectExceptionMessage('folder-not-allowed');
 
         $this->service([
-            $this->configuration('locked', $this->config(location: [
-                'type' => 'staticPath',
-                'settings' => ['path' => self::LOCKED_FOLDER],
-            ])),
+            $this->configuration(
+                'locked',
+                $this->config(location: [
+                    'type' => 'staticPath',
+                    'settings' => ['path' => self::LOCKED_FOLDER],
+                ])
+            ),
         ])->loadConfiguration('locked');
     }
 
@@ -170,15 +173,18 @@ class AdHocImportConfigurationServiceTest extends Unit
 
     public function testAConfigurationMatchingByAFieldGivesItsClassMatchAndFolder(): void
     {
-        [$configuration] = $this->service([$this->configuration('products', $this->config(
-            loading: ['type' => 'attribute', 'settings' => [
-                'dataSourceIndex' => self::NAME_COLUMN,
-                'attributeName' => 'name',
-                'language' => 'de',
-            ]],
-            mapping: [['dataSourceIndex' => [self::NAME_COLUMN]], ['dataSourceIndex' => ['Price']]],
-            interpreter: ['type' => 'csv', 'settings' => ['skipFirstRow' => true, 'saveHeaderName' => true]]
-        ))])->listConfigurations()->getConfigurations();
+        [$configuration] = $this->service([$this->configuration(
+            'products',
+            $this->config(
+                loading: ['type' => 'attribute', 'settings' => [
+                    'dataSourceIndex' => self::NAME_COLUMN,
+                    'attributeName' => 'name',
+                    'language' => 'de',
+                ]],
+                mapping: [['dataSourceIndex' => [self::NAME_COLUMN]], ['dataSourceIndex' => ['Price']]],
+                interpreter: ['type' => 'csv', 'settings' => ['skipFirstRow' => true, 'saveHeaderName' => true]]
+            )
+        )])->listConfigurations()->getConfigurations();
 
         $this->assertSame([
             'name' => 'products',
@@ -206,9 +212,12 @@ class AdHocImportConfigurationServiceTest extends Unit
 
     public function testAConfigurationMatchingByTheObjectIdNamesNoField(): void
     {
-        [$configuration] = $this->service([$this->configuration('products', $this->config(
-            loading: ['type' => 'id', 'settings' => ['dataSourceIndex' => 0, 'attributeName' => 'sku']]
-        ))])->listConfigurations()->getConfigurations();
+        [$configuration] = $this->service([$this->configuration(
+            'products',
+            $this->config(
+                loading: ['type' => 'id', 'settings' => ['dataSourceIndex' => 0, 'attributeName' => 'sku']]
+            )
+        )])->listConfigurations()->getConfigurations();
 
         $this->assertSame('id', $configuration['matchBy']);
         $this->assertNull($configuration['matchField']);
@@ -220,10 +229,13 @@ class AdHocImportConfigurationServiceTest extends Unit
 
     public function testAConfigurationLoadingNothingCreatesEveryRowKeyedByTheFileStepsColumn(): void
     {
-        [$configuration] = $this->service([$this->configuration('products', $this->config(
-            loading: ['type' => 'notLoad', 'settings' => []],
-            mapping: [['dataSourceIndex' => ['Price']]]
-        ))])->listConfigurations()->getConfigurations();
+        [$configuration] = $this->service([$this->configuration(
+            'products',
+            $this->config(
+                loading: ['type' => 'notLoad', 'settings' => []],
+                mapping: [['dataSourceIndex' => ['Price']]]
+            )
+        )])->listConfigurations()->getConfigurations();
 
         $this->assertSame('none', $configuration['matchBy']);
         $this->assertNull($configuration['matchField']);
@@ -235,17 +247,20 @@ class AdHocImportConfigurationServiceTest extends Unit
 
     public function testTheColumnsAreThoseItsMatchAndMappingReadOnceEach(): void
     {
-        [$configuration] = $this->service([$this->configuration('products', $this->config(
-            mapping: [
-                ['dataSourceIndex' => ['Name', 'Name']],
-                ['dataSourceIndex' => [3, '']],
-                ['dataSourceIndex' => 'Price'],
-                ['dataSourceIndex' => null],
-                ['label' => 'no column'],
-                ['dataSourceIndex' => ['SKU']],
-                'not a row',
-            ]
-        ))])->listConfigurations()->getConfigurations();
+        [$configuration] = $this->service([$this->configuration(
+            'products',
+            $this->config(
+                mapping: [
+                    ['dataSourceIndex' => ['Name', 'Name']],
+                    ['dataSourceIndex' => [3, '']],
+                    ['dataSourceIndex' => 'Price'],
+                    ['dataSourceIndex' => null],
+                    ['label' => 'no column'],
+                    ['dataSourceIndex' => ['SKU']],
+                    'not a row',
+                ]
+            )
+        )])->listConfigurations()->getConfigurations();
 
         $this->assertSame(['SKU', 'Name', '3', 'Price'], $configuration['columns']);
     }

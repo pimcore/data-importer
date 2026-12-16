@@ -251,7 +251,7 @@ final readonly class ColumnMatcher
      */
     private function prepareName(string $name): array
     {
-        $normalized = (string) preg_replace('/[^a-z0-9]/', '', mb_strtolower($name));
+        $normalized = (string) preg_replace('/[\W_]/u', '', mb_strtolower($name));
 
         $bigrams = [];
         for ($i = 0, $last = strlen($normalized) - 1; $i < $last; $i++) {
@@ -271,7 +271,7 @@ final readonly class ColumnMatcher
     private function tokenize(string $name): array
     {
         $parts = preg_split(
-            '/(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|[\s_.-]+/u',
+            '/(?<=\p{Ll})(?=\p{Lu})|(?<=\p{Lu})(?=\p{Lu}\p{Ll})|[\s_.-]+/u',
             $name,
             -1,
             PREG_SPLIT_NO_EMPTY

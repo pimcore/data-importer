@@ -9,7 +9,7 @@
  */
 
 import { createStyles } from '@pimcore/studio-ui-bundle/app'
-import { ROW_COLUMNS } from './mapping-row.styles'
+import { ROW_COLUMNS, ROW_MIN_WIDTH } from './mapping-row.styles'
 
 const BAR_WIDTH = 220
 
@@ -19,8 +19,7 @@ export const useStyles = createStyles(({ token, css }) => ({
     flex-wrap: wrap;
     align-items: center;
     gap: ${token.marginSM}px;
-    padding: ${token.paddingSM}px ${token.paddingLG}px;
-    margin: 0 -${token.paddingLG}px;
+    padding: ${token.paddingSM}px;
     border-block: 1px solid ${token.colorBorderSecondary};
     background: ${token.colorFillAdditional};
   `,
@@ -52,8 +51,7 @@ export const useStyles = createStyles(({ token, css }) => ({
     display: flex;
     align-items: center;
     gap: ${token.marginSM}px;
-    padding: ${token.paddingXS}px ${token.paddingLG}px;
-    margin: 0 -${token.paddingLG}px;
+    padding: ${token.paddingXS}px ${token.paddingSM}px;
     border-bottom: 1px solid ${token.colorBorderSecondary};
   `,
   noteIcon: css`
@@ -64,11 +62,12 @@ export const useStyles = createStyles(({ token, css }) => ({
     flex: 1 1 auto;
     min-height: 0;
   `,
-  // a row scrolled into view never sits under the sticky head
+  // a row scrolled into view never sits under the sticky head; the last panel scrolls clear of the footer
   table: css`
     flex: 1 1 auto;
     min-height: 120px;
     overflow: auto;
+    padding-bottom: ${token.paddingLG}px;
     scroll-padding-top: ${token.paddingXXS * 2 + Math.round(token.fontSize * token.lineHeight)}px;
   `,
   // the filters and the skip button of the design are one height
@@ -85,6 +84,7 @@ export const useStyles = createStyles(({ token, css }) => ({
     }
   `,
   rows: css`
+    min-width: ${ROW_MIN_WIDTH}px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -92,6 +92,7 @@ export const useStyles = createStyles(({ token, css }) => ({
   head: css`
     display: grid;
     grid-template-columns: ${ROW_COLUMNS};
+    min-width: ${ROW_MIN_WIDTH}px;
     position: sticky;
     top: 0;
     z-index: 1;
@@ -100,6 +101,10 @@ export const useStyles = createStyles(({ token, css }) => ({
     font-weight: ${token.fontWeightStrong};
   `,
   headCell: css`
+    min-width: 0;
     padding: ${token.paddingXXS}px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   `
 }))

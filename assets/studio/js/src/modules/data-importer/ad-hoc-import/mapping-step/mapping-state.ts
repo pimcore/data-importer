@@ -9,7 +9,7 @@
  */
 
 import { type BundleDataImporterAdHocImportMappingResponse } from '../../data-importer-api-slice.gen'
-import { type InspectedFile, type ObjectsSettings } from '../file-step/file-step-state'
+import { MATCH_KEY, type InspectedFile, type ObjectsSettings } from '../file-step/file-step-state'
 import { isTaken } from './taken-fields'
 
 export type LoadedMapping = BundleDataImporterAdHocImportMappingResponse
@@ -52,6 +52,8 @@ export interface MappingRow {
   // the column finds the objects; its field is the one they are matched by, or none for the object ID. A column that
   // only names new objects finds none and is mapped like any other
   isMatch: boolean
+  // the match column finds the objects by their key, which no field holds
+  matchesKey?: boolean
   transformations: TransformationStep[]
   // the server's answer whether the transformations lead into the field; unknown until they are applied
   fits?: boolean
@@ -145,13 +147,14 @@ export const createMapping = (
       column: dataIndex,
       label,
       sample: sampleOf(inspected, position),
-      choice: isMatch && objects.matchBy === 'field' && objects.matchField !== undefined
+      choice: isMatch && objects.matchBy === 'field' && objects.matchField !== undefined && objects.matchField !== MATCH_KEY
         ? { field: objects.matchField, language: null }
         : undefined,
       auto: false,
       skipped: false,
       suggestion: isMatch ? undefined : suggestionOf.get(dataIndex),
       isMatch,
+      ...(isMatch && objects.matchBy === 'field' && objects.matchField === MATCH_KEY ? { matchesKey: true } : {}),
       transformations: []
     }
   })
@@ -285,9 +288,12 @@ export const requiredFields = (mapping: Mapping, fields: MappingField[]): Requir
 }
 
 /**
- * Something to import beside the column that finds the objects, and no steps still waiting for the server's answer.
- * A column that does not fit its field holds nothing up: the preview shows its values as invalid.
+ * Something to import beside the column that finds the objects, every column decided (a field or skipped), no steps
+ * still waiting for the server's answer, and every column fitting its field: the check refuses the whole file for one
+ * that does not.
  */
-export const canContinueMapping = (mapping: Mapping): boolean =>
+export const canContinueMapping = (mapping: Mapping, fields: MappingField[]): boolean =>
   mapping.rows.some((row) => !row.isMatch && !row.skipped && row.choice !== undefined) &&
-  !mapping.rows.some(awaitsFit)
+  rowCounts(mapping).open === 0 &&
+  !mapping.rows.some(awaitsFit) &&
+  unfitRows(mapping, fields).length === 0

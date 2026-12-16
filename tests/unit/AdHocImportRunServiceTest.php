@@ -483,12 +483,22 @@ class AdHocImportRunServiceTest extends Unit
             AdHocRunFixtures::run(['fileId' => $this->fileId, 'failed' => 1, 'updated' => 1, 'notice' => 'Not merged'])
                 ->finished(9)
         );
-        $this->files->storeFailedRows(AdHocRunFixtures::USER_ID, $this->fileId, (string) json_encode([
-            'columns' => ['SKU'],
-            'rows' => [
-                ['row' => 2, 'matchValue' => 'SKU-1', 'action' => 'update', 'message' => 'no', 'values' => ['SKU-1']],
-            ],
-        ]));
+        $this->files->storeFailedRows(
+            AdHocRunFixtures::USER_ID,
+            $this->fileId,
+            (string) json_encode([
+                'columns' => ['SKU'],
+                'rows' => [
+                    [
+                        'row' => 2,
+                        'matchValue' => 'SKU-1',
+                        'action' => 'update',
+                        'message' => 'no',
+                        'values' => ['SKU-1'],
+                    ],
+                ],
+            ])
+        );
 
         $response = $this->service(checks: 0)->status($this->fileId);
 
@@ -515,16 +525,20 @@ class AdHocImportRunServiceTest extends Unit
 
     public function testTheFailedRowsDownloadAsACsvThatASpreadsheetCannotExecute(): void
     {
-        $this->files->storeFailedRows(AdHocRunFixtures::USER_ID, $this->fileId, (string) json_encode([
-            'columns' => ['SKU', '=Name'],
-            'rows' => [[
-                'row' => 41,
-                'matchValue' => '=cmd',
-                'action' => 'create',
-                'message' => '=why',
-                'values' => ['=cmd', 'Chair'],
-            ]],
-        ]));
+        $this->files->storeFailedRows(
+            AdHocRunFixtures::USER_ID,
+            $this->fileId,
+            (string) json_encode([
+                'columns' => ['SKU', '=Name'],
+                'rows' => [[
+                    'row' => 41,
+                    'matchValue' => '=cmd',
+                    'action' => 'create',
+                    'message' => '=why',
+                    'values' => ['=cmd', 'Chair'],
+                ]],
+            ])
+        );
 
         $csv = $this->service(checks: 0)->failedRows($this->fileId);
         $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);

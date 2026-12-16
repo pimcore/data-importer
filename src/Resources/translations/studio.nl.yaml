@@ -345,10 +345,11 @@ data-importer.execution.status.cancel: Uitvoering annuleren & wachtrij opschonen
 data-importer.execution.cron-validating: Cron-expressie valideren...
 data-importer.validation.required: "{{field}} is verplicht"
 user-management.permissions.plugin_datahub_adapter_dataImporterDataObject: Datahub-adapter - Gegevensobjectimport
-user-management.permissions.plugin_data_importer_ad_hoc_import: Ad-hoc-import
+user-management.permissions.plugin_data_importer_ad_hoc_import: 'Data Importer - Ad-hoc-import van data-objecten'
 
 # Ad hoc import
-data-importer.ad-hoc-import.menu-item: Bestand importeren…
+data-importer.ad-hoc-import.menu-item: Bestand importeren
+widget-editor.widget-form.allowed-context-menu.importFile: Bestand importeren
 data-importer.ad-hoc-import.title: 'Bestand importeren in {{path}}'
 data-importer.ad-hoc-import.title-file: '{{file}} importeren in {{path}}'
 data-importer.ad-hoc-import.step.file: Bestand
@@ -359,8 +360,17 @@ data-importer.ad-hoc-import.cancel: Annuleren
 data-importer.ad-hoc-import.back: Terug
 data-importer.ad-hoc-import.next: Volgende
 data-importer.ad-hoc-import.next-preview: 'Volgende: Voorbeeld'
+data-importer.ad-hoc-import.blocked.no-file: Kies eerst een bestand.
+data-importer.ad-hoc-import.blocked.reading: Het bestand wordt gelezen.
+data-importer.ad-hoc-import.blocked.unreadable: Het bestand kan zo niet worden geïmporteerd.
+data-importer.ad-hoc-import.blocked.no-rows: Het bestand heeft geen rijen om te importeren.
+data-importer.ad-hoc-import.blocked.no-class: Kies de klasse van de gegevensobjecten.
+data-importer.ad-hoc-import.blocked.no-key-column: Kies de kolom die de nieuwe gegevensobjecten een naam geeft.
+data-importer.ad-hoc-import.blocked.no-match-column: Kies de kolom om op te matchen.
+data-importer.ad-hoc-import.blocked.no-match-field: Kies het veld om op te matchen.
+data-importer.ad-hoc-import.blocked.configuration: Kies een configuratie die bij het bestand past.
 data-importer.ad-hoc-import.file.title: Bestand
-data-importer.ad-hoc-import.file.drop: Sleep een XLSX- of CSV-bestand hierheen, of klik om er een te kiezen
+data-importer.ad-hoc-import.file.drop: Sleep een XLSX- of CSV-bestand van uw computer hierheen, of klik om er een te kiezen
 data-importer.ad-hoc-import.file.remove: Bestand verwijderen
 data-importer.ad-hoc-import.file.cancel-upload: Upload annuleren
 data-importer.ad-hoc-import.file.summary: '{{rows}} rijen · {{columns}} kolommen · {{size}}'
@@ -380,21 +390,24 @@ data-importer.ad-hoc-import.settings.escape: Escape-teken
 data-importer.ad-hoc-import.settings.sheet: Blad
 data-importer.ad-hoc-import.settings.column-names: Kolomnamen
 data-importer.ad-hoc-import.settings.in-first-row: in de eerste rij
-data-importer.ad-hoc-import.first-rows.more-columns: '+{{count}} meer'
-data-importer.ad-hoc-import.objects.title: Objecten
+data-importer.ad-hoc-import.objects.title: Gegevensobjecten
 data-importer.ad-hoc-import.objects.class: Klasse
-data-importer.ad-hoc-import.objects.match-by: Bestaande objecten matchen op
-data-importer.ad-hoc-import.objects.match-by.object-id: Object-ID
+data-importer.ad-hoc-import.objects.match-by: Bestaande gegevensobjecten matchen op
+data-importer.ad-hoc-import.objects.match-by.object-id: Gegevensobject-ID
 data-importer.ad-hoc-import.objects.match-by.field: Veld
 data-importer.ad-hoc-import.objects.match-by.none: Niet matchen
 data-importer.ad-hoc-import.objects.from-column: uit kolom
 data-importer.ad-hoc-import.objects.after-the-file: na het bestand
-data-importer.ad-hoc-import.objects.match-hint: Gevonden objecten worden op hun huidige locatie bijgewerkt.
+data-importer.ad-hoc-import.objects.match-hint: Gevonden gegevensobjecten worden op hun huidige locatie bijgewerkt.
 data-importer.ad-hoc-import.objects.key-from-column: sleutel uit kolom
-data-importer.ad-hoc-import.objects.create-only-hint: Elke rij maakt een nieuw object aan, genoemd naar de waarde van de kolom.
-data-importer.ad-hoc-import.objects.new-objects-in: Nieuwe objecten in
+data-importer.ad-hoc-import.objects.key-help: De sleutel is de naam van het gegevensobject in de boom; elk nieuw gegevensobject haalt die uit deze kolom.
+data-importer.ad-hoc-import.objects.match-key: Sleutel
+data-importer.ad-hoc-import.objects.create-only-hint: Elke rij maakt een nieuw gegevensobject aan, genoemd naar de waarde van de kolom.
+data-importer.ad-hoc-import.objects.new-objects-in: Nieuwe gegevensobjecten in
 data-importer.ad-hoc-import.objects.optional: (optioneel)
 data-importer.ad-hoc-import.objects.new-objects-hint: 'Leeg: de map waarop je hebt geklikt.'
+data-importer.ad-hoc-import.objects.publish-new: Nieuwe gegevensobjecten publiceren
+data-importer.ad-hoc-import.objects.publish-new-hint: 'Uit: nieuwe gegevensobjecten worden ongepubliceerd opgeslagen. Bestaande gegevensobjecten blijven gepubliceerd of ongepubliceerd zoals ze waren. Publiceren vereist het publicatierecht en alle verplichte velden.'
 data-importer.ad-hoc-import.mapping.map-here: Kolommen hier mappen
 data-importer.ad-hoc-import.mapping.use-configuration: Een Data Importer-configuratie gebruiken
 data-importer.ad-hoc-import.mapping.filter.all: 'Te importeren {{count}}'
@@ -411,20 +424,18 @@ data-importer.ad-hoc-import.mapping.use-suggestion: '{{field}} gebruiken?'
 data-importer.ad-hoc-import.mapping.use-suggestion.lead: 'Veld'
 data-importer.ad-hoc-import.mapping.use-suggestion.end: ' gebruiken?'
 data-importer.ad-hoc-import.mapping.change-field: 'Veld wijzigen'
-data-importer.ad-hoc-import.mapping.object-id: Object-ID
-data-importer.ad-hoc-import.mapping.match: Vindt de objecten
+data-importer.ad-hoc-import.mapping.object-id: Gegevensobject-ID
+data-importer.ad-hoc-import.mapping.match: Vindt de gegevensobjecten
 data-importer.ad-hoc-import.mapping.auto: auto
 data-importer.ad-hoc-import.mapping.not-imported: 'Niet geïmporteerd ({{count}})'
 data-importer.ad-hoc-import.mapping.not-imported.show: Tonen en terughalen
 data-importer.ad-hoc-import.mapping.not-imported.hide: Verbergen
-data-importer.ad-hoc-import.mapping.not-imported.search: Kolommen zoeken
 data-importer.ad-hoc-import.mapping.not-imported.note: Deze kolommen blijven in het bestand en worden nergens naartoe geschreven.
 data-importer.ad-hoc-import.mapping.restore: + Importeren
 data-importer.ad-hoc-import.mapping.restore-column: '{{column}} herstellen'
 data-importer.ad-hoc-import.mapping.find-field: Zoeken
 data-importer.ad-hoc-import.mapping.no-fields: Geen veld gevonden
 data-importer.ad-hoc-import.mapping.change-key: 'Sleutel voor {{column}} wijzigen'
-data-importer.ad-hoc-import.mapping.map-here-hint: 'Eén kolom per veld, met suggesties. Meerdere kolommen in één veld: gebruik een configuratie.'
 data-importer.ad-hoc-import.mapping.progress: '{{mapped}} van {{total}} kolommen gaan naar een veld'
 data-importer.ad-hoc-import.mapping.skip-open: 'De {{count}} niet-gemapte niet importeren'
 data-importer.ad-hoc-import.mapping.auto-note.lead: '{{count}} kolommen zijn automatisch gemapt'
@@ -441,9 +452,13 @@ data-importer.ad-hoc-import.mapping.head.stored-as: 'Opgeslagen als'
 data-importer.ad-hoc-import.mapping.sample: 'bijv. “{{value}}”'
 data-importer.ad-hoc-import.mapping.skip: Overslaan
 data-importer.ad-hoc-import.mapping.skip-column: '{{column}} niet importeren'
-data-importer.ad-hoc-import.mapping.undecided: '{{count}} kolommen nog niet beslist: kies een veld of “Niet importeren”'
-data-importer.ad-hoc-import.mapping.undecided-one: '1 kolom nog niet beslist: kies een veld of “Niet importeren”'
+data-importer.ad-hoc-import.mapping.undecided: '{{count}} kolommen nog niet beslist: kies een veld of “Overslaan”'
+data-importer.ad-hoc-import.mapping.undecided-one: '1 kolom nog niet beslist: kies een veld of “Overslaan”'
 data-importer.ad-hoc-import.mapping.all-decided: Over elke kolom is beslist
+data-importer.ad-hoc-import.mapping.unfit: '{{count}} kolommen passen niet in hun veld: voeg een transformatie toe, kies een ander veld of “Overslaan”'
+data-importer.ad-hoc-import.mapping.unfit-one: '1 kolom past niet in zijn veld: voeg een transformatie toe, kies een ander veld of “Overslaan”'
+data-importer.ad-hoc-import.mapping.undecided-and-unfit: '{{count}} kolommen wachten nog op je: {{open}} nog niet beslist, {{unfit}} passen niet in hun veld. Kies een veld, voeg een transformatie toe of “Overslaan”'
+data-importer.ad-hoc-import.mapping.does-not-fit: Past nog niet in zijn veld
 data-importer.ad-hoc-import.mapping.panel.aria: 'Kolom {{column}}'
 data-importer.ad-hoc-import.mapping.panel.column: Kolom
 data-importer.ad-hoc-import.mapping.panel.previous: Vorige kolom
@@ -457,7 +472,7 @@ data-importer.ad-hoc-import.mapping.panel.tab.field: Veld
 data-importer.ad-hoc-import.mapping.panel.tab.transformations: Transformaties
 data-importer.ad-hoc-import.mapping.panel.tab.transformations-count: 'Transformaties ({{count}})'
 data-importer.ad-hoc-import.mapping.panel.remove-field: Veld verwijderen
-data-importer.ad-hoc-import.mapping.panel.next-column: Volgende kolom ›
+data-importer.ad-hoc-import.mapping.panel.ok: OK
 data-importer.ad-hoc-import.mapping.key-taken: Een andere kolom gaat al naar deze sleutel
 data-importer.ad-hoc-import.configuration.list-title: Data Importer-configuraties
 data-importer.ad-hoc-import.configuration.list-title-class: 'Data Importer-configuraties voor klasse {{class}}'
@@ -467,19 +482,19 @@ data-importer.ad-hoc-import.configuration.choose: Kies een configuratie
 data-importer.ad-hoc-import.configuration.none: Er is geen importconfiguratie voor gegevensobjecten die je mag gebruiken.
 data-importer.ad-hoc-import.configuration.load-failed: De configuraties konden niet worden geladen.
 data-importer.ad-hoc-import.configuration.unusable-detail: '{{class}} · {{reason}}'
-data-importer.ad-hoc-import.configuration.unusable.class: je mag geen objecten van de klasse ervan aanmaken
-data-importer.ad-hoc-import.configuration.unusable.matching: deze zoekt objecten niet op hun ID of een veld in alle mappen
-data-importer.ad-hoc-import.configuration.unusable.folder: deze maakt nieuwe objecten niet in één map aan
-data-importer.ad-hoc-import.configuration.unusable.folder-missing: de map ervan voor nieuwe objecten bestaat niet
-data-importer.ad-hoc-import.configuration.unusable.folder-not-allowed: je mag geen objecten in de map ervan aanmaken
+data-importer.ad-hoc-import.configuration.unusable.class: je mag geen gegevensobjecten van de klasse ervan aanmaken
+data-importer.ad-hoc-import.configuration.unusable.matching: deze zoekt gegevensobjecten niet op hun ID of een veld in alle mappen
+data-importer.ad-hoc-import.configuration.unusable.folder: deze maakt nieuwe gegevensobjecten niet in één map aan
+data-importer.ad-hoc-import.configuration.unusable.folder-missing: de map ervan voor nieuwe gegevensobjecten bestaat niet
+data-importer.ad-hoc-import.configuration.unusable.folder-not-allowed: je mag geen gegevensobjecten in de map ervan aanmaken
 data-importer.ad-hoc-import.configuration.unusable.match-column: 'het bestand heeft geen kolom {{column}} om op te matchen'
 data-importer.ad-hoc-import.configuration.unusable.format-csv: 'past niet bij een CSV-bestand'
 data-importer.ad-hoc-import.configuration.unusable.format-xlsx: 'past niet bij een XLSX-bestand'
 data-importer.ad-hoc-import.configuration.replaces: Wordt ongewijzigd en alleen-lezen gebruikt; de klasse, matching en map ervan vervangen die uit Bestand.
-data-importer.ad-hoc-import.configuration.match-object-id: 'Object-ID uit kolom {{column}}'
+data-importer.ad-hoc-import.configuration.match-object-id: 'Gegevensobject-ID uit kolom {{column}}'
 data-importer.ad-hoc-import.configuration.match-field: '{{field}} uit kolom {{column}}'
 data-importer.ad-hoc-import.configuration.match-field-language: '{{field}} ({{language}}) uit kolom {{column}}'
-data-importer.ad-hoc-import.configuration.match-none: Elke rij maakt een nieuw object aan, met als sleutel de kolom uit de stap Bestand
+data-importer.ad-hoc-import.configuration.match-none: Elke rij maakt een nieuw gegevensobject aan, met als sleutel de kolom uit de stap Bestand
 data-importer.ad-hoc-import.configuration.missing-columns: 'Kolommen die deze leest en die het bestand niet heeft: {{columns}}'
 data-importer.ad-hoc-import.configuration.missing-columns-one: '1 kolom die de configuratie leest, ontbreekt in dit bestand: {{columns}}. Dat veld blijft zoals het is.'
 data-importer.ad-hoc-import.configuration.field-count: '{{count}} velden'
@@ -500,7 +515,7 @@ data-importer.ad-hoc-import.configuration.format.sheet: 'blad ‘{{sheet}}’'
 data-importer.ad-hoc-import.configuration.format.header-row: 'kopregel 1'
 data-importer.ad-hoc-import.configuration.format.matches: 'past bij het bestand'
 data-importer.ad-hoc-import.configuration.match-by: 'Matchen op'
-data-importer.ad-hoc-import.configuration.new-objects-go-to: 'Nieuwe objecten komen in'
+data-importer.ad-hoc-import.configuration.new-objects-go-to: 'Nieuwe gegevensobjecten komen in'
 data-importer.ad-hoc-import.configuration.mapping: 'Toewijzing'
 data-importer.ad-hoc-import.configuration.mapping-count: '{{count}} velden, {{transformed}} met transformaties'
 data-importer.ad-hoc-import.configuration.mapping-count-one: '1 veld, {{transformed}} met transformaties'
@@ -510,6 +525,8 @@ data-importer.ad-hoc-import.mapping.transformation-one: 1 transformatie
 data-importer.ad-hoc-import.mapping.transformations-count: '{{count}} transformaties'
 data-importer.ad-hoc-import.mapping.transformations-of: 'Transformaties van {{column}}'
 data-importer.ad-hoc-import.mapping.needs-transformation: Vereist een transformatie
+data-importer.ad-hoc-import.mapping.needs-step: 'Voeg “{{step}}” toe'
+data-importer.ad-hoc-import.mapping.stored-as-key: 'als sleutel van het data-object'
 data-importer.ad-hoc-import.transformations.intro: Van boven naar beneden toegepast op de waarde van deze kolom, vóór de automatische conversie voor het type van het veld.
 data-importer.ad-hoc-import.transformations.add: Transformatie toevoegen
 data-importer.ad-hoc-import.transformations.remove: '{{step}} verwijderen'
@@ -518,7 +535,7 @@ data-importer.ad-hoc-import.transformations.type.trim: Trimmen
 data-importer.ad-hoc-import.transformations.type.stringReplace: Tekst vervangen
 data-importer.ad-hoc-import.transformations.type.conditionalConversion: Waarden mappen
 data-importer.ad-hoc-import.transformations.type.explode: Splitsen in een lijst
-data-importer.ad-hoc-import.transformations.type.loadDataObject: Object laden
+data-importer.ad-hoc-import.transformations.type.loadDataObject: Gegevensobject laden
 data-importer.ad-hoc-import.transformations.type.loadAsset: Asset laden
 data-importer.ad-hoc-import.transformations.trim.mode: Spaties verwijderen
 data-importer.ad-hoc-import.transformations.trim.mode.both: Aan beide kanten
@@ -548,23 +565,23 @@ data-importer.ad-hoc-import.transformations.conversion-short.gallery: 'galerij'
 data-importer.ad-hoc-import.transformations.conversion-short.boolean: 'ja / nee'
 data-importer.ad-hoc-import.transformations.empty: (leeg)
 data-importer.ad-hoc-import.transformations.failed: Kan niet worden omgezet
-data-importer.ad-hoc-import.check.object-id: Object-ID
+data-importer.ad-hoc-import.check.object-id: Gegevensobject-ID
 data-importer.ad-hoc-import.check.key: Sleutel
 data-importer.ad-hoc-import.check.column.row: Rij
 data-importer.ad-hoc-import.check.column.error: Fout
 data-importer.ad-hoc-import.check.column.id: 'ID'
 data-importer.ad-hoc-import.check.column.path: 'Pad'
 data-importer.ad-hoc-import.check.empty-value: '{{field}} is leeg'
-data-importer.ad-hoc-import.check.invalid-match-value: '{{field}} “{{value}}” is geen waarde waarop objecten kunnen worden gematcht'
+data-importer.ad-hoc-import.check.invalid-match-value: '{{field}} “{{value}}” is geen waarde waarop gegevensobjecten kunnen worden gematcht'
 data-importer.ad-hoc-import.check.duplicate-in-file: '{{field}} {{value}} staat twee keer in het bestand (rij {{row}})'
-data-importer.ad-hoc-import.check.several-matches: '{{count}} objecten hebben {{field}} {{value}}'
+data-importer.ad-hoc-import.check.several-matches: '{{count}} gegevensobjecten hebben {{field}} {{value}}'
 data-importer.ad-hoc-import.check.found-outside-target-folder: 'Gevonden in {{path}}, buiten {{folder}}'
 data-importer.ad-hoc-import.check.outside-target-folder: 'Gevonden buiten {{folder}}'
-data-importer.ad-hoc-import.check.not-viewable: 'Je mag het object met {{field}} {{value}} niet bekijken'
-data-importer.ad-hoc-import.check.unknown-object-id: 'Geen object heeft het ID {{value}}'
-data-importer.ad-hoc-import.check.other-class: 'Het ID {{value}} hoort bij een map of een object van een andere klasse'
-data-importer.ad-hoc-import.check.key-taken: '{{folder}} bevat al een object met de naam {{key}}'
-data-importer.ad-hoc-import.check.key-taken-in-file: 'Rij {{row}} maakt al een object met de naam {{key}} aan'
+data-importer.ad-hoc-import.check.not-viewable: 'Je mag het gegevensobject met {{field}} {{value}} niet bekijken'
+data-importer.ad-hoc-import.check.unknown-object-id: 'Geen gegevensobject heeft het ID {{value}}'
+data-importer.ad-hoc-import.check.other-class: 'Het ID {{value}} hoort bij een map of een gegevensobject van een andere klasse'
+data-importer.ad-hoc-import.check.key-taken: '{{folder}} bevat al een gegevensobject met de naam {{key}}'
+data-importer.ad-hoc-import.check.key-taken-in-file: 'Rij {{row}} maakt al een gegevensobject met de naam {{key}} aan'
 data-importer.ad-hoc-import.check.value.not-a-number: '{{field}} “{{value}}” is geen getal'
 data-importer.ad-hoc-import.check.value.not-a-date: '{{field}} “{{value}}” is geen datum'
 data-importer.ad-hoc-import.check.value.not-yes-no: '{{field}} “{{value}}” is ja noch nee'
@@ -576,9 +593,8 @@ data-importer.ad-hoc-import.check.value.too-many-groups: '{{field}} bevat meer g
 data-importer.ad-hoc-import.preview.updated: worden bijgewerkt
 data-importer.ad-hoc-import.preview.created: 'worden aangemaakt in {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'rijen met fouten: overgeslagen, achteraf te downloaden'
-data-importer.ad-hoc-import.preview.with-errors.values: 'rijen met fouten: ongeldige waarden weggelaten; rijen die niet kunnen worden gematcht of opgeslagen, worden overgeslagen'
+data-importer.ad-hoc-import.preview.with-errors.values: 'rijen met fouten: ongeldige waarden weggelaten'
 data-importer.ad-hoc-import.preview.checked: 'Alle {{count, number}} rijen gecontroleerd'
-data-importer.ad-hoc-import.preview.old-new: · oude waarde → nieuwe waarde
 data-importer.ad-hoc-import.preview.errors-only: Alleen fouten
 data-importer.ad-hoc-import.preview.column.row: Rij
 data-importer.ad-hoc-import.preview.column.action: Actie
@@ -593,7 +609,7 @@ data-importer.ad-hoc-import.preview.total: 'Totaal {{total, number}} items'
 data-importer.ad-hoc-import.preview.rows-with-errors: Rijen met fouten
 data-importer.ad-hoc-import.preview.error-mode.skip: Overslaan
 data-importer.ad-hoc-import.preview.error-mode.values: Importeren zonder de ongeldige waarden
-data-importer.ad-hoc-import.preview.import: '{{count, number}} objecten importeren'
+data-importer.ad-hoc-import.preview.import: '{{count, number}} gegevensobjecten importeren'
 data-importer.ad-hoc-import.preview.failed: Het bestand kon niet worden gecontroleerd.
 data-importer.ad-hoc-import.preview.check.running: 'Bestand wordt gecontroleerd…'
 data-importer.ad-hoc-import.preview.check.reading: 'Bestand wordt gelezen…'
@@ -611,32 +627,29 @@ data-importer.ad-hoc-import.preview.check.not-accepted: De controle kon met deze
 data-importer.ad-hoc-import.preview.check.back-to-mapping: Terug naar mapping
 data-importer.ad-hoc-import.preview.check.file-gone: Het bestand staat niet meer op de server. Upload het opnieuw.
 data-importer.ad-hoc-import.preview.check.start-over: Opnieuw beginnen
-data-importer.ad-hoc-import.run.importing: '{{count, number}} objecten importeren'
+data-importer.ad-hoc-import.run.importing: '{{count, number}} gegevensobjecten worden geïmporteerd'
 data-importer.ad-hoc-import.run.count-of: '{{done, number}} van {{total, number}}'
 data-importer.ad-hoc-import.run.saving: Opslaan
 data-importer.ad-hoc-import.run.background: Draait op de achtergrond. Je kunt dit venster sluiten; Studio laat je weten wanneer de import klaar is.
 data-importer.ad-hoc-import.run.close-keep-running: Sluiten, laten doorlopen
-data-importer.ad-hoc-import.run.may-not-save: 'Je mag geen objecten opslaan in {{folder}}'
-data-importer.ad-hoc-import.run.may-not-create: 'Je mag geen objecten aanmaken in {{folder}}'
-data-importer.ad-hoc-import.run.may-not-edit-language: 'Je mag de taal {{language}} van objecten in {{folder}} niet bewerken'
+data-importer.ad-hoc-import.run.may-not-save: 'Je mag geen gegevensobjecten opslaan in {{folder}}'
+data-importer.ad-hoc-import.run.may-not-create: 'Je mag geen gegevensobjecten aanmaken in {{folder}}'
+data-importer.ad-hoc-import.run.may-not-publish: 'Je mag geen gegevensobjecten publiceren in {{folder}}'
+data-importer.ad-hoc-import.run.may-not-edit-language: 'Je mag de taal {{language}} van gegevensobjecten in {{folder}} niet bewerken'
 data-importer.ad-hoc-import.run.left-out-by-listener: Een listener van de import heeft deze rij weggelaten
 data-importer.ad-hoc-import.run.cannot-go-on: De import kon niet verder met dit bestand
-data-importer.ad-hoc-import.run.must-be-unique: Een waarde moet uniek zijn, en een ander object heeft deze al
+data-importer.ad-hoc-import.run.must-be-unique: Een waarde moet uniek zijn, en een ander gegevensobject heeft deze al
 data-importer.ad-hoc-import.run.save-failed: 'Opslaan mislukt: {{reason}}'
 data-importer.ad-hoc-import.run.save-failed-unknown: Opslaan mislukt; het toepassingslog bevat de details
-data-importer.ad-hoc-import.run.notification.title: 'Import van {{file}} voltooid'
-data-importer.ad-hoc-import.run.notification.summary: '{{updated}} bijgewerkt, {{created}} aangemaakt in {{folder}}, {{failed}} niet opgeslagen, {{skipped}} overgeslagen in het voorbeeld.'
-data-importer.ad-hoc-import.run.notification.row: 'Rij {{row}} · {{value}}: {{reason}}'
-data-importer.ad-hoc-import.run.notification.more: 'En nog {{count}}.'
 data-importer.ad-hoc-import.result.complete: Import voltooid
-data-importer.ad-hoc-import.result.objects-from: 'objecten geïmporteerd uit {{file}}'
+data-importer.ad-hoc-import.result.objects-from: 'gegevensobjecten geïmporteerd uit {{file}}'
 data-importer.ad-hoc-import.result.saved-as: 'Opgeslagen als {{user}} · {{time}}'
 data-importer.ad-hoc-import.result.updated: Bijgewerkt
 data-importer.ad-hoc-import.result.created-in: 'Aangemaakt in {{folder}}'
 data-importer.ad-hoc-import.result.skipped: Overgeslagen in het voorbeeld
 data-importer.ad-hoc-import.result.open-folder: Map openen
 data-importer.ad-hoc-import.result.download-rows: Rijen downloaden
-data-importer.ad-hoc-import.result.history: Elk object behoudt zijn versiegeschiedenis.
+data-importer.ad-hoc-import.result.history: Om een wijziging ongedaan te maken, open je het gegevensobject en zet je onder ‘Versies’ de vorige versie terug.
 data-importer.ad-hoc-import.result.not-saved_one: '{{count, number}} rij is niet opgeslagen.'
 data-importer.ad-hoc-import.result.not-saved_other: '{{count, number}} rijen zijn niet opgeslagen.'
 data-importer.ad-hoc-import.result.others-saved: De andere zijn opgeslagen, elk met zijn versiegeschiedenis.
@@ -657,12 +670,12 @@ data-importer.ad-hoc-import.saved-objects.updated: '{{count, number}} bijgewerkt
 data-importer.ad-hoc-import.saved-objects.created: '{{count, number}} aangemaakt'
 data-importer.ad-hoc-import.saved-objects.imported-by: 'Geïmporteerd {{time}} door {{user}} · kolommen: de velden die het bestand schreef'
 data-importer.ad-hoc-import.saved-objects.export: 'CSV exporteren'
-data-importer.ad-hoc-import.saved-objects.filtered: 'Het raster van de map, gefilterd op de objecten van deze import'
+data-importer.ad-hoc-import.saved-objects.filtered: 'Het raster van de map, gefilterd op de gegevensobjecten van deze import'
 data-importer.ad-hoc-import.saved-objects.modified: 'Gewijzigd'
 data-importer.ad-hoc-import.saved-objects.path: 'Pad'
-data-importer.ad-hoc-import.saved-objects.gone: 'De objecten van deze import kunnen niet meer worden getoond: de import is gesloten of meer dan een week geleden geëindigd.'
+data-importer.ad-hoc-import.saved-objects.gone: 'De gegevensobjecten van deze import kunnen niet meer worden getoond: de import is gesloten of meer dan een week geleden geëindigd.'
 data-importer.ad-hoc-import.run.branch.written: Naar een branch geschreven
-data-importer.ad-hoc-import.run.branch.objects: '{{count, number}} objecten'
+data-importer.ad-hoc-import.run.branch.objects: '{{count, number}} gegevensobjecten'
 data-importer.ad-hoc-import.run.branch.checking: 'Controleren: rechten, sleutels, waarden'
 data-importer.ad-hoc-import.run.branch.merging: 'Samenvoegen als {{user}}'
 data-importer.ad-hoc-import.decision.cannot-be-saved_one: '{{count, number}} rij kan niet worden opgeslagen.'
@@ -677,11 +690,9 @@ data-importer.ad-hoc-import.decision.merge_one: '{{count, number}} rij samenvoeg
 data-importer.ad-hoc-import.decision.merge_other: '{{count, number}} rijen samenvoegen, {{failed, number}} weglaten'
 data-importer.ad-hoc-import.decision.waiting: 'Een import van {{file}} in deze map wacht op je beslissing.'
 data-importer.ad-hoc-import.merge.branch-name: 'Ad-hoc-import: {{file}} in {{folder}}'
-data-importer.ad-hoc-import.merge.object-gone: Het object bestaat niet meer
+data-importer.ad-hoc-import.merge.object-gone: Het gegevensobject bestaat niet meer
 data-importer.ad-hoc-import.merge.invalid-value: Een waarde van deze rij kan niet worden opgeslagen
-data-importer.ad-hoc-import.merge.missing-new-object: Het verwijst naar een object dat de import niet aanmaakt
+data-importer.ad-hoc-import.merge.missing-new-object: Het verwijst naar een gegevensobject dat de import niet aanmaakt
 data-importer.ad-hoc-import.merge.interrupted: De import is beëindigd voordat deze rij werd opgeslagen
 data-importer.ad-hoc-import.merge.notice: 'De import kon niet worden samengevoegd: {{reason}}'
 data-importer.ad-hoc-import.merge.timed-out: Het samenvoegen is niet op tijd voltooid. Vraag een beheerder de achtergrondworker te controleren.
-data-importer.ad-hoc-import.merge.decision.title: 'Import van {{file}}: je beslissing is nodig'
-data-importer.ad-hoc-import.merge.decision.summary: '{{ready}} rijen staan klaar, {{failed}} kunnen niet worden opgeslagen. Er is nog niets samengevoegd. Gebruik "Bestand importeren…" op {{folder}} om te beslissen.'

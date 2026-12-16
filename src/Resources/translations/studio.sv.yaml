@@ -345,10 +345,11 @@ data-importer.execution.status.cancel: Avbryt körning & rensa kö
 data-importer.execution.cron-validating: Validerar Cron-uttryck...
 data-importer.validation.required: '{{field}} är obligatoriskt'
 user-management.permissions.plugin_datahub_adapter_dataImporterDataObject: Datahub Adapter - Dataobjektimportör
-user-management.permissions.plugin_data_importer_ad_hoc_import: Ad hoc-import
+user-management.permissions.plugin_data_importer_ad_hoc_import: 'Data Importer - Ad hoc-import av dataobjekt'
 
 # Ad hoc import
-data-importer.ad-hoc-import.menu-item: Importera fil…
+data-importer.ad-hoc-import.menu-item: Importera fil
+widget-editor.widget-form.allowed-context-menu.importFile: Importera fil
 data-importer.ad-hoc-import.title: 'Importera fil till {{path}}'
 data-importer.ad-hoc-import.title-file: 'Importera {{file}} till {{path}}'
 data-importer.ad-hoc-import.step.file: Fil
@@ -359,8 +360,17 @@ data-importer.ad-hoc-import.cancel: Avbryt
 data-importer.ad-hoc-import.back: Tillbaka
 data-importer.ad-hoc-import.next: Nästa
 data-importer.ad-hoc-import.next-preview: 'Nästa: Förhandsvisning'
+data-importer.ad-hoc-import.blocked.no-file: Välj en fil först.
+data-importer.ad-hoc-import.blocked.reading: Filen läses.
+data-importer.ad-hoc-import.blocked.unreadable: Filen kan inte importeras som den är.
+data-importer.ad-hoc-import.blocked.no-rows: Filen har inga rader att importera.
+data-importer.ad-hoc-import.blocked.no-class: Välj dataobjektens klass.
+data-importer.ad-hoc-import.blocked.no-key-column: Välj kolumnen som namnger de nya dataobjekten.
+data-importer.ad-hoc-import.blocked.no-match-column: Välj kolumnen att matcha på.
+data-importer.ad-hoc-import.blocked.no-match-field: Välj fältet att matcha på.
+data-importer.ad-hoc-import.blocked.configuration: Välj en konfiguration som passar filen.
 data-importer.ad-hoc-import.file.title: Fil
-data-importer.ad-hoc-import.file.drop: Dra och släpp en XLSX- eller CSV-fil här, eller klicka för att välja en
+data-importer.ad-hoc-import.file.drop: Dra en XLSX- eller CSV-fil från din dator hit, eller klicka för att välja en
 data-importer.ad-hoc-import.file.remove: Ta bort fil
 data-importer.ad-hoc-import.file.cancel-upload: Avbryt uppladdning
 data-importer.ad-hoc-import.file.summary: '{{rows}} rader · {{columns}} kolumner · {{size}}'
@@ -380,21 +390,24 @@ data-importer.ad-hoc-import.settings.escape: Escape-tecken
 data-importer.ad-hoc-import.settings.sheet: Blad
 data-importer.ad-hoc-import.settings.column-names: Kolumnnamn
 data-importer.ad-hoc-import.settings.in-first-row: i första raden
-data-importer.ad-hoc-import.first-rows.more-columns: '+{{count}} till'
-data-importer.ad-hoc-import.objects.title: Objekt
+data-importer.ad-hoc-import.objects.title: Dataobjekt
 data-importer.ad-hoc-import.objects.class: Klass
-data-importer.ad-hoc-import.objects.match-by: Matcha befintliga objekt via
-data-importer.ad-hoc-import.objects.match-by.object-id: Objekt-ID
+data-importer.ad-hoc-import.objects.match-by: Matcha befintliga dataobjekt via
+data-importer.ad-hoc-import.objects.match-by.object-id: Dataobjekt-ID
 data-importer.ad-hoc-import.objects.match-by.field: Fält
 data-importer.ad-hoc-import.objects.match-by.none: Matcha inte
 data-importer.ad-hoc-import.objects.from-column: från kolumn
 data-importer.ad-hoc-import.objects.after-the-file: efter filen
-data-importer.ad-hoc-import.objects.match-hint: Hittade objekt uppdateras där de ligger.
+data-importer.ad-hoc-import.objects.match-hint: Hittade dataobjekt uppdateras där de ligger.
 data-importer.ad-hoc-import.objects.key-from-column: nyckel från kolumn
-data-importer.ad-hoc-import.objects.create-only-hint: Varje rad skapar ett nytt objekt, namngivet efter kolumnens värde.
-data-importer.ad-hoc-import.objects.new-objects-in: Nya objekt i
+data-importer.ad-hoc-import.objects.key-help: Nyckeln är dataobjektets namn i trädet; varje nytt dataobjekt hämtar den från den här kolumnen.
+data-importer.ad-hoc-import.objects.match-key: Nyckel
+data-importer.ad-hoc-import.objects.create-only-hint: Varje rad skapar ett nytt dataobjekt, namngivet efter kolumnens värde.
+data-importer.ad-hoc-import.objects.new-objects-in: Nya dataobjekt i
 data-importer.ad-hoc-import.objects.optional: (valfritt)
 data-importer.ad-hoc-import.objects.new-objects-hint: 'Tomt: mappen du klickade på.'
+data-importer.ad-hoc-import.objects.publish-new: Publicera nya dataobjekt
+data-importer.ad-hoc-import.objects.publish-new-hint: 'Av: nya dataobjekt sparas opublicerade. Befintliga dataobjekt förblir publicerade eller opublicerade som tidigare. Publicering kräver publiceringsrätt och alla obligatoriska fält.'
 data-importer.ad-hoc-import.mapping.map-here: Mappa kolumnerna här
 data-importer.ad-hoc-import.mapping.use-configuration: Använd en Data Importer-konfiguration
 data-importer.ad-hoc-import.mapping.filter.all: 'Att importera {{count}}'
@@ -411,20 +424,18 @@ data-importer.ad-hoc-import.mapping.use-suggestion: 'Använd {{field}}?'
 data-importer.ad-hoc-import.mapping.use-suggestion.lead: 'Använd'
 data-importer.ad-hoc-import.mapping.use-suggestion.end: '?'
 data-importer.ad-hoc-import.mapping.change-field: 'Byt fält'
-data-importer.ad-hoc-import.mapping.object-id: Objekt-ID
-data-importer.ad-hoc-import.mapping.match: Hittar objekten
+data-importer.ad-hoc-import.mapping.object-id: Dataobjekt-ID
+data-importer.ad-hoc-import.mapping.match: Hittar dataobjekten
 data-importer.ad-hoc-import.mapping.auto: auto
 data-importer.ad-hoc-import.mapping.not-imported: 'Importeras inte ({{count}})'
 data-importer.ad-hoc-import.mapping.not-imported.show: Visa och ta tillbaka
 data-importer.ad-hoc-import.mapping.not-imported.hide: Dölj
-data-importer.ad-hoc-import.mapping.not-imported.search: Sök kolumner
 data-importer.ad-hoc-import.mapping.not-imported.note: De här kolumnerna stannar i filen och skrivs inte någonstans.
 data-importer.ad-hoc-import.mapping.restore: + Importera
 data-importer.ad-hoc-import.mapping.restore-column: 'Återställ {{column}}'
 data-importer.ad-hoc-import.mapping.find-field: Sök
 data-importer.ad-hoc-import.mapping.no-fields: Inget fält hittades
 data-importer.ad-hoc-import.mapping.change-key: 'Ändra nyckeln för {{column}}'
-data-importer.ad-hoc-import.mapping.map-here-hint: 'En kolumn per fält, med förslag. Flera kolumner i ett fält: använd en konfiguration.'
 data-importer.ad-hoc-import.mapping.progress: '{{mapped}} av {{total}} kolumner går till ett fält'
 data-importer.ad-hoc-import.mapping.skip-open: 'Importera inte de {{count}} ej mappade'
 data-importer.ad-hoc-import.mapping.auto-note.lead: '{{count}} kolumner mappades automatiskt'
@@ -441,9 +452,13 @@ data-importer.ad-hoc-import.mapping.head.stored-as: 'Lagras som'
 data-importer.ad-hoc-import.mapping.sample: 't.ex. ”{{value}}”'
 data-importer.ad-hoc-import.mapping.skip: Hoppa över
 data-importer.ad-hoc-import.mapping.skip-column: 'Importera inte {{column}}'
-data-importer.ad-hoc-import.mapping.undecided: '{{count}} kolumner är inte avgjorda än: välj ett fält eller ”Importera inte”'
-data-importer.ad-hoc-import.mapping.undecided-one: '1 kolumn är inte avgjord än: välj ett fält eller ”Importera inte”'
+data-importer.ad-hoc-import.mapping.undecided: '{{count}} kolumner är inte avgjorda än: välj ett fält eller ”Hoppa över”'
+data-importer.ad-hoc-import.mapping.undecided-one: '1 kolumn är inte avgjord än: välj ett fält eller ”Hoppa över”'
 data-importer.ad-hoc-import.mapping.all-decided: Alla kolumner är avgjorda
+data-importer.ad-hoc-import.mapping.unfit: '{{count}} kolumner passar inte i sitt fält: lägg till en transformation, välj ett annat fält eller ”Hoppa över”'
+data-importer.ad-hoc-import.mapping.unfit-one: '1 kolumn passar inte i sitt fält: lägg till en transformation, välj ett annat fält eller ”Hoppa över”'
+data-importer.ad-hoc-import.mapping.undecided-and-unfit: '{{count}} kolumner väntar fortfarande på dig: {{open}} inte avgjorda än, {{unfit}} passar inte i sitt fält. Välj ett fält, lägg till en transformation eller ”Hoppa över”'
+data-importer.ad-hoc-import.mapping.does-not-fit: Passar inte i sitt fält än
 data-importer.ad-hoc-import.mapping.panel.aria: 'Kolumn {{column}}'
 data-importer.ad-hoc-import.mapping.panel.column: Kolumn
 data-importer.ad-hoc-import.mapping.panel.previous: Föregående kolumn
@@ -457,7 +472,7 @@ data-importer.ad-hoc-import.mapping.panel.tab.field: Fält
 data-importer.ad-hoc-import.mapping.panel.tab.transformations: Transformationer
 data-importer.ad-hoc-import.mapping.panel.tab.transformations-count: 'Transformationer ({{count}})'
 data-importer.ad-hoc-import.mapping.panel.remove-field: Ta bort fält
-data-importer.ad-hoc-import.mapping.panel.next-column: Nästa kolumn ›
+data-importer.ad-hoc-import.mapping.panel.ok: OK
 data-importer.ad-hoc-import.mapping.key-taken: En annan kolumn går redan till den här nyckeln
 data-importer.ad-hoc-import.configuration.list-title: Data Importer-konfigurationer
 data-importer.ad-hoc-import.configuration.list-title-class: 'Data Importer-konfigurationer för klassen {{class}}'
@@ -467,19 +482,19 @@ data-importer.ad-hoc-import.configuration.choose: Välj en konfiguration
 data-importer.ad-hoc-import.configuration.none: Det finns ingen importkonfiguration för dataobjekt som du får använda.
 data-importer.ad-hoc-import.configuration.load-failed: Konfigurationerna kunde inte laddas.
 data-importer.ad-hoc-import.configuration.unusable-detail: '{{class}} · {{reason}}'
-data-importer.ad-hoc-import.configuration.unusable.class: du får inte skapa objekt av dess klass
-data-importer.ad-hoc-import.configuration.unusable.matching: den hittar inte objekt via deras ID eller ett fält i alla mappar
-data-importer.ad-hoc-import.configuration.unusable.folder: den skapar inte nya objekt i en enda mapp
-data-importer.ad-hoc-import.configuration.unusable.folder-missing: dess mapp för nya objekt finns inte
-data-importer.ad-hoc-import.configuration.unusable.folder-not-allowed: du får inte skapa objekt i dess mapp
+data-importer.ad-hoc-import.configuration.unusable.class: du får inte skapa dataobjekt av dess klass
+data-importer.ad-hoc-import.configuration.unusable.matching: den hittar inte dataobjekt via deras ID eller ett fält i alla mappar
+data-importer.ad-hoc-import.configuration.unusable.folder: den skapar inte nya dataobjekt i en enda mapp
+data-importer.ad-hoc-import.configuration.unusable.folder-missing: dess mapp för nya dataobjekt finns inte
+data-importer.ad-hoc-import.configuration.unusable.folder-not-allowed: du får inte skapa dataobjekt i dess mapp
 data-importer.ad-hoc-import.configuration.unusable.match-column: 'filen har ingen kolumn {{column}} att matcha via'
 data-importer.ad-hoc-import.configuration.unusable.format-csv: 'passar inte en CSV-fil'
 data-importer.ad-hoc-import.configuration.unusable.format-xlsx: 'passar inte en XLSX-fil'
 data-importer.ad-hoc-import.configuration.replaces: Används som den är, skrivskyddad; dess klass, matchning och mapp ersätter de från Fil.
-data-importer.ad-hoc-import.configuration.match-object-id: 'Objekt-ID från kolumn {{column}}'
+data-importer.ad-hoc-import.configuration.match-object-id: 'Dataobjekt-ID från kolumn {{column}}'
 data-importer.ad-hoc-import.configuration.match-field: '{{field}} från kolumn {{column}}'
 data-importer.ad-hoc-import.configuration.match-field-language: '{{field}} ({{language}}) från kolumn {{column}}'
-data-importer.ad-hoc-import.configuration.match-none: Varje rad skapar ett nytt objekt, med nyckel från kolumnen i filsteget
+data-importer.ad-hoc-import.configuration.match-none: Varje rad skapar ett nytt dataobjekt, med nyckel från kolumnen i filsteget
 data-importer.ad-hoc-import.configuration.missing-columns: 'Kolumner den läser som filen inte har: {{columns}}'
 data-importer.ad-hoc-import.configuration.missing-columns-one: '1 kolumn som konfigurationen läser saknas i den här filen: {{columns}}. Det fältet förblir som det är.'
 data-importer.ad-hoc-import.configuration.field-count: '{{count}} fält'
@@ -500,7 +515,7 @@ data-importer.ad-hoc-import.configuration.format.sheet: 'blad ”{{sheet}}”'
 data-importer.ad-hoc-import.configuration.format.header-row: 'rubrikrad 1'
 data-importer.ad-hoc-import.configuration.format.matches: 'matchar filen'
 data-importer.ad-hoc-import.configuration.match-by: 'Matcha via'
-data-importer.ad-hoc-import.configuration.new-objects-go-to: 'Nya objekt hamnar i'
+data-importer.ad-hoc-import.configuration.new-objects-go-to: 'Nya dataobjekt hamnar i'
 data-importer.ad-hoc-import.configuration.mapping: 'Mappning'
 data-importer.ad-hoc-import.configuration.mapping-count: '{{count}} fält, {{transformed}} med transformationer'
 data-importer.ad-hoc-import.configuration.mapping-count-one: '1 fält, {{transformed}} med transformationer'
@@ -510,6 +525,8 @@ data-importer.ad-hoc-import.mapping.transformation-one: 1 transformation
 data-importer.ad-hoc-import.mapping.transformations-count: '{{count}} transformationer'
 data-importer.ad-hoc-import.mapping.transformations-of: 'Transformationer för {{column}}'
 data-importer.ad-hoc-import.mapping.needs-transformation: Behöver en transformation
+data-importer.ad-hoc-import.mapping.needs-step: 'Lägg till ”{{step}}”'
+data-importer.ad-hoc-import.mapping.stored-as-key: 'som dataobjektets nyckel'
 data-importer.ad-hoc-import.transformations.intro: Tillämpas uppifrån och ned på den här kolumnens värde, före den automatiska konverteringen för fältets typ.
 data-importer.ad-hoc-import.transformations.add: Lägg till transformation
 data-importer.ad-hoc-import.transformations.remove: 'Ta bort {{step}}'
@@ -518,7 +535,7 @@ data-importer.ad-hoc-import.transformations.type.trim: Trimma
 data-importer.ad-hoc-import.transformations.type.stringReplace: Ersätt text
 data-importer.ad-hoc-import.transformations.type.conditionalConversion: Mappa värden
 data-importer.ad-hoc-import.transformations.type.explode: Dela upp i en lista
-data-importer.ad-hoc-import.transformations.type.loadDataObject: Ladda objekt
+data-importer.ad-hoc-import.transformations.type.loadDataObject: Ladda dataobjekt
 data-importer.ad-hoc-import.transformations.type.loadAsset: Ladda asset
 data-importer.ad-hoc-import.transformations.trim.mode: Ta bort mellanslag
 data-importer.ad-hoc-import.transformations.trim.mode.both: I båda ändar
@@ -548,23 +565,23 @@ data-importer.ad-hoc-import.transformations.conversion-short.gallery: 'galleri'
 data-importer.ad-hoc-import.transformations.conversion-short.boolean: 'ja / nej'
 data-importer.ad-hoc-import.transformations.empty: (tomt)
 data-importer.ad-hoc-import.transformations.failed: Kan inte konverteras
-data-importer.ad-hoc-import.check.object-id: Objekt-ID
+data-importer.ad-hoc-import.check.object-id: Dataobjekt-ID
 data-importer.ad-hoc-import.check.key: Nyckel
 data-importer.ad-hoc-import.check.column.row: Rad
 data-importer.ad-hoc-import.check.column.error: Fel
 data-importer.ad-hoc-import.check.column.id: 'ID'
 data-importer.ad-hoc-import.check.column.path: 'Sökväg'
 data-importer.ad-hoc-import.check.empty-value: '{{field}} är tomt'
-data-importer.ad-hoc-import.check.invalid-match-value: '{{field}} ”{{value}}” är inget värde som objekt kan matchas via'
+data-importer.ad-hoc-import.check.invalid-match-value: '{{field}} ”{{value}}” är inget värde som dataobjekt kan matchas via'
 data-importer.ad-hoc-import.check.duplicate-in-file: '{{field}} {{value}} finns två gånger i filen (rad {{row}})'
-data-importer.ad-hoc-import.check.several-matches: '{{count}} objekt har {{field}} {{value}}'
+data-importer.ad-hoc-import.check.several-matches: '{{count}} dataobjekt har {{field}} {{value}}'
 data-importer.ad-hoc-import.check.found-outside-target-folder: 'Hittades i {{path}}, utanför {{folder}}'
 data-importer.ad-hoc-import.check.outside-target-folder: 'Hittades utanför {{folder}}'
-data-importer.ad-hoc-import.check.not-viewable: 'Du får inte visa objektet med {{field}} {{value}}'
-data-importer.ad-hoc-import.check.unknown-object-id: 'Inget objekt har ID {{value}}'
-data-importer.ad-hoc-import.check.other-class: 'ID {{value}} tillhör en mapp eller ett objekt av en annan klass'
-data-importer.ad-hoc-import.check.key-taken: '{{folder}} innehåller redan ett objekt med namnet {{key}}'
-data-importer.ad-hoc-import.check.key-taken-in-file: 'Rad {{row}} skapar redan ett objekt med namnet {{key}}'
+data-importer.ad-hoc-import.check.not-viewable: 'Du får inte visa dataobjektet med {{field}} {{value}}'
+data-importer.ad-hoc-import.check.unknown-object-id: 'Inget dataobjekt har ID {{value}}'
+data-importer.ad-hoc-import.check.other-class: 'ID {{value}} tillhör en mapp eller ett dataobjekt av en annan klass'
+data-importer.ad-hoc-import.check.key-taken: '{{folder}} innehåller redan ett dataobjekt med namnet {{key}}'
+data-importer.ad-hoc-import.check.key-taken-in-file: 'Rad {{row}} skapar redan ett dataobjekt med namnet {{key}}'
 data-importer.ad-hoc-import.check.value.not-a-number: '{{field}} ”{{value}}” är inget tal'
 data-importer.ad-hoc-import.check.value.not-a-date: '{{field}} ”{{value}}” är inget datum'
 data-importer.ad-hoc-import.check.value.not-yes-no: '{{field}} ”{{value}}” är varken ja eller nej'
@@ -576,9 +593,8 @@ data-importer.ad-hoc-import.check.value.too-many-groups: '{{field}} innehåller 
 data-importer.ad-hoc-import.preview.updated: kommer att uppdateras
 data-importer.ad-hoc-import.preview.created: 'kommer att skapas i {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'rader med fel: hoppas över, kan laddas ner efteråt'
-data-importer.ad-hoc-import.preview.with-errors.values: 'rader med fel: ogiltiga värden utelämnas; rader som inte kan matchas eller sparas hoppas över'
+data-importer.ad-hoc-import.preview.with-errors.values: 'rader med fel: ogiltiga värden utelämnas'
 data-importer.ad-hoc-import.preview.checked: 'Alla {{count, number}} rader kontrollerade'
-data-importer.ad-hoc-import.preview.old-new: · gammalt värde → nytt värde
 data-importer.ad-hoc-import.preview.errors-only: Endast fel
 data-importer.ad-hoc-import.preview.column.row: Rad
 data-importer.ad-hoc-import.preview.column.action: Handling
@@ -593,7 +609,7 @@ data-importer.ad-hoc-import.preview.total: 'Totalt {{total, number}} objekt'
 data-importer.ad-hoc-import.preview.rows-with-errors: Rader med fel
 data-importer.ad-hoc-import.preview.error-mode.skip: Hoppa över dem
 data-importer.ad-hoc-import.preview.error-mode.values: Importera dem utan de ogiltiga värdena
-data-importer.ad-hoc-import.preview.import: 'Importera {{count, number}} objekt'
+data-importer.ad-hoc-import.preview.import: 'Importera {{count, number}} dataobjekt'
 data-importer.ad-hoc-import.preview.failed: Filen kunde inte kontrolleras.
 data-importer.ad-hoc-import.preview.check.running: 'Kontrollerar filen…'
 data-importer.ad-hoc-import.preview.check.reading: 'Läser filen…'
@@ -611,32 +627,29 @@ data-importer.ad-hoc-import.preview.check.not-accepted: Kontrollen kunde inte st
 data-importer.ad-hoc-import.preview.check.back-to-mapping: Tillbaka till mapping
 data-importer.ad-hoc-import.preview.check.file-gone: Filen finns inte längre på servern. Ladda upp den igen.
 data-importer.ad-hoc-import.preview.check.start-over: Börja om
-data-importer.ad-hoc-import.run.importing: 'Importerar {{count, number}} objekt'
+data-importer.ad-hoc-import.run.importing: 'Importerar {{count, number}} dataobjekt'
 data-importer.ad-hoc-import.run.count-of: '{{done, number}} av {{total, number}}'
 data-importer.ad-hoc-import.run.saving: Sparar
 data-importer.ad-hoc-import.run.background: Körs i bakgrunden. Du kan stänga det här fönstret; Studio meddelar dig när importen är klar.
 data-importer.ad-hoc-import.run.close-keep-running: Stäng, fortsätt köra
-data-importer.ad-hoc-import.run.may-not-save: 'Du får inte spara objekt i {{folder}}'
-data-importer.ad-hoc-import.run.may-not-create: 'Du får inte skapa objekt i {{folder}}'
-data-importer.ad-hoc-import.run.may-not-edit-language: 'Du får inte redigera språket {{language}} för objekt i {{folder}}'
+data-importer.ad-hoc-import.run.may-not-save: 'Du får inte spara dataobjekt i {{folder}}'
+data-importer.ad-hoc-import.run.may-not-create: 'Du får inte skapa dataobjekt i {{folder}}'
+data-importer.ad-hoc-import.run.may-not-publish: 'Du får inte publicera dataobjekt i {{folder}}'
+data-importer.ad-hoc-import.run.may-not-edit-language: 'Du får inte redigera språket {{language}} för dataobjekt i {{folder}}'
 data-importer.ad-hoc-import.run.left-out-by-listener: En lyssnare i importen utelämnade den här raden
 data-importer.ad-hoc-import.run.cannot-go-on: Importen kunde inte fortsätta med den här filen
-data-importer.ad-hoc-import.run.must-be-unique: Ett värde måste vara unikt, och ett annat objekt har det
+data-importer.ad-hoc-import.run.must-be-unique: Ett värde måste vara unikt, och ett annat dataobjekt har det
 data-importer.ad-hoc-import.run.save-failed: 'Sparandet misslyckades: {{reason}}'
 data-importer.ad-hoc-import.run.save-failed-unknown: Sparandet misslyckades; applikationsloggen har detaljerna
-data-importer.ad-hoc-import.run.notification.title: 'Importen av {{file}} är klar'
-data-importer.ad-hoc-import.run.notification.summary: '{{updated}} uppdaterade, {{created}} skapade i {{folder}}, {{failed}} inte sparade, {{skipped}} överhoppade i förhandsvisningen.'
-data-importer.ad-hoc-import.run.notification.row: 'Rad {{row}} · {{value}}: {{reason}}'
-data-importer.ad-hoc-import.run.notification.more: 'Och {{count}} till.'
 data-importer.ad-hoc-import.result.complete: Importen är klar
-data-importer.ad-hoc-import.result.objects-from: 'objekt importerade från {{file}}'
+data-importer.ad-hoc-import.result.objects-from: 'dataobjekt importerade från {{file}}'
 data-importer.ad-hoc-import.result.saved-as: 'Sparat som {{user}} · {{time}}'
 data-importer.ad-hoc-import.result.updated: Uppdaterades
 data-importer.ad-hoc-import.result.created-in: 'Skapades i {{folder}}'
 data-importer.ad-hoc-import.result.skipped: Hoppades över i förhandsvisningen
 data-importer.ad-hoc-import.result.open-folder: Öppna mapp
 data-importer.ad-hoc-import.result.download-rows: Ladda ner rader
-data-importer.ad-hoc-import.result.history: Varje objekt behåller sin versionshistorik.
+data-importer.ad-hoc-import.result.history: Ångra en ändring genom att öppna dataobjektet och återställa den tidigare versionen under Versioner.
 data-importer.ad-hoc-import.result.not-saved_one: '{{count, number}} rad sparades inte.'
 data-importer.ad-hoc-import.result.not-saved_other: '{{count, number}} rader sparades inte.'
 data-importer.ad-hoc-import.result.others-saved: De övriga är sparade, vart och ett med sin versionshistorik.
@@ -657,12 +670,12 @@ data-importer.ad-hoc-import.saved-objects.updated: '{{count, number}} uppdaterad
 data-importer.ad-hoc-import.saved-objects.created: '{{count, number}} skapade'
 data-importer.ad-hoc-import.saved-objects.imported-by: 'Importerad {{time}} av {{user}} · kolumner: fälten som filen skrev'
 data-importer.ad-hoc-import.saved-objects.export: 'Exportera CSV'
-data-importer.ad-hoc-import.saved-objects.filtered: 'Mappens tabell, filtrerad på objekten i den här importen'
+data-importer.ad-hoc-import.saved-objects.filtered: 'Mappens tabell, filtrerad på dataobjekten i den här importen'
 data-importer.ad-hoc-import.saved-objects.modified: 'Ändrad'
 data-importer.ad-hoc-import.saved-objects.path: 'Sökväg'
-data-importer.ad-hoc-import.saved-objects.gone: 'Den här importens objekt kan inte längre listas: importen stängdes eller avslutades för mer än en vecka sedan.'
+data-importer.ad-hoc-import.saved-objects.gone: 'Den här importens dataobjekt kan inte längre listas: importen stängdes eller avslutades för mer än en vecka sedan.'
 data-importer.ad-hoc-import.run.branch.written: Skrivet till en gren
-data-importer.ad-hoc-import.run.branch.objects: '{{count, number}} objekt'
+data-importer.ad-hoc-import.run.branch.objects: '{{count, number}} dataobjekt'
 data-importer.ad-hoc-import.run.branch.checking: 'Kontrollerar: behörigheter, nycklar, värden'
 data-importer.ad-hoc-import.run.branch.merging: 'Sammanfogar som {{user}}'
 data-importer.ad-hoc-import.decision.cannot-be-saved_one: '{{count, number}} rad kan inte sparas.'
@@ -677,14 +690,12 @@ data-importer.ad-hoc-import.decision.merge_one: 'Sammanfoga {{count, number}} ra
 data-importer.ad-hoc-import.decision.merge_other: 'Sammanfoga {{count, number}} rader, utelämna {{failed, number}}'
 data-importer.ad-hoc-import.decision.waiting: 'En import av {{file}} till den här mappen väntar på ditt beslut.'
 data-importer.ad-hoc-import.merge.branch-name: 'Ad hoc-import: {{file}} till {{folder}}'
-data-importer.ad-hoc-import.merge.object-gone: Objektet finns inte längre
+data-importer.ad-hoc-import.merge.object-gone: Dataobjektet finns inte längre
 data-importer.ad-hoc-import.merge.invalid-value: Ett värde i den här raden kan inte sparas
-data-importer.ad-hoc-import.merge.missing-new-object: Den hänvisar till ett objekt som importen inte skapar
+data-importer.ad-hoc-import.merge.missing-new-object: Den hänvisar till ett dataobjekt som importen inte skapar
 data-importer.ad-hoc-import.merge.interrupted: Importen avslutades innan den här raden sparades
 data-importer.ad-hoc-import.merge.notice: 'Importen kunde inte sammanfogas: {{reason}}'
 data-importer.ad-hoc-import.merge.timed-out: Sammanfogningen blev inte klar i tid. Be en administratör kontrollera bakgrundsprocessen.
-data-importer.ad-hoc-import.merge.decision.title: 'Import av {{file}}: ditt beslut behövs'
-data-importer.ad-hoc-import.merge.decision.summary: '{{ready}} rader är redo, {{failed}} kan inte sparas. Inget är sammanfogat än. Använd "Importera fil…" på {{folder}} för att avgöra.'
 
 # Change Control review
 data-importer.review.status.added: tillagd

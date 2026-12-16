@@ -258,14 +258,20 @@ class AdHocStoreGroupCheckTest extends Unit
     {
         $writer = $this->writer(self::GROUP, self::WEIGHT, 'x');
 
-        $this->assertSame([], $this->check([])->writersOf([$writer], [
-            'field' => 'attributes',
-            'key' => null,
-            'label' => 'Attributes',
-            'value' => '',
-            'error' => ValueError::TooManyGroups,
-            'languages' => [],
-        ]));
+        $this->assertSame(
+            [],
+            $this->check([])->writersOf(
+                [$writer],
+                [
+                    'field' => 'attributes',
+                    'key' => null,
+                    'label' => 'Attributes',
+                    'value' => '',
+                    'error' => ValueError::TooManyGroups,
+                    'languages' => [],
+                ]
+            )
+        );
     }
 
     /**

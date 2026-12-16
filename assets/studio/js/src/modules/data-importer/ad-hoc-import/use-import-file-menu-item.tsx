@@ -16,9 +16,11 @@ import { checkElementPermission } from '@pimcore/studio-ui-bundle/modules/elemen
 import { TreePermission } from '@pimcore/studio-ui-bundle/modules/perspectives'
 import { useWidgetManager } from '@pimcore/studio-ui-bundle/modules/widget-manager'
 import { BOLD } from './dialog-layout'
-import { adHocImportTab, titlePath, type AdHocImportTarget } from './import-tab'
+import { adHocImportTab, titleFolder, type AdHocImportTarget } from './import-tab'
 
 export const AD_HOC_IMPORT_PERMISSION = 'plugin_data_importer_ad_hoc_import'
+// the server adds it to every data object tree, on by default
+export const IMPORT_FILE_TREE_PERMISSION = 'importFile'
 
 // Studio's menu item replaces the item's className, so the hover is styled from the label up to its entry;
 // one selector per rule: emotion leaves the & in :has() unresolved inside a selector list
@@ -66,6 +68,7 @@ const useCanImportFile = (node: TreeNodeProps): boolean => {
   return node.type === 'folder' &&
     isAllowed(AD_HOC_IMPORT_PERMISSION) &&
     isTreeActionAllowed(TreePermission.AddObject) &&
+    isTreeActionAllowed(IMPORT_FILE_TREE_PERMISSION) &&
     checkElementPermission(node.permissions, 'create') &&
     checkElementPermission(node.permissions, 'save')
 }
@@ -87,7 +90,7 @@ export const useImportFileMenuItem = (node: TreeNodeProps): ItemType => {
         folderLabel: node.label
       }
       openMainWidget(adHocImportTab(target, t('data-importer.ad-hoc-import.title', {
-        path: titlePath(target),
+        path: titleFolder(target),
         interpolation: { escapeValue: false }
       })))
     }

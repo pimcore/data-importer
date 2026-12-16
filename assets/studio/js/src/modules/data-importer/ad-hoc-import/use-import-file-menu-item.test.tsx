@@ -55,13 +55,13 @@ describe('the menu item', () => {
     const shown = item(folder())
     expect(shown.hidden).toBe(false)
     render(shown.label)
-    expect(screen.getByText('Import file…')).toBeTruthy()
+    expect(screen.getByText('Import File')).toBeTruthy()
     expect(mockIsAllowed).toHaveBeenCalledWith(AD_HOC_IMPORT_PERMISSION)
   })
 
   it('marks its label so its entry gets its own hover', () => {
     render(item(folder()).label)
-    expect(screen.getByText('Import file…').className).toBe('label')
+    expect(screen.getByText('Import File').className).toBe('label')
   })
 
   it('does not show on an object', () => {
@@ -87,6 +87,12 @@ describe('the menu item', () => {
     expect(item(folder()).hidden).toBe(true)
   })
 
+  it('does not show where the perspective switched it off', () => {
+    mockDeniedTreeAction = 'importFile'
+
+    expect(item(folder()).hidden).toBe(true)
+  })
+
   it('opens the import of the folder in a main tab', () => {
     const menuItem = item(folder())
     act(() => { menuItem.onClick() })
@@ -94,11 +100,11 @@ describe('the menu item', () => {
     expect(mockOpenMainWidget).toHaveBeenCalledTimes(1)
     const [tab] = mockOpenMainWidget.mock.calls[0]
     expect(tab).toEqual({
-      name: 'Import file into Products / Outdoor',
+      name: 'Import file into Outdoor',
       id: tab.config.tabId,
       component: 'data-importer-ad-hoc-import',
       config: {
-        label: 'Import file into Products / Outdoor',
+        label: 'Import file into Outdoor',
         icon: { type: 'name', value: 'upload-import' },
         tabId: tab.config.tabId,
         target: { folderId: 77, folderPath: '/Products/Outdoor', folderLabel: 'Outdoor' }

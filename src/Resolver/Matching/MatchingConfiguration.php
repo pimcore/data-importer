@@ -31,6 +31,7 @@ final readonly class MatchingConfiguration
      *                                     its direct children can be matched too, so importing a file again finds what
      *                                     its first run made
      * @param bool $createOnly every row makes a new object and none is looked up; no field to match by then
+     * @param bool $publishNew a new object is published; one that exists keeps whether it is
      */
     public function __construct(
         public string $classId,
@@ -40,6 +41,7 @@ final readonly class MatchingConfiguration
         public string $language = '',
         public ?string $newObjectFolder = null,
         public bool $createOnly = false,
+        public bool $publishNew = false,
     ) {
     }
 }

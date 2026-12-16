@@ -52,10 +52,10 @@ const inspected: InspectedFile = {
   firstRows: [['NH-1', '', 'Jacket', null, 'x'], ['NH-2', 'Jacke', 'Coat', '12.50', 'y']]
 }
 
-const objects: ObjectsSettings = { classId: 'PROD', matchBy: 'field', matchField: 'sku', matchColumn: 'Artikelnr', newObjectsFolder: null }
+const objects: ObjectsSettings = { classId: 'PROD', matchBy: 'field', matchField: 'sku', matchColumn: 'Artikelnr', newObjectsFolder: null, publishNew: false }
 
 const field = (key: string, given: Partial<MappingField> = {}): MappingField =>
-  ({ key, title: key, localized: false, mandatory: false, transformationResultType: 'default', takesColumnAsIs: true, group: ['Product'], classificationStore: false, ...given })
+  ({ key, title: key, localized: false, mandatory: false, fieldType: '', transformationResultType: 'default', takesColumnAsIs: true, group: ['Product'], classificationStore: false, ...given })
 
 const fields = [
   field('sku', { mandatory: true }),
@@ -114,6 +114,12 @@ describe('a new mapping', () => {
     const byId = createMapping(inspected, { ...objects, matchBy: 'id' }, loaded)
 
     expect(rowOf(byId, 'Artikelnr')).toMatchObject({ isMatch: true, choice: undefined })
+  })
+
+  it('gives the match column no field when matching by the key, which names the objects without a column writing it', () => {
+    const byKey = createMapping(inspected, { ...objects, matchField: 'key' }, loaded)
+
+    expect(rowOf(byKey, 'Artikelnr')).toMatchObject({ isMatch: true, choice: undefined, matchesKey: true })
   })
 
   it('maps the column naming new objects like any other when not matching, and makes another mapping', () => {
@@ -312,32 +318,43 @@ describe('the columns still open', () => {
 })
 
 describe('going on', () => {
-  const mapping = createMapping(inspected, objects, loaded)
+  // "Preis" has only a suggestion to confirm and "Notiz" none: here both are left out, so every column is decided
+  const mapping = ['Preis', 'Notiz'].reduce(skipColumn, createMapping(inspected, objects, loaded))
 
-  it('needs a column to import beside the match column', () => {
-    expect(canContinueMapping(mapping)).toBe(true)
+  it('needs every column decided, a field or skipped', () => {
+    const open = createMapping(inspected, objects, loaded)
+    expect(visibleRows(open, 'open').map(({ column }) => column)).toEqual(['Preis', 'Notiz'])
+    expect(canContinueMapping(open, fields)).toBe(false)
+    expect(canContinueMapping(skipColumn(open, 'Notiz'), fields)).toBe(false)
 
-    const onlyMatch = ['Name DE', 'Name EN', 'Preis', 'Notiz'].reduce(skipColumn, mapping)
-    expect(canContinueMapping(onlyMatch)).toBe(false)
-    expect(canContinueMapping(chooseField(restoreColumn(onlyMatch, 'Notiz'), 'Notiz', 'price'))).toBe(true)
+    expect(canContinueMapping(skipColumn(skipColumn(open, 'Notiz'), 'Preis'), fields)).toBe(true)
+    expect(canContinueMapping(chooseField(skipColumn(open, 'Notiz'), 'Preis', 'price'), fields)).toBe(true)
   })
 
-  // its values show in the preview as invalid, so the column is no reason to stay
-  it('goes on with a column that does not fit its field', () => {
-    const image = chooseField(mapping, 'Notiz', 'image')
-    expect(unfitRows(image, fields).map(({ column }) => column)).toEqual(['Notiz'])
-    expect(canContinueMapping(image)).toBe(true)
+  it('needs a column to import beside the match column', () => {
+    expect(canContinueMapping(mapping, fields)).toBe(true)
 
-    expect(canContinueMapping(setTransformations(image, 'Notiz', [{ type: 'loadAsset', settings: { loadStrategy: 'path' } }], true))).toBe(true)
-    expect(canContinueMapping(skipColumn(image, 'Notiz'))).toBe(true)
+    const onlyMatch = ['Name DE', 'Name EN', 'Preis', 'Notiz'].reduce(skipColumn, mapping)
+    expect(canContinueMapping(onlyMatch, fields)).toBe(false)
+    expect(canContinueMapping(chooseField(restoreColumn(onlyMatch, 'Notiz'), 'Notiz', 'price'), fields)).toBe(true)
+  })
+
+  // the check refuses the whole file for it, so the column has to fit or be left out first
+  it('stays with a column that does not fit its field until it does or is not imported', () => {
+    const image = chooseField(restoreColumn(mapping, 'Notiz'), 'Notiz', 'image')
+    expect(unfitRows(image, fields).map(({ column }) => column)).toEqual(['Notiz'])
+    expect(canContinueMapping(image, fields)).toBe(false)
+
+    expect(canContinueMapping(setTransformations(image, 'Notiz', [{ type: 'loadAsset', settings: { loadStrategy: 'path' } }], true), fields)).toBe(true)
+    expect(canContinueMapping(skipColumn(image, 'Notiz'), fields)).toBe(true)
   })
 
   it('waits for the answer to steps not answered yet', () => {
     const steps = [{ type: 'trim', settings: { mode: 'both' } }]
     const pending = setTransformations(chooseField(mapping, 'Notiz', 'price'), 'Notiz', steps, undefined)
-    expect(canContinueMapping(pending)).toBe(false)
-    expect(canContinueMapping(setTransformations(pending, 'Notiz', steps, true))).toBe(true)
-    expect(canContinueMapping(setTransformations(pending, 'Notiz', [], undefined))).toBe(true)
+    expect(canContinueMapping(pending, fields)).toBe(false)
+    expect(canContinueMapping(setTransformations(pending, 'Notiz', steps, true), fields)).toBe(true)
+    expect(canContinueMapping(setTransformations(pending, 'Notiz', [], undefined), fields)).toBe(true)
   })
 })
 

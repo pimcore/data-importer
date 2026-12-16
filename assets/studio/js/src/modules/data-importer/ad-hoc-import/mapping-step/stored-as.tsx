@@ -10,17 +10,27 @@
 
 import React from 'react'
 import { createStyles, useTranslation } from '@pimcore/studio-ui-bundle/app'
-import { type MappingField, type MappingRow } from './mapping-state'
+import { Skeleton } from '@pimcore/studio-ui-bundle/components'
+import { fitsField, type MappingField, type MappingRow } from './mapping-state'
 import {
   cellText,
   firstValueRow,
   type TransformationAnswer,
-  type TransformationSource,
-  useTransformationPreview
+  type TransformationPreview
 } from './transformations-editor'
 
 const CONVERSION = 'data-importer.ad-hoc-import.transformations.conversion-short'
 const NEEDS_TRANSFORMATION = 'data-importer.ad-hoc-import.mapping.needs-transformation'
+const NEEDS_STEP = 'data-importer.ad-hoc-import.mapping.needs-step'
+
+// the step that turns a column's text into what a relation field holds
+const STEP_FOR: Record<string, string | undefined> = {
+  dataObject: 'loadDataObject',
+  dataObjectArray: 'loadDataObject',
+  asset: 'loadAsset',
+  assetArray: 'loadAsset',
+  gallery: 'loadAsset'
+}
 
 const useStyles = createStyles(({ token, css }) => ({
   cell: css`
@@ -68,37 +78,71 @@ export const storedValueOf = (t: ReturnType<typeof useTranslation>['t'], answer:
 export interface StoredAsProps {
   row: MappingRow
   field: MappingField | undefined
-  // what the transformations run on; none, nothing is shown
-  source: TransformationSource | null
+  // the server's answer for the column, asked for with every other column's
+  preview: TransformationPreview
 }
 
 // what the column's first value is stored as in its field, after its transformations and the conversion
-export const StoredAs = ({ row, field, source }: StoredAsProps): React.JSX.Element | null => {
+export const StoredAs = ({ row, field, preview: { answer, isLoading } }: StoredAsProps): React.JSX.Element | null => {
   const { t } = useTranslation()
   const { styles } = useStyles()
+  // the match column names the objects it finds or creates: no field, but plain to see what it becomes
+  if (row.isMatch && row.matchesKey === true && row.sample !== undefined) {
+    return (
+      <span className={ styles.cell }>
+        <span className={ styles.value }>{ row.sample }</span>
+        <span className={ styles.conversion }>{ t('data-importer.ad-hoc-import.mapping.stored-as-key') }</span>
+      </span>
+    )
+  }
   // a classification store key has no type the server knows here, and the match column goes into no field
   const runs = field !== undefined && !row.isMatch && row.choice?.key === undefined
-  const { answer, isLoading } = useTransformationPreview({ row, field: runs ? field : undefined, source, steps: row.transformations })
-  const stored = isLoading ? null : storedValueOf(t, answer)
+  if (runs && isLoading) {
+    return (
+      <Skeleton
+        active
+        paragraph={ false }
+        title={ { width: '80%', style: { margin: 0 } } }
+      />
+    )
+  }
+  const stored = storedValueOf(t, answer)
+  if (!runs) {
+    return null
+  }
+  // the server's answer counts; without one, whether the field takes the column as it is
+  const fits = answer?.fits ?? fitsField(row, [field])
+  const result = answer === null ? undefined : answer.results[firstValueRow(answer)]
+  const step = fits ? undefined : STEP_FOR[field.transformationResultType]
+  const conversion = stored?.conversion ?? null
+  // nothing of the value reaches the field: say why instead of showing an empty value
+  const reachesNothing = !fits && (stored === null || (result !== undefined && !result.failed && result.items.length === 0))
 
-  if (stored === null) {
+  if (stored === null && fits) {
     return null
   }
 
   return (
     <span className={ styles.cell }>
-      { stored.failed
+      { stored === null || reachesNothing || stored.failed
         ? (
           // red: the value does not go into its field as it is
           <span
             className={ `${styles.value} ${styles.failed}` }
             title={ t(NEEDS_TRANSFORMATION) }
           >
-            { stored.text }
+            { stored === null || reachesNothing ? t(NEEDS_TRANSFORMATION) : stored.text }
           </span>
           )
         : <span className={ styles.value }>{ stored.text }</span> }
-      { stored.conversion !== null && <span className={ styles.conversion }>{ t(`${CONVERSION}.${stored.conversion}`) }</span> }
+      { step !== undefined && (
+        <span className={ styles.conversion }>
+          { t(NEEDS_STEP, { step: t(`data-importer.ad-hoc-import.transformations.type.${step}`), interpolation: { escapeValue: false } }) }
+        </span>
+      ) }
+      { step === undefined && conversion !== null && (
+        <span className={ styles.conversion }>{ t(`${CONVERSION}.${conversion}`) }</span>
+      ) }
     </span>
   )
 }

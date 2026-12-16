@@ -12,7 +12,7 @@
 import React, { useState } from 'react'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { type InspectedFile, type ObjectsSettings } from '../file-step/file-step-state'
-import { canContinueMapping, chooseField, createMapping, setTransformations, unfitRows, withSamples, type LoadedMapping, type Mapping } from './mapping-state'
+import { canContinueMapping, chooseField, createMapping, setTransformations, skipColumn, unfitRows, withSamples, type LoadedMapping, type Mapping } from './mapping-state'
 import { chooseStoreKey } from './mapping-choices'
 import { MappingStep } from './mapping-step'
 import { type TransformationSource } from './transformations-editor'
@@ -32,7 +32,8 @@ jest.mock('./store-key-dialog', () => ({ StoreKeyDialog: () => null }))
 // what a column is stored as asks the server on its own; its own tests count those requests
 jest.mock('./stored-as', () => ({ StoredAs: () => null }))
 jest.mock('../../data-importer-api-slice-enhanced', () => ({
-  useBundleDataImporterAdHocImportPreviewTransformationsMutation: () => [mockPreview]
+  useBundleDataImporterAdHocImportPreviewTransformationsMutation: () => [mockPreview],
+  useBundleDataImporterAdHocImportPreviewStoredValuesMutation: () => [async () => await new Promise(() => {})]
 }))
 
 const mockPreview = jest.fn()
@@ -53,10 +54,10 @@ const inspected: InspectedFile = {
   firstRows: [['NH-1', 'Jacke', '12.50', 'Größe M & L']]
 }
 
-const objects: ObjectsSettings = { classId: 'PROD', matchBy: 'field', matchField: 'sku', matchColumn: 'Artikelnr', newObjectsFolder: null }
+const objects: ObjectsSettings = { classId: 'PROD', matchBy: 'field', matchField: 'sku', matchColumn: 'Artikelnr', newObjectsFolder: null, publishNew: false }
 
 const field = (key: string, title: string, given: Partial<LoadedMapping['fields'][number]> = {}): LoadedMapping['fields'][number] =>
-  ({ key, title, localized: false, mandatory: false, transformationResultType: 'default', takesColumnAsIs: true, group: ['Product'], classificationStore: false, ...given })
+  ({ key, title, localized: false, mandatory: false, fieldType: '', transformationResultType: 'default', takesColumnAsIs: true, group: ['Product'], classificationStore: false, ...given })
 
 const loaded: LoadedMapping = {
   fields: [
@@ -91,7 +92,7 @@ const Stateful = ({ initial, isLoading = false, withSource = source }: { initial
         onMapWithChange={ () => {} }
         source={ withSource }
       />
-      <span data-testid="can-continue">{ String(mapping !== null && canContinueMapping(mapping)) }</span>
+      <span data-testid="can-continue">{ String(mapping !== null && canContinueMapping(mapping, loaded.fields)) }</span>
       <span data-testid="unfit">{ mapping === null ? '' : unfitRows(mapping, loaded.fields).map(({ column }) => column).join('|') }</span>
     </>
   )
@@ -228,7 +229,7 @@ describe('the mapping step', () => {
 
     expect(screen.queryByRole('button', { name: 'Field for Artikelnr' })).toBeNull()
     expect(within(matchRowOf('Artikelnr')).getByText('SKU')).toBeTruthy()
-    expect(within(matchRowOf('Artikelnr')).queryByText('Finds the objects')).toBeNull()
+    expect(within(matchRowOf('Artikelnr')).queryByText('Finds the data objects')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Don’t import Artikelnr' })).toBeNull()
   })
 
@@ -243,7 +244,14 @@ describe('the mapping step', () => {
   it('shows the object ID for a match column when matching by it', () => {
     render(<Stateful initial={ createMapping(inspected, { ...objects, matchBy: 'id' }, loaded) } />)
 
-    expect(within(matchRowOf('Artikelnr')).getByText('Object ID')).toBeTruthy()
+    expect(within(matchRowOf('Artikelnr')).getByText('Data object ID')).toBeTruthy()
+  })
+
+  it('shows the key for a match column when matching by it', () => {
+    render(<Stateful initial={ createMapping(inspected, { ...objects, matchField: 'key' }, loaded) } />)
+
+    expect(within(matchRowOf('Artikelnr')).getByText('Key')).toBeTruthy()
+    expect(within(matchRowOf('Artikelnr')).queryByText('Data object ID')).toBeNull()
   })
 
   it('takes the auto mark away once the field is changed by hand', () => {
@@ -369,18 +377,6 @@ describe('the mapping step', () => {
 
       expect(screen.queryByRole('complementary')).toBeNull()
     })
-
-    it('finds a column in the area by its name', () => {
-      renderStep()
-      skip('Name DE')
-      skip('Preis')
-      fireEvent.click(screen.getByRole('button', { name: /Not imported \(2\)/ }))
-
-      fireEvent.change(screen.getByRole('textbox', { name: 'Search columns' }), { target: { value: 'pre' } })
-
-      expect(screen.queryByRole('button', { name: 'Restore Name DE' })).toBeNull()
-      expect(screen.getByRole('button', { name: 'Restore Preis' })).toBeTruthy()
-    })
   })
 
   describe('using all suggestions', () => {
@@ -472,7 +468,7 @@ describe('the mapping step', () => {
     it('closes only the panel after moving on to the next column', () => {
       renderInDialog()
       openFromItsButton('Name DE')
-      fireEvent.click(within(panelOf('Name DE')).getByRole('button', { name: 'Next column ›' }))
+      fireEvent.click(within(panelOf('Name DE')).getByRole('button', { name: 'Next column' }))
 
       pressEscape()
 
@@ -573,18 +569,20 @@ describe('the mapping step', () => {
 
         expect(mockPreview).toHaveBeenCalledTimes(1)
         expect(unfit()).toContain('Notiz')
-        // a value that does not fit shows in the preview as invalid; it does not hold up the step
-        expect(canContinue()).toBe('true')
+        // the check would refuse the whole file for it: the step waits until the column fits or is left out
+        expect(canContinue()).toBe('false')
       })
 
-      it('still gets its answer after moving on to the next column', async () => {
+      it('still gets its answer after the panel is closed', async () => {
         mockPreview.mockResolvedValue(answer(true))
         renderStep()
         await addStepInPanel('Notiz', 'Note & remark')
         mockPreview.mockResolvedValue(answer(false))
 
-        fireEvent.click(within(panelOf('Notiz')).getByRole('button', { name: 'Next column ›' }))
+        fireEvent.click(within(panelOf('Notiz')).getByRole('button', { name: 'OK' }))
         await settle()
+
+        expect(screen.queryByRole('complementary')).toBeNull()
 
         expect(unfit()).toContain('Notiz')
       })
@@ -602,6 +600,9 @@ describe('the mapping step', () => {
         await settle()
 
         expect(unfit()).not.toContain('Notiz')
+        // "Preis" is still undecided
+        expect(canContinue()).toBe('false')
+        skip('Preis')
         expect(canContinue()).toBe('true')
       })
 
@@ -615,14 +616,14 @@ describe('the mapping step', () => {
         await settle()
 
         expect(unfit()).toContain('Notiz')
-        // the preview runs the steps again and names the values that fail
-        expect(canContinue()).toBe('true')
+        // the check would refuse the whole file for it: the step waits until the column fits or is left out
+        expect(canContinue()).toBe('false')
       })
 
       describe('and the file read again', () => {
         const steps = [{ type: 'loadAsset', settings: {} }]
         const answered = (fits: boolean): Mapping =>
-          setTransformations(chooseField(createMapping(inspected, objects, loaded), 'Notiz', 'note'), 'Notiz', steps, fits)
+          setTransformations(chooseField(skipColumn(createMapping(inspected, objects, loaded), 'Preis'), 'Notiz', 'note'), 'Notiz', steps, fits)
 
         it('is asked for again, as the answer was about the values read before', async () => {
           mockPreview.mockResolvedValue(answer(true))

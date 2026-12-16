@@ -57,7 +57,8 @@ export const dryRunParameters = ({
     matchColumn: chosen.matchColumn ?? '',
     matchField: chosen.matchBy === 'field' ? chosen.matchField : null,
     matchLanguage: chosen.matchLanguage,
-    newObjectsFolder: chosen.newObjectsFolder
+    newObjectsFolder: chosen.newObjectsFolder,
+    publishNewObjects: chosen.publishNew
   }
 
   if (mapWith === 'configuration' && configuration !== undefined) {
@@ -96,7 +97,7 @@ export const isSkipped = (row: CheckRow, mode: ErrorMode): boolean =>
   row.action === null || row.blocked || (mode === 'skip' && row.invalid.length > 0)
 
 /**
- * A field's cell: its value after the import, with the one before where the import changes it. A row the import
+ * A field's cell: its value after the import, with the one before where the import changes an object that exists. A row the import
  * cannot match, and a value its field cannot take, show what the file has.
  */
 export const cellText = (row: CheckRow, field: number): string => {
@@ -105,7 +106,8 @@ export const cellText = (row: CheckRow, field: number): string => {
     return ''
   }
   const after = value.new ?? ''
-  if (row.action === null || row.invalid.some((invalid) => invalid.field === field)) {
+  // a new object has no value before: the arrow would only say so
+  if (row.action === null || row.action === 'create' || row.invalid.some((invalid) => invalid.field === field)) {
     return after
   }
   if (value.old === value.new) {
@@ -127,15 +129,3 @@ export const rowTone = (row: CheckRow, mode: ErrorMode): RowTone => {
 
   return isSkipped(row, mode) ? 'error' : 'warning'
 }
-
-export const SHOWN_FIELDS = 2
-export const FOLD_SEPARATOR = ' · '
-
-/**
- * The grid shows the first fields in columns of their own; the others share one last column, so the preview fits
- * the tab however many fields a file maps.
- */
-export const foldedFields = <T>(fields: T[]): { shown: T[], folded: T[] } => ({
-  shown: fields.slice(0, SHOWN_FIELDS),
-  folded: fields.slice(SHOWN_FIELDS)
-})

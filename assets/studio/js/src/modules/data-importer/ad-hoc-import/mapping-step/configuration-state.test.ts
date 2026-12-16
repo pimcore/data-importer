@@ -74,7 +74,7 @@ const xlsxWithoutHeader: InspectedFile = {
 const byName = (given: Partial<ImportConfiguration> = {}): ImportConfiguration =>
   configuration({ columnsBy: 'name', matchColumn: 'SKU', columns: ['SKU', 'Name DE'], ...given })
 
-const objects: ObjectsSettings = { classId: 'CAR', matchBy: 'field', matchField: 'vin', matchColumn: '0', newObjectsFolder: null }
+const objects: ObjectsSettings = { classId: 'CAR', matchBy: 'field', matchField: 'vin', matchColumn: '0', newObjectsFolder: null, publishNew: false }
 
 describe('a configuration', () => {
   it('can be used when the server allows it and the file has its match column', () => {
@@ -229,7 +229,8 @@ describe('what the import works with', () => {
       matchField: 'name',
       matchLanguage: 'de',
       matchColumn: '1',
-      newObjectsFolder: '/Products/Imported'
+      newObjectsFolder: '/Products/Imported',
+      publishNew: false
     })
   })
 
@@ -246,7 +247,8 @@ describe('what the import works with', () => {
       matchField: undefined,
       matchLanguage: null,
       matchColumn: undefined,
-      newObjectsFolder: '/Products/Imported'
+      newObjectsFolder: '/Products/Imported',
+      publishNew: false
     })
   })
 
@@ -260,7 +262,8 @@ describe('what the import works with', () => {
       matchField: undefined,
       matchLanguage: null,
       matchColumn: '0',
-      newObjectsFolder: '/Products/Imported'
+      newObjectsFolder: '/Products/Imported',
+      publishNew: false
     })
   })
 

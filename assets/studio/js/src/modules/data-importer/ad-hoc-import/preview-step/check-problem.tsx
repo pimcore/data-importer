@@ -10,7 +10,7 @@
 
 import React from 'react'
 import { useTranslation } from '@pimcore/studio-ui-bundle/app'
-import { Alert, Button } from '@pimcore/studio-ui-bundle/components'
+import { Alert, Button, Flex } from '@pimcore/studio-ui-bundle/components'
 import { isRefusal, type CheckCall } from './check-state'
 
 export type CheckProblemKind =
@@ -30,7 +30,7 @@ export interface CheckProblemProps {
 }
 
 /**
- * What went wrong with the check, in words, with the one action that helps.
+ * What went wrong with the check, in words, with the action that helps.
  */
 export const CheckProblem = ({ problem, onRetry, onBack, onStartOver }: CheckProblemProps): React.JSX.Element => {
   const { t } = useTranslation()
@@ -40,11 +40,18 @@ export const CheckProblem = ({ problem, onRetry, onBack, onStartOver }: CheckPro
   let type: 'error' | 'warning' | 'info' = 'error'
   let action = t('data-importer.ad-hoc-import.preview.check.again')
   let onAction = onRetry
+  let retryToo = false
 
   switch (problem.kind) {
     case 'failed':
       message = t('data-importer.ad-hoc-import.preview.failed')
       description = problem.error ?? undefined
+      // most often the mapping is what failed, and the same mapping fails again: the way to correct it comes first
+      retryToo = onBack !== undefined
+      if (onBack !== undefined) {
+        action = t('data-importer.ad-hoc-import.preview.check.back-to-mapping')
+        onAction = onBack
+      }
       break
     case 'cancelled':
       message = t('data-importer.ad-hoc-import.preview.check.cancelled')
@@ -81,12 +88,23 @@ export const CheckProblem = ({ problem, onRetry, onBack, onStartOver }: CheckPro
   return (
     <Alert
       action={ (
-        <Button
-          onClick={ onAction }
-          size="small"
-        >
-          { action }
-        </Button>
+        <Flex gap="small">
+          <Button
+            onClick={ onAction }
+            size="small"
+          >
+            { action }
+          </Button>
+          { retryToo && (
+            <Button
+              onClick={ onRetry }
+              size="small"
+              type="text"
+            >
+              { t('data-importer.ad-hoc-import.preview.check.again') }
+            </Button>
+          ) }
+        </Flex>
       ) }
       description={ description }
       message={ message }

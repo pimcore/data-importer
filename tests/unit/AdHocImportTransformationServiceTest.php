@@ -17,6 +17,7 @@ use Codeception\Test\Unit;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileType;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Type\TransformationDataTypeService;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportTransformationCell;
+use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportStoredValuesParameters;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportTransformationParameters;
 use Pimcore\Bundle\DataImporterBundle\Schema\ClassAttributesResponse;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\AdHocImportTransformationService;
@@ -89,6 +90,45 @@ class AdHocImportTransformationServiceTest extends Unit
 
         $this->assertSame('numeric', $price->getConversion());
         $this->assertSame([['12.5'], ['3']], $this->items($price->getResults()));
+    }
+
+    public function testEveryMappedColumnIsAnsweredInOneRequestInTheOrderAskedFor(): void
+    {
+        $fileId = $this->storedCsv("sku;name;price\nA-1; Chair ;12.50\nA-2;Table;3\n");
+
+        $items = $this->service()->previewStoredValues(
+            $fileId,
+            new AdHocImportStoredValuesParameters(
+                'PROD',
+                [
+                    ['column' => 'price', 'field' => 'price', 'transformationPipeline' => []],
+                    ['column' => 'name', 'field' => 'name', 'transformationPipeline' => [['type' => 'trim']]],
+                ]
+            )
+        )->getItems();
+
+        $this->assertSame('numeric', $items[0]->getConversion());
+        $this->assertSame([['12.5'], ['3']], $this->items($items[0]->getResults()));
+        $this->assertSame([['Chair'], ['Table']], $this->items($items[1]->getResults()));
+    }
+
+    public function testOneColumnTheFileDoesNotHaveFailsTheWholeRequest(): void
+    {
+        $fileId = $this->storedCsv(self::CSV);
+
+        $this->expectException(NotFoundHttpException::class);
+        $this->expectExceptionMessage('Column Name not found');
+
+        $this->service()->previewStoredValues(
+            $fileId,
+            new AdHocImportStoredValuesParameters(
+                'PROD',
+                [
+                    ['column' => 'name', 'field' => 'name', 'transformationPipeline' => []],
+                    ['column' => 'Name', 'field' => 'name', 'transformationPipeline' => []],
+                ]
+            )
+        );
     }
 
     public function testTheFileIsReadUnderTheSettingsGiven(): void

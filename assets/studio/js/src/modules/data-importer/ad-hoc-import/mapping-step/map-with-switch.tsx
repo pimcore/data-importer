@@ -61,9 +61,8 @@ export const MapWithSwitch = ({ value, onChange, divided = false }: MapWithSwitc
         ] }
         value={ value }
       />
-      <Text type="secondary">
-        { t(value === 'here' ? 'data-importer.ad-hoc-import.mapping.map-here-hint' : 'data-importer.ad-hoc-import.configuration.replaces') }
-      </Text>
+      { /* mapping here needs no word on it, a configuration says what it replaces */ }
+      { value === 'configuration' && <Text type="secondary">{ t('data-importer.ad-hoc-import.configuration.replaces') }</Text> }
     </Flex>
   )
 }

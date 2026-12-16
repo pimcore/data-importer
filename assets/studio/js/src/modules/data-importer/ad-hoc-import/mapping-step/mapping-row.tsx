@@ -11,14 +11,15 @@
 import React from 'react'
 import { useTranslation } from '@pimcore/studio-ui-bundle/app'
 import { Button, Flex, Icon, LanguageSelection, Tag, Text } from '@pimcore/studio-ui-bundle/components'
-import { chooseField, type Mapping, type MappingField, type MappingRow } from './mapping-state'
+import { chooseField, fitsField, type Mapping, type MappingField, type MappingRow } from './mapping-state'
 import { chooseLanguage, freeLanguages } from './mapping-choices'
 import { canGoInto, takenFields } from './taken-fields'
 import { useStyles } from './mapping-row.styles'
 import { SparkleIcon } from './sparkle-icon'
 import { iconOf } from './field-icon'
 import { StoredAs } from './stored-as'
-import { type TransformationSource } from './transformations-editor'
+import { StatusDot } from './status-dot'
+import { type TransformationPreview } from './transformations-editor'
 
 const MAPPING = 'data-importer.ad-hoc-import.mapping'
 
@@ -44,8 +45,8 @@ export interface MappingRowViewProps {
   onOpenField: (column: string) => void
   onOpenTransformations?: (column: string) => void
   onSkip: (column: string) => void
-  // what the column's values run on to show what they are stored as; none, nothing is shown
-  source: TransformationSource | null
+  // what the column's first value is stored as, from the server
+  stored: TransformationPreview
 }
 
 type ChoiceDetailsProps = Pick<MappingRowViewProps, 'row' | 'mapping' | 'languages' | 'onChange' | 'onPickStoreKey'>
@@ -53,13 +54,14 @@ type ChoiceDetailsProps = Pick<MappingRowViewProps, 'row' | 'mapping' | 'languag
 // the store key and the language of the row's choice, each changeable; a language another column has is not offered
 const ChoiceDetails = ({ row, mapping, languages, onChange, onPickStoreKey }: ChoiceDetailsProps): React.JSX.Element | null => {
   const { t } = useTranslation()
+  const { styles } = useStyles()
   const { column, label, choice } = row
   if (choice === undefined) {
     return null
   }
 
   return (
-    <>
+    <span className={ styles.choiceDetails }>
       { choice.key !== undefined && (
         <Button
           aria-label={ t(`${MAPPING}.change-key`, { column: label, interpolation: { escapeValue: false } }) }
@@ -76,7 +78,7 @@ const ChoiceDetails = ({ row, mapping, languages, onChange, onPickStoreKey }: Ch
           selectedLanguage={ choice.language }
         />
       ) }
-    </>
+    </span>
   )
 }
 
@@ -85,7 +87,7 @@ type FieldCellProps = Pick<MappingRowViewProps, 'row' | 'mapping' | 'fields' | '
 const FieldCell = ({ row, mapping, fields, languages, onChange, onOpenField, onPickStoreKey }: FieldCellProps): React.JSX.Element => {
   const { t } = useTranslation()
   const { styles } = useStyles()
-  const { column, label, choice, suggestion, isMatch, auto } = row
+  const { column, label, choice, suggestion, isMatch, matchesKey, auto } = row
   const field = fields.find(({ key }) => key === choice?.field)
   const openLabel = t(`${MAPPING}.field-of`, { column: label, interpolation: { escapeValue: false } })
 
@@ -97,7 +99,7 @@ const FieldCell = ({ row, mapping, fields, languages, onChange, onOpenField, onP
         gap="small"
       >
         <span className={ styles.fieldIcon }><Icon value={ iconOf(field) } /></span>
-        <span className={ styles.fieldName }>{ field?.title ?? t(`${MAPPING}.object-id`) }</span>
+        <span className={ styles.fieldName }>{ field?.title ?? t(matchesKey === true ? 'data-importer.ad-hoc-import.objects.match-key' : `${MAPPING}.object-id`) }</span>
         <span className={ styles.crumb }>{ field?.group.join(' › ') }</span>
       </Flex>
     )
@@ -201,7 +203,7 @@ export const MappingRowView = ({
   onOpenField,
   onOpenTransformations,
   onSkip,
-  source
+  stored
 }: MappingRowViewProps): React.JSX.Element => {
   const { t } = useTranslation()
   const { styles } = useStyles()
@@ -214,7 +216,10 @@ export const MappingRowView = ({
       className={ isActive ? `${styles.row} ${styles.active}` : styles.row }
     >
       <div className={ styles.dotCell }>
-        <span className={ `${styles.dot} ${isMapped ? styles.dotMapped : styles.dotOpen}` } />
+        <StatusDot
+          fits={ fitsField(row, fields) }
+          isMapped={ isMapped }
+        />
       </div>
       <Flex
         className={ styles.cell }
@@ -264,8 +269,8 @@ export const MappingRowView = ({
       <div className={ styles.cell }>
         <StoredAs
           field={ fields.find(({ key }) => key === choice?.field) }
+          preview={ stored }
           row={ row }
-          source={ source }
         />
       </div>
       <div className={ styles.skip }>

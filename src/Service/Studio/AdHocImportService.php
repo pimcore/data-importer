@@ -20,6 +20,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\FileType;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\RefusalReason;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\SettingsInput;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Type\TransformationDataTypeService;
+use Pimcore\Bundle\DataImporterBundle\Resolver\Matching\RowMatcherFactory;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportFileResponse;
 use Pimcore\Bundle\DataImporterBundle\Schema\ClassAttributesResponse;
 use Pimcore\Bundle\DataImporterBundle\Service\Studio\Traits\CreatableClassTrait;
@@ -132,10 +133,14 @@ final readonly class AdHocImportService implements AdHocImportServiceInterface
             false
         );
 
-        $fields = new ClassAttributesResponse(array_values(array_filter(
-            $attributes->getAttributes(),
-            static fn (array $attribute): bool => $attribute['key'] !== self::OBJECT_TYPE_ATTRIBUTE
-        )));
+        // the key first: not a field of the class, the Studio names it itself
+        $fields = new ClassAttributesResponse([
+            ['key' => RowMatcherFactory::KEY, 'title' => 'Key', 'localized' => false],
+            ...array_values(array_filter(
+                $attributes->getAttributes(),
+                static fn (array $attribute): bool => $attribute['key'] !== self::OBJECT_TYPE_ATTRIBUTE
+            )),
+        ]);
         foreach ($attributes->getAdditionalAttributes() as $key => $value) {
             $fields->addAdditionalAttribute($key, $value);
         }

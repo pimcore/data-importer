@@ -9,6 +9,7 @@
  */
 
 import React, { useMemo } from 'react'
+import { kebabCase } from 'lodash'
 import { createStyles, useTranslation } from '@pimcore/studio-ui-bundle/app'
 import { ColumnPicker } from '@pimcore/studio-ui-bundle/components'
 import { buildFieldGroups } from './field-groups'
@@ -105,6 +106,7 @@ const useStyles = createStyles(({ token, css }) => ({
       content: '';
       flex: 0 0 6px;
       height: 6px;
+      margin-right: ${token.marginSM}px;
       border-radius: 50%;
       background: ${token.colorSuccess};
     }
@@ -121,18 +123,27 @@ export interface FieldPanelProps {
 }
 
 export const FieldPanel = ({ row, mapping, fields, languages, onPick }: FieldPanelProps): React.JSX.Element => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { styles } = useStyles()
   const taken = useMemo(() => takenFields(mapping.rows), [mapping.rows])
 
-  const groups = useMemo(() => buildFieldGroups(fields, (field) => ({
-    key: field.key,
-    label: field.mandatory
-      ? t('data-importer.ad-hoc-import.mapping.required-field', { field: field.title, interpolation: { escapeValue: false } })
-      : field.title,
-    disabled: !canGoInto(taken, field, row.column, languages),
-    meta: field
-  })), [row, fields, taken, languages, t])
+  const groups = useMemo(() => {
+    // the picker takes only text: the field's type follows its name in brackets, by Studio's own name for the type
+    const withType = (field: MappingField, label: string): string => {
+      const typeKey = `field-definition.${kebabCase(field.fieldType)}`
+
+      return field.fieldType !== '' && i18n.exists(typeKey) ? `${label} [${t(typeKey)}]` : label
+    }
+
+    return buildFieldGroups(fields, (field) => ({
+      key: field.key,
+      label: withType(field, field.mandatory
+        ? t('data-importer.ad-hoc-import.mapping.required-field', { field: field.title, interpolation: { escapeValue: false } })
+        : field.title),
+      disabled: !canGoInto(taken, field, row.column, languages),
+      meta: field
+    }))
+  }, [row, fields, taken, languages, t, i18n])
 
   return (
     <div className={ styles.picker }>

@@ -81,10 +81,13 @@ class AdHocImportDryRunParametersTest extends Unit
         $unknown = new AdHocImportDryRunParameters(1, 'CAR', 'path', '0');
 
         $this->assertCount(0, $validator->validate($none));
-        $this->assertSame(['matchBy'], array_map(
-            static fn (ConstraintViolationInterface $violation): string => $violation->getPropertyPath(),
-            [...$validator->validate($unknown)]
-        ));
+        $this->assertSame(
+            ['matchBy'],
+            array_map(
+                static fn (ConstraintViolationInterface $violation): string => $violation->getPropertyPath(),
+                [...$validator->validate($unknown)]
+            )
+        );
     }
 
     public function testWithoutFileSettingsTheFileIsReadWithItsDefaults(): void

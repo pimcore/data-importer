@@ -189,7 +189,7 @@ class AdHocImportRunEndToEndTest extends Unit
         $this->logInAs($this->user);
     }
 
-    public function testAFileIsImportedThroughTheQueueWithItsEventsResultAndNotification(): void
+    public function testAFileIsImportedThroughTheQueueWithItsEventsAndResultButNoNotification(): void
     {
         $fileId = $this->uploadedFile();
         $service = $this->tester->grabService(AdHocImportRunServiceInterface::class);
@@ -237,8 +237,8 @@ class AdHocImportRunEndToEndTest extends Unit
 
         $notifications = new NotificationListing();
         $notifications->setCondition('recipient = ?', [$this->user->getId()]);
-        $this->assertSame(1, $notifications->getTotalCount());
-        $this->assertStringContainsString('products.csv', $notifications->getNotifications()[0]->getTitle());
+        // the tab shows the result itself
+        $this->assertSame(0, $notifications->getTotalCount());
 
         $service->discard($fileId);
     }

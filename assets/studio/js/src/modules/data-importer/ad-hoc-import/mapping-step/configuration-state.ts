@@ -126,7 +126,8 @@ export const importObjects = (
       matchField: undefined,
       matchLanguage: null,
       matchColumn: objects.matchColumn,
-      newObjectsFolder: configuration.newObjectsFolder
+      newObjectsFolder: configuration.newObjectsFolder,
+      publishNew: objects.publishNew
     }
   }
 
@@ -139,7 +140,9 @@ export const importObjects = (
     matchColumn: configuration.matchColumn === null
       ? undefined
       : fileColumn(configuration, inspected, configuration.matchColumn),
-    newObjectsFolder: configuration.newObjectsFolder
+    newObjectsFolder: configuration.newObjectsFolder,
+    // the file step's choice, whatever the configuration publishes
+    publishNew: objects.publishNew
   }
 }
 

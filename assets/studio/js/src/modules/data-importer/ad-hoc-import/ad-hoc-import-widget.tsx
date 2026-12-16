@@ -13,6 +13,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createStyles, useTranslation } from '@pimcore/studio-ui-bundle/app'
 import { ApiError, GeneralError, trackError } from '@pimcore/studio-ui-bundle/modules/app'
 import { useWidgetManager } from '@pimcore/studio-ui-bundle/modules/widget-manager'
+import { useRefreshTree } from '@pimcore/studio-ui-bundle/modules/element'
 import {
   useBundleDataImporterAdHocImportDeleteFileMutation,
   useBundleDataImporterAdHocImportDiscardRunMutation,
@@ -26,10 +27,11 @@ import {
   useBundleDataImporterAdHocImportWithdrawRunMutation
 } from '../data-importer-api-slice-enhanced'
 import { type BundleDataImporterAdHocImportFileSettings } from '../data-importer-api-slice.gen'
-import { forgetImportTab, setImportTabState, titlePath, type AdHocImportWidgetProps } from './import-tab'
+import { forgetImportTab, setImportTabState, titleFolder, type AdHocImportWidgetProps } from './import-tab'
 import { settingsOf } from './file-step/file-settings'
 import { FileStep } from './file-step/file-step'
 import {
+  blockReason,
   canContinue,
   hasAcceptedExtension,
   initialObjects,
@@ -40,7 +42,7 @@ import {
   type ObjectsSettings
 } from './file-step/file-step-state'
 import { UploadAborted, UploadFailed, uploadFile, type RunningUpload } from './file-step/upload-file'
-import { canContinueMapping, createMapping, mappingBasis, rowCounts, withSamples, type Mapping, type MappingField } from './mapping-step/mapping-state'
+import { canContinueMapping, createMapping, mappingBasis, rowCounts, unfitRows, withSamples, type Mapping, type MappingField } from './mapping-step/mapping-state'
 import { withLanguages } from './mapping-step/mapping-choices'
 import { MappingStep } from './mapping-step/mapping-step'
 import { findConfiguration } from './mapping-step/configuration-state'
@@ -60,12 +62,22 @@ import { ImportFooter, PreviewFooter, StepFooter } from './dialog-footers'
 import { DialogSteps, STEPS } from './dialog-steps'
 import { DIALOG_PADDING } from './dialog-layout'
 
+// below this the steps and the footer no longer fit side by side
+const MIN_TAB_WIDTH = 760
+
 const useStyles = createStyles(({ token, css }) => ({
   // the steps on top and the footer at the bottom stay in view, the step between them takes the height left and scrolls
+  // a tab too narrow for the steps scrolls sideways as a whole instead of squeezing them
+  frame: css`
+    height: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+  `,
   tab: css`
     display: flex;
     flex-direction: column;
     height: 100%;
+    min-width: ${MIN_TAB_WIDTH}px;
     padding: 0 ${DIALOG_PADDING}px ${token.paddingSM}px;
     background: ${token.colorBgContainer};
   `,
@@ -80,6 +92,8 @@ const useStyles = createStyles(({ token, css }) => ({
   preview: css`
     display: flex;
     flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
     gap: ${token.marginSM}px;
   `,
   // the mapping step's table takes the height left and scrolls itself
@@ -354,22 +368,34 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
 
   const canMapOn = (): boolean => configurationMapping.mapWith === 'configuration'
     ? configurationMapping.canContinue
-    : mapping !== null && canContinueMapping(mapping)
+    : mapping !== null && canContinueMapping(mapping, fields)
 
   const canGoOn = step === 0
     ? !isInspecting && canContinue(phase, objects)
     : canMapOn()
+
+  // why Next is not open: the file step's reason, or a configuration the file does not fit; the mapping's own count says the rest
+  const blockedText = (): string | undefined => {
+    if (step === 0) {
+      const reason = isInspecting ? 'reading' : blockReason(phase, objects)
+      return reason === null ? undefined : t(`data-importer.ad-hoc-import.blocked.${reason}`)
+    }
+
+    return configurationMapping.mapWith === 'configuration' ? t('data-importer.ad-hoc-import.blocked.configuration') : undefined
+  }
 
   const onRemoveFile = (): void => {
     deleteStoredFile()
     reset()
   }
 
-  const back = (): void => {
-    // a check still going goes on; it is asked after again once the preview is back
+  // a check still going goes on; it is asked after again once the preview is back
+  const openStep = (earlier: number): void => {
     fileCheck.pause()
-    setStep(step - 1)
+    setStep(earlier)
   }
+
+  const back = (): void => { openStep(step - 1) }
 
   // the server no longer has the file: only a new upload helps
   const startOver = (): void => {
@@ -387,15 +413,13 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
       // a run still being started needs its file if the server takes it; a refused one leaves the file to nobody
       const fileId = inspectedFileId()
       if (runFileId === null && startingRun.current !== null && fileId !== null) {
-        void startingRun.current.then((started) => {
-          if (!started) {
-            void deleteFile({ fileId }).then((result) => {
-              if ('error' in result && result.error !== undefined) {
-                trackError(new ApiError(result.error))
-              }
-            })
-          }
-        })
+        void startingRun.current
+          .then(async (started) => started ? undefined : await deleteFile({ fileId }))
+          .then((result) => {
+            if (result !== undefined && 'error' in result && result.error !== undefined) {
+              trackError(new ApiError(result.error))
+            }
+          })
         return
       }
       // a running import goes on, with its file; once it has ended, nothing of it is needed any more
@@ -544,12 +568,12 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
   const fileInTitle = step === 0 ? undefined : (phase.kind === 'inspected' ? phase.file.name : waitingFile)
   const title = fileInTitle === undefined
     ? t('data-importer.ad-hoc-import.title', {
-        path: titlePath(target),
+        path: titleFolder(target),
         interpolation: { escapeValue: false }
       })
     : t('data-importer.ad-hoc-import.title-file', {
         file: fileInTitle,
-        path: titlePath(target),
+        path: titleFolder(target),
         interpolation: { escapeValue: false }
       })
   // until the server took the run, closing would drop the upload, the stored file or the check
@@ -586,15 +610,30 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
 
     return (
       <StepFooter
+        blocked={ blockedText() }
         canGoOn={ canGoOn }
         isFirstStep={ step === 0 }
         onBack={ back }
         onClose={ close }
         onNext={ step === 0 ? toMapping : toPreview }
         undecided={ step === 1 && configurationMapping.mapWith === 'here' && mapping !== null ? rowCounts(mapping).open : undefined }
+        unfit={ step === 1 && configurationMapping.mapWith === 'here' && mapping !== null ? unfitRows(mapping, fields).length : undefined }
       />
     )
   }
+
+  // the tree shows what the import saved: the folder it ran on and the one new objects went into
+  const { refreshTree } = useRefreshTree('data-object')
+  const doneRun = isDone(run) ? run : undefined
+  useEffect(() => {
+    if (doneRun === undefined) {
+      return
+    }
+    refreshTree(target.folderId)
+    if (doneRun.newObjectsFolderId !== target.folderId) {
+      refreshTree(doneRun.newObjectsFolderId)
+    }
+  }, [doneRun?.finishedAt])
 
   // every answer counts: a merge refused again answers 'decision' as before
   useEffect(() => {
@@ -623,13 +662,17 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
   }, [])
 
   return (
-    <div
-      className={ styles.tab }
-      data-ad-hoc-import-tab
-    >
-      <DialogSteps current={ isDone(run) ? STEPS.length : step } />
-      <div className={ styles.step }>
-        { step === 0 && (
+    <div className={ styles.frame }>
+      <div
+        className={ styles.tab }
+        data-ad-hoc-import-tab
+      >
+        <DialogSteps
+          current={ isDone(run) ? STEPS.length : step }
+          onOpen={ step < IMPORT_STEP ? openStep : undefined }
+        />
+        <div className={ styles.step }>
+          { step === 0 && (
           <FileStep
             isInspecting={ isInspecting }
             objects={ objects }
@@ -639,8 +682,8 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
             onSettingsChange={ onSettingsChange }
             phase={ phase }
           />
-        ) }
-        { step === 1 && objects.classId !== undefined && (
+          ) }
+          { step === 1 && objects.classId !== undefined && (
           <div className={ styles.mappingStep }>
             <MappingStep
               classId={ objects.classId }
@@ -654,8 +697,8 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
               source={ transformationSource }
             />
           </div>
-        ) }
-        { step === IMPORT_STEP && (phase.kind === 'inspected' || runFileId !== null) && (
+          ) }
+          { step === IMPORT_STEP && (phase.kind === 'inspected' || runFileId !== null) && (
           <ImportStep
             fileId={ runFileId ?? inspectedFileId() ?? '' }
             onShowList={ showList }
@@ -663,10 +706,11 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
             total={ importCount }
             waitingFile={ waitingFile }
           />
-        ) }
-        { step === 2 && previewBody() }
+          ) }
+          { step === 2 && previewBody() }
+        </div>
+        { footer() }
       </div>
-      { footer() }
     </div>
   )
 }

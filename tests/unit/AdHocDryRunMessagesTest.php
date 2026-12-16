@@ -38,7 +38,7 @@ class AdHocDryRunMessagesTest extends Unit
     ): void {
         $message = static::englishMessages()->rowError(
             new RowMatch($outcome, 'A/1', firstRow: $firstRow),
-            'Object ID',
+            'Data object ID',
             '/target',
             '/new',
             new User()
@@ -52,16 +52,16 @@ class AdHocDryRunMessagesTest extends Unit
         return [
             'invalid match value' => [
                 RowMatchOutcome::InvalidValue,
-                'Object ID “A/1” is no value objects can be matched by',
+                'Data object ID “A/1” is not a value that data objects can be matched by',
             ],
-            'unknown object id' => [RowMatchOutcome::UnknownObjectId, 'No object has the ID A/1'],
+            'unknown object id' => [RowMatchOutcome::UnknownObjectId, 'No data object has the ID A/1'],
             'other class' => [
                 RowMatchOutcome::OtherClass,
-                'The ID A/1 belongs to a folder or an object of another class',
+                'The ID A/1 belongs to a folder or a data object of another class',
             ],
             'key taken in the file' => [
                 RowMatchOutcome::KeyTaken,
-                'Row 3 already creates an object named A-1',
+                'Row 3 already creates a data object named A-1',
                 3,
             ],
         ];
@@ -100,7 +100,7 @@ class AdHocDryRunMessagesTest extends Unit
     public function testAnObjectTheUserMayNotViewIsSaidWithoutWhereItLies(): void
     {
         $this->assertSame(
-            'You may not view the object with sku A/1',
+            'You may not view the data object with sku A/1',
             static::englishMessages()->notViewable('sku', 'A/1', new User())
         );
     }
@@ -109,7 +109,7 @@ class AdHocDryRunMessagesTest extends Unit
     {
         $messages = static::englishMessages();
 
-        $this->assertSame('Object ID', $messages->objectIdLabel(new User()));
+        $this->assertSame('Data object ID', $messages->objectIdLabel(new User()));
         $this->assertSame('Row', $messages->columnName('row', new User()));
         $this->assertSame('Error', $messages->columnName('error', new User()));
     }

@@ -53,7 +53,7 @@ final readonly class ObjectRef
 
     private static function validToken(string $token): string
     {
-        if (preg_match('/^[A-Za-z0-9._-]{1,80}$/D', $token) !== 1) {
+        if (preg_match('/^[\w.-]{1,80}$/Du', $token) !== 1) {
             throw new InvalidArgumentException(
                 sprintf('"%s" is no token: use letters, digits, ".", "_" and "-", at most 80.', $token)
             );
