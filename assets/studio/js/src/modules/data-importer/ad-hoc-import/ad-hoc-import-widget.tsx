@@ -80,6 +80,7 @@ const useStyles = createStyles(({ token, css }) => ({
     min-width: ${MIN_TAB_WIDTH}px;
     padding: 0 ${DIALOG_PADDING}px ${token.paddingSM}px;
     background: ${token.colorBgContainer};
+    color: ${token.colorText};
   `,
   step: css`
     display: flex;
