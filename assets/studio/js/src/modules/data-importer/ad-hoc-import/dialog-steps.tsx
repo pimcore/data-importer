@@ -62,10 +62,12 @@ const useStyles = createStyles(({ token, css }) => ({
 export interface DialogStepsProps {
   // past the last step once the import has ended
   current: number
+  // a step done before can be opened again to correct it; none once the import has started
+  onOpen?: (step: number) => void
 }
 
 // the steps head the tab, set off from the step below by a line across it
-export const DialogSteps = ({ current }: DialogStepsProps): React.JSX.Element => {
+export const DialogSteps = ({ current, onOpen }: DialogStepsProps): React.JSX.Element => {
   const { t } = useTranslation()
   const { styles } = useStyles()
 
@@ -74,7 +76,11 @@ export const DialogSteps = ({ current }: DialogStepsProps): React.JSX.Element =>
       <div className={ styles.steps }>
         <Steps
           current={ current }
-          items={ STEPS.map((name) => ({ title: t(`data-importer.ad-hoc-import.step.${name}`) })) }
+          items={ STEPS.map((name, index) => ({
+            title: t(`data-importer.ad-hoc-import.step.${name}`),
+            disabled: onOpen === undefined || index >= current
+          })) }
+          onChange={ onOpen === undefined ? undefined : (step) => { if (step < current) onOpen(step) } }
           size="small"
         />
       </div>

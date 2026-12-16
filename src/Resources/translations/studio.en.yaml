@@ -380,7 +380,6 @@ data-importer.ad-hoc-import.settings.escape: Escape
 data-importer.ad-hoc-import.settings.sheet: Sheet
 data-importer.ad-hoc-import.settings.column-names: Column names
 data-importer.ad-hoc-import.settings.in-first-row: in the first row
-data-importer.ad-hoc-import.first-rows.more-columns: '+{{count}} more'
 data-importer.ad-hoc-import.objects.title: Objects
 data-importer.ad-hoc-import.objects.class: Class
 data-importer.ad-hoc-import.objects.match-by: Match existing objects by
@@ -444,6 +443,9 @@ data-importer.ad-hoc-import.mapping.skip-column: 'Don’t import {{column}}'
 data-importer.ad-hoc-import.mapping.undecided: '{{count}} columns not decided yet: choose a field or “Don’t import”'
 data-importer.ad-hoc-import.mapping.undecided-one: '1 column not decided yet: choose a field or “Don’t import”'
 data-importer.ad-hoc-import.mapping.all-decided: Every column is decided
+data-importer.ad-hoc-import.mapping.unfit: '{{count}} columns cannot go into their field: add a transformation, choose another field or “Don’t import”'
+data-importer.ad-hoc-import.mapping.unfit-one: '1 column cannot go into its field: add a transformation, choose another field or “Don’t import”'
+data-importer.ad-hoc-import.mapping.does-not-fit: Cannot go into its field yet
 data-importer.ad-hoc-import.mapping.panel.aria: 'Column {{column}}'
 data-importer.ad-hoc-import.mapping.panel.column: Column
 data-importer.ad-hoc-import.mapping.panel.previous: Previous column

@@ -13,6 +13,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createStyles, useTranslation } from '@pimcore/studio-ui-bundle/app'
 import { ApiError, GeneralError, trackError } from '@pimcore/studio-ui-bundle/modules/app'
 import { useWidgetManager } from '@pimcore/studio-ui-bundle/modules/widget-manager'
+import { useRefreshTree } from '@pimcore/studio-ui-bundle/modules/element'
 import {
   useBundleDataImporterAdHocImportDeleteFileMutation,
   useBundleDataImporterAdHocImportDiscardRunMutation,
@@ -40,7 +41,7 @@ import {
   type ObjectsSettings
 } from './file-step/file-step-state'
 import { UploadAborted, UploadFailed, uploadFile, type RunningUpload } from './file-step/upload-file'
-import { canContinueMapping, createMapping, mappingBasis, rowCounts, withSamples, type Mapping, type MappingField } from './mapping-step/mapping-state'
+import { canContinueMapping, createMapping, mappingBasis, rowCounts, unfitRows, withSamples, type Mapping, type MappingField } from './mapping-step/mapping-state'
 import { withLanguages } from './mapping-step/mapping-choices'
 import { MappingStep } from './mapping-step/mapping-step'
 import { findConfiguration } from './mapping-step/configuration-state'
@@ -80,6 +81,8 @@ const useStyles = createStyles(({ token, css }) => ({
   preview: css`
     display: flex;
     flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
     gap: ${token.marginSM}px;
   `,
   // the mapping step's table takes the height left and scrolls itself
@@ -354,7 +357,7 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
 
   const canMapOn = (): boolean => configurationMapping.mapWith === 'configuration'
     ? configurationMapping.canContinue
-    : mapping !== null && canContinueMapping(mapping)
+    : mapping !== null && canContinueMapping(mapping, fields)
 
   const canGoOn = step === 0
     ? !isInspecting && canContinue(phase, objects)
@@ -365,11 +368,13 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
     reset()
   }
 
-  const back = (): void => {
-    // a check still going goes on; it is asked after again once the preview is back
+  // a check still going goes on; it is asked after again once the preview is back
+  const openStep = (earlier: number): void => {
     fileCheck.pause()
-    setStep(step - 1)
+    setStep(earlier)
   }
+
+  const back = (): void => { openStep(step - 1) }
 
   // the server no longer has the file: only a new upload helps
   const startOver = (): void => {
@@ -592,9 +597,23 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
         onClose={ close }
         onNext={ step === 0 ? toMapping : toPreview }
         undecided={ step === 1 && configurationMapping.mapWith === 'here' && mapping !== null ? rowCounts(mapping).open : undefined }
+        unfit={ step === 1 && configurationMapping.mapWith === 'here' && mapping !== null ? unfitRows(mapping, fields).length : undefined }
       />
     )
   }
+
+  // the tree shows what the import saved: the folder it ran on and the one new objects went into
+  const { refreshTree } = useRefreshTree('data-object')
+  const doneRun = isDone(run) ? run : undefined
+  useEffect(() => {
+    if (doneRun === undefined) {
+      return
+    }
+    refreshTree(target.folderId)
+    if (doneRun.newObjectsFolderId !== target.folderId) {
+      refreshTree(doneRun.newObjectsFolderId)
+    }
+  }, [doneRun?.finishedAt])
 
   // every answer counts: a merge refused again answers 'decision' as before
   useEffect(() => {
@@ -627,7 +646,10 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
       className={ styles.tab }
       data-ad-hoc-import-tab
     >
-      <DialogSteps current={ isDone(run) ? STEPS.length : step } />
+      <DialogSteps
+        current={ isDone(run) ? STEPS.length : step }
+        onOpen={ step < IMPORT_STEP ? openStep : undefined }
+      />
       <div className={ styles.step }>
         { step === 0 && (
           <FileStep

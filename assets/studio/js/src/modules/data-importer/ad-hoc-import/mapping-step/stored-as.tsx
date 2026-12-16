@@ -10,6 +10,7 @@
 
 import React from 'react'
 import { createStyles, useTranslation } from '@pimcore/studio-ui-bundle/app'
+import { Skeleton } from '@pimcore/studio-ui-bundle/components'
 import { type MappingField, type MappingRow } from './mapping-state'
 import {
   cellText,
@@ -79,7 +80,16 @@ export const StoredAs = ({ row, field, source }: StoredAsProps): React.JSX.Eleme
   // a classification store key has no type the server knows here, and the match column goes into no field
   const runs = field !== undefined && !row.isMatch && row.choice?.key === undefined
   const { answer, isLoading } = useTransformationPreview({ row, field: runs ? field : undefined, source, steps: row.transformations })
-  const stored = isLoading ? null : storedValueOf(t, answer)
+  if (runs && isLoading) {
+    return (
+      <Skeleton
+        active
+        paragraph={ false }
+        title={ { width: '80%', style: { margin: 0 } } }
+      />
+    )
+  }
+  const stored = storedValueOf(t, answer)
 
   if (stored === null) {
     return null

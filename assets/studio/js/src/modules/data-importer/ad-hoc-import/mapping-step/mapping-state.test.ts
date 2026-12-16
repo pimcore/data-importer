@@ -315,29 +315,29 @@ describe('going on', () => {
   const mapping = createMapping(inspected, objects, loaded)
 
   it('needs a column to import beside the match column', () => {
-    expect(canContinueMapping(mapping)).toBe(true)
+    expect(canContinueMapping(mapping, fields)).toBe(true)
 
     const onlyMatch = ['Name DE', 'Name EN', 'Preis', 'Notiz'].reduce(skipColumn, mapping)
-    expect(canContinueMapping(onlyMatch)).toBe(false)
-    expect(canContinueMapping(chooseField(restoreColumn(onlyMatch, 'Notiz'), 'Notiz', 'price'))).toBe(true)
+    expect(canContinueMapping(onlyMatch, fields)).toBe(false)
+    expect(canContinueMapping(chooseField(restoreColumn(onlyMatch, 'Notiz'), 'Notiz', 'price'), fields)).toBe(true)
   })
 
-  // its values show in the preview as invalid, so the column is no reason to stay
-  it('goes on with a column that does not fit its field', () => {
+  // the check refuses the whole file for it, so the column has to fit or be left out first
+  it('stays with a column that does not fit its field until it does or is not imported', () => {
     const image = chooseField(mapping, 'Notiz', 'image')
     expect(unfitRows(image, fields).map(({ column }) => column)).toEqual(['Notiz'])
-    expect(canContinueMapping(image)).toBe(true)
+    expect(canContinueMapping(image, fields)).toBe(false)
 
-    expect(canContinueMapping(setTransformations(image, 'Notiz', [{ type: 'loadAsset', settings: { loadStrategy: 'path' } }], true))).toBe(true)
-    expect(canContinueMapping(skipColumn(image, 'Notiz'))).toBe(true)
+    expect(canContinueMapping(setTransformations(image, 'Notiz', [{ type: 'loadAsset', settings: { loadStrategy: 'path' } }], true), fields)).toBe(true)
+    expect(canContinueMapping(skipColumn(image, 'Notiz'), fields)).toBe(true)
   })
 
   it('waits for the answer to steps not answered yet', () => {
     const steps = [{ type: 'trim', settings: { mode: 'both' } }]
     const pending = setTransformations(chooseField(mapping, 'Notiz', 'price'), 'Notiz', steps, undefined)
-    expect(canContinueMapping(pending)).toBe(false)
-    expect(canContinueMapping(setTransformations(pending, 'Notiz', steps, true))).toBe(true)
-    expect(canContinueMapping(setTransformations(pending, 'Notiz', [], undefined))).toBe(true)
+    expect(canContinueMapping(pending, fields)).toBe(false)
+    expect(canContinueMapping(setTransformations(pending, 'Notiz', steps, true), fields)).toBe(true)
+    expect(canContinueMapping(setTransformations(pending, 'Notiz', [], undefined), fields)).toBe(true)
   })
 })
 

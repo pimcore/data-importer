@@ -67,12 +67,10 @@ describe('ObjectsPanel', () => {
     let objects: ObjectsSettings = { ...initialObjects, classId: 'PROD' }
     render(<Stateful onObjects={ (next) => { objects = next } } />)
 
-    expect(screen.getAllByRole('radio').map((radio) => radio.textContent)).toEqual(['Object ID', 'Field', 'Don\'t match'])
-    expect(screen.getByText('Found objects are updated where they are.')).toBeTruthy()
+    // a file of new objects is the most common: not matching comes first and is chosen to begin with
+    expect(screen.getAllByRole('radio').map((radio) => radio.textContent)).toEqual(['Don\'t match', 'Object ID', 'Field'])
+    expect(screen.getByRole('radio', { name: 'Don\'t match' }).getAttribute('aria-checked')).toBe('true')
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Don\'t match' }))
-
-    expect(objects.matchBy).toBe('none')
     expect(screen.getByRole('radio', { name: 'Don\'t match' }).getAttribute('aria-checked')).toBe('true')
     expect(screen.queryByRole('combobox', { name: 'Field' })).toBeNull()
     expect(screen.getByText('Each row creates a new object, named by the column\'s value.')).toBeTruthy()
@@ -87,6 +85,8 @@ describe('ObjectsPanel', () => {
 
   it('matches by a field from a column', () => {
     render(<Stateful onObjects={ () => {} } />)
+    fireEvent.click(screen.getByRole('radio', { name: 'Field' }))
+    expect(screen.getByText('Found objects are updated where they are.')).toBeTruthy()
 
     expect(screen.getByRole('combobox', { name: 'Field' })).toBeTruthy()
     expect(screen.getByRole('combobox', { name: 'from column' })).toBeTruthy()

@@ -380,7 +380,6 @@ data-importer.ad-hoc-import.settings.escape: Escape-teken
 data-importer.ad-hoc-import.settings.sheet: Blad
 data-importer.ad-hoc-import.settings.column-names: Kolomnamen
 data-importer.ad-hoc-import.settings.in-first-row: in de eerste rij
-data-importer.ad-hoc-import.first-rows.more-columns: '+{{count}} meer'
 data-importer.ad-hoc-import.objects.title: Objecten
 data-importer.ad-hoc-import.objects.class: Klasse
 data-importer.ad-hoc-import.objects.match-by: Bestaande objecten matchen op
@@ -444,6 +443,9 @@ data-importer.ad-hoc-import.mapping.skip-column: '{{column}} niet importeren'
 data-importer.ad-hoc-import.mapping.undecided: '{{count}} kolommen nog niet beslist: kies een veld of “Niet importeren”'
 data-importer.ad-hoc-import.mapping.undecided-one: '1 kolom nog niet beslist: kies een veld of “Niet importeren”'
 data-importer.ad-hoc-import.mapping.all-decided: Over elke kolom is beslist
+data-importer.ad-hoc-import.mapping.unfit: '{{count}} kolommen passen niet in hun veld: voeg een transformatie toe, kies een ander veld of “Niet importeren”'
+data-importer.ad-hoc-import.mapping.unfit-one: '1 kolom past niet in zijn veld: voeg een transformatie toe, kies een ander veld of “Niet importeren”'
+data-importer.ad-hoc-import.mapping.does-not-fit: Past nog niet in zijn veld
 data-importer.ad-hoc-import.mapping.panel.aria: 'Kolom {{column}}'
 data-importer.ad-hoc-import.mapping.panel.column: Kolom
 data-importer.ad-hoc-import.mapping.panel.previous: Vorige kolom

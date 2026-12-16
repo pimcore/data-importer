@@ -380,7 +380,6 @@ data-importer.ad-hoc-import.settings.escape: Escape-tegn
 data-importer.ad-hoc-import.settings.sheet: Ark
 data-importer.ad-hoc-import.settings.column-names: Kolonnenavn
 data-importer.ad-hoc-import.settings.in-first-row: i første rad
-data-importer.ad-hoc-import.first-rows.more-columns: '+{{count}} til'
 data-importer.ad-hoc-import.objects.title: Objekter
 data-importer.ad-hoc-import.objects.class: Klasse
 data-importer.ad-hoc-import.objects.match-by: Match eksisterende objekter etter
@@ -444,6 +443,9 @@ data-importer.ad-hoc-import.mapping.skip-column: 'Ikke importer {{column}}'
 data-importer.ad-hoc-import.mapping.undecided: '{{count}} kolonner er ikke avgjort ennå: velg et felt eller «Ikke importer»'
 data-importer.ad-hoc-import.mapping.undecided-one: '1 kolonne er ikke avgjort ennå: velg et felt eller «Ikke importer»'
 data-importer.ad-hoc-import.mapping.all-decided: Alle kolonner er avgjort
+data-importer.ad-hoc-import.mapping.unfit: '{{count}} kolonner passer ikke i feltet sitt: legg til en transformasjon, velg et annet felt eller «Ikke importer»'
+data-importer.ad-hoc-import.mapping.unfit-one: '1 kolonne passer ikke i feltet sitt: legg til en transformasjon, velg et annet felt eller «Ikke importer»'
+data-importer.ad-hoc-import.mapping.does-not-fit: Passer ikke i feltet sitt ennå
 data-importer.ad-hoc-import.mapping.panel.aria: 'Kolonne {{column}}'
 data-importer.ad-hoc-import.mapping.panel.column: Kolonne
 data-importer.ad-hoc-import.mapping.panel.previous: Forrige kolonne

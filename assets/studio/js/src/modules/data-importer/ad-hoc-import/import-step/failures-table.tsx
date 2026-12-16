@@ -53,7 +53,6 @@ export const FailuresTable = ({ run, why }: { run: ImportRun, why: string }): Re
   return (
     <Grid
       autoWidth
-      className={ styles.failures }
       columns={ columns }
       data={ run.failures }
       setRowId={ (failure: ImportRunFailure) => String(failure.row) }

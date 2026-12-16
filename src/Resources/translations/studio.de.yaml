@@ -380,7 +380,6 @@ data-importer.ad-hoc-import.settings.escape: Escape-Zeichen
 data-importer.ad-hoc-import.settings.sheet: Tabellenblatt
 data-importer.ad-hoc-import.settings.column-names: Spaltennamen
 data-importer.ad-hoc-import.settings.in-first-row: in der ersten Zeile
-data-importer.ad-hoc-import.first-rows.more-columns: '+{{count}} weitere'
 data-importer.ad-hoc-import.objects.title: Objekte
 data-importer.ad-hoc-import.objects.class: Klasse
 data-importer.ad-hoc-import.objects.match-by: Vorhandene Objekte abgleichen über
@@ -444,6 +443,9 @@ data-importer.ad-hoc-import.mapping.skip-column: '{{column}} nicht importieren'
 data-importer.ad-hoc-import.mapping.undecided: '{{count}} Spalten noch nicht entschieden: Wählen Sie ein Feld oder „Nicht importieren“'
 data-importer.ad-hoc-import.mapping.undecided-one: '1 Spalte noch nicht entschieden: Wählen Sie ein Feld oder „Nicht importieren“'
 data-importer.ad-hoc-import.mapping.all-decided: Alle Spalten sind entschieden
+data-importer.ad-hoc-import.mapping.unfit: '{{count}} Spalten passen nicht in ihr Feld: Fügen Sie eine Transformation hinzu, wählen Sie ein anderes Feld oder „Nicht importieren“'
+data-importer.ad-hoc-import.mapping.unfit-one: '1 Spalte passt nicht in ihr Feld: Fügen Sie eine Transformation hinzu, wählen Sie ein anderes Feld oder „Nicht importieren“'
+data-importer.ad-hoc-import.mapping.does-not-fit: Passt noch nicht in sein Feld
 data-importer.ad-hoc-import.mapping.panel.aria: 'Spalte {{column}}'
 data-importer.ad-hoc-import.mapping.panel.column: Spalte
 data-importer.ad-hoc-import.mapping.panel.previous: Vorherige Spalte

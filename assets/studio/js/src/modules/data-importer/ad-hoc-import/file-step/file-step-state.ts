@@ -34,7 +34,8 @@ export interface ObjectsSettings {
   newObjectsFolder: string | null
 }
 
-export const initialObjects: ObjectsSettings = { matchBy: 'field', newObjectsFolder: null }
+// a file of new objects is the most common one: nothing to match until asked for
+export const initialObjects: ObjectsSettings = { matchBy: 'none', newObjectsFolder: null }
 
 export const ACCEPTED_EXTENSIONS = ['.xlsx', '.csv']
 

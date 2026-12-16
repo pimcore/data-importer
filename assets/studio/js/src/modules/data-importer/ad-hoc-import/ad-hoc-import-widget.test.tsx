@@ -68,7 +68,11 @@ jest.mock('../data-importer-api-slice-enhanced', () => ({
   // the side panel runs a column's values through the server; these tests stop before an answer counts
   useBundleDataImporterAdHocImportPreviewTransformationsMutation: () => [async () => await new Promise(() => {})]
 }))
-jest.mock('@pimcore/studio-ui-bundle/modules/element', () => ({ useElementHelper: () => ({ openElement: jest.fn() }) }))
+const mockRefreshTree = jest.fn()
+jest.mock('@pimcore/studio-ui-bundle/modules/element', () => ({
+  useElementHelper: () => ({ openElement: jest.fn() }),
+  useRefreshTree: () => ({ refreshTree: mockRefreshTree })
+}))
 jest.mock('@pimcore/studio-ui-bundle/modules/widget-manager', () => ({
   useWidgetManager: () => ({ openMainWidget: mockOpenMainWidget, closeWidget: (id: string) => mockCloseWidget(id) })
 }))
@@ -147,13 +151,19 @@ interface Running {
 const TAB_ID = 'data-importer-ad-hoc-import-1'
 let unmountTab = (): void => {}
 
-const renderTab = (folderPath = '/Products/Outdoor'): void => {
+// most tests find the objects by a field; the tab itself starts without matching
+const renderTab = (folderPath = '/Products/Outdoor', { matchByField = true } = {}): void => {
   unmountTab = render(
     <AdHocImportWidget
       tabId={ TAB_ID }
       target={ { folderId: 77, folderPath, folderLabel: 'Home' } }
     />
   ).unmount
+  // a tab that opens on a waiting import shows no file step
+  const field = screen.queryByRole('radio', { name: 'Field' })
+  if (matchByField && field !== null) {
+    fireEvent.click(field)
+  }
 }
 
 // Studio unmounts a tab's widget as the tab closes, from its title once confirmed where the import is in progress
@@ -188,7 +198,8 @@ const mappingAnswer = {
   fields: [
     { key: 'sku', title: 'SKU', localized: false, mandatory: false, transformationResultType: 'default', takesColumnAsIs: true, group: ['Product'], classificationStore: false },
     { key: 'title', title: 'Title', localized: false, mandatory: false, transformationResultType: 'default', takesColumnAsIs: true, group: ['Product'], classificationStore: false },
-    { key: 'image', title: 'Image', localized: false, mandatory: false, transformationResultType: 'asset', takesColumnAsIs: false, group: ['Product'], classificationStore: false }
+    { key: 'image', title: 'Image', localized: false, mandatory: false, transformationResultType: 'asset', takesColumnAsIs: false, group: ['Product'], classificationStore: false },
+    { key: 'subtitle', title: 'Subtitle', localized: false, mandatory: false, transformationResultType: 'default', takesColumnAsIs: true, group: ['Product'], classificationStore: false }
   ],
   suggestions: [{
     sourceIndex: 'Bezeichnung',
@@ -800,7 +811,7 @@ describe('a read that fails while the file may still be there', () => {
 })
 
 describe('an XLSX the server read', () => {
-  it('offers its sheets and says how many columns the first rows leave out', async () => {
+  it('offers its sheets and shows every column of the first rows', async () => {
     renderTab()
 
     await dropAndRead(xlsx, 'northhike-autumn.xlsx', 84000)
@@ -809,18 +820,18 @@ describe('an XLSX the server read', () => {
     expect(screen.queryByLabelText('Delimiter')).toBeNull()
     expect(screen.getByLabelText<HTMLSelectElement>('Sheet').value).toBe('Products')
     expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
-      'Column 0', 'Column 1', 'Column 2', 'Column 3', 'Column 4', 'Column 5', '+8 more'
+      ...Array.from({ length: 14 }, (_, position) => `Column ${position}`)
     ])
   })
 
-  it('shows the values of the first rows up to the left-out columns, whose own cell stays empty', async () => {
+  it('shows the values of the first rows in every column', async () => {
     const values = Array.from({ length: 14 }, (_, position) => `value ${position}`)
     renderTab()
 
     await dropAndRead({ ...xlsx, firstRows: [values] }, 'northhike-autumn.xlsx', 84000)
 
     expect(within(screen.getAllByRole('row')[1]).getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
-      'value 0', 'value 1', 'value 2', 'value 3', 'value 4', 'value 5', ''
+      ...values
     ])
   })
 
@@ -1116,7 +1127,9 @@ describe('the mapping step', () => {
 
     await act(async () => { answer({ data: mappingAnswer }) })
 
-    expect(document.querySelector('[aria-busy="true"]')).toBeNull()
+    // the table is there; only what a column is stored as may still load, in its own cell
+    const rows = screen.getByRole('list', { name: 'Columns of the file' })
+    expect([...document.querySelectorAll('[aria-busy="true"]')].filter((busy) => !rows.contains(busy))).toEqual([])
   })
 
   it('goes on to the preview once a column is imported', async () => {
@@ -1134,17 +1147,21 @@ describe('the mapping step', () => {
     expect(screen.getByText('Preview', { selector: 'li' }).getAttribute('aria-current')).toBe('step')
   })
 
-  // the preview shows its values as invalid, so it does not hold up the step
-  it('goes on with a column whose values do not fit its field, and offers its transformations', async () => {
+  // the check refuses the whole file for such a column, so the step holds until it fits or is left out
+  it('holds on a column whose values do not fit its field, marks it and offers its transformations', async () => {
     await toMapping()
 
     pickField('Bezeichnung', 'Image')
 
-    expect((nextButton() as HTMLButtonElement).disabled).toBe(false)
-    // its dot stays the one of a mapped column, no notice over the table
-    expect(screen.queryByTitle('Needs a transformation')).toBeNull()
-    expect(screen.queryByText(/do not fit their field/)).toBeNull()
+    expect((nextButton() as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByRole('img', { name: 'Cannot go into its field yet' })).toBeTruthy()
+    expect(screen.getByText('1 column cannot go into its field: add a transformation, choose another field or “Don’t import”')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Transformations of Bezeichnung' })).toBeTruthy()
+
+    pickField('Bezeichnung', 'Title')
+
+    expect((nextButton() as HTMLButtonElement).disabled).toBe(false)
+    expect(screen.queryByRole('img', { name: 'Cannot go into its field yet' })).toBeNull()
   })
 
   it('keeps the mapping when going back and on with nothing changed', async () => {
@@ -1493,6 +1510,10 @@ describe('the preview step', () => {
     expect(importButton().textContent).toBe('Import 0 objects')
     expect(importButton().disabled).toBe(true)
     expect(within(alert).getByRole('button', { name: 'Check again' })).toBeTruthy()
+
+    // most often the mapping is what fails: the way back to it comes first
+    fireEvent.click(within(alert).getByRole('button', { name: 'Back to mapping' }))
+    expect(screen.getByText('Mapping', { selector: 'li' }).getAttribute('aria-current')).toBe('step')
   })
 
   it('says in words when the server does not answer the start, instead of an empty step', async () => {
@@ -1542,7 +1563,7 @@ describe('the preview step', () => {
 
     summary = undefined
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
-    pickField('Bezeichnung', 'Image')
+    pickField('Bezeichnung', 'Subtitle')
     await act(async () => { fireEvent.click(nextButton()) })
     await settle()
 
@@ -1567,6 +1588,15 @@ describe('the preview step', () => {
     expect(importButton().disabled).toBe(true)
   })
 
+  it('opens an earlier step from the steps on top, and none past the current one', async () => {
+    await toPreview()
+
+    expect(within(screen.getByText('Import', { selector: 'li' })).queryByRole('button')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'File' }))
+
+    expect(screen.getByText('File', { selector: 'li' }).getAttribute('aria-current')).toBe('step')
+  })
+
   it('keeps the check of an unchanged mapping on the way back and on, and checks a changed one anew', async () => {
     await toPreview()
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
@@ -1580,7 +1610,7 @@ describe('the preview step', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Don’t import Bezeichnung' }))
     fireEvent.click(screen.getByRole('button', { name: /Not imported \(1\)/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Restore Bezeichnung' }))
-    pickField('Bezeichnung', 'Image')
+    pickField('Bezeichnung', 'Subtitle')
     await act(async () => { fireEvent.click(nextButton()) })
     await settle()
 
@@ -1742,6 +1772,22 @@ describe('the preview step', () => {
       expect(mockDiscardRun).toHaveBeenCalledWith({ fileId: 'file-1' })
       expect(mockDeleteFile).not.toHaveBeenCalled()
       expect(mockCloseWidget).toHaveBeenCalledWith(TAB_ID)
+    })
+
+    it('refreshes the folder in the tree and the one new objects went into once the run ended', async () => {
+      mockRefreshTree.mockClear()
+      mockLoadRun.mockReturnValue({ refetch: mockRefetchRun, data: runAnswer({ state: 'done', processed: 2, updated: 2, finishedAt: 1_800_000_000 }) })
+      await startImport()
+
+      expect(mockRefreshTree.mock.calls).toEqual([[77], [7]])
+    })
+
+    it('leaves the tree while the run goes on', async () => {
+      mockRefreshTree.mockClear()
+      mockLoadRun.mockReturnValue({ refetch: mockRefetchRun, data: runAnswer({ state: 'running' }) })
+      await startImport()
+
+      expect(mockRefreshTree).not.toHaveBeenCalled()
     })
 
     it('opens the objects the run updated in a tab of their own, keeping the run for it', async () => {

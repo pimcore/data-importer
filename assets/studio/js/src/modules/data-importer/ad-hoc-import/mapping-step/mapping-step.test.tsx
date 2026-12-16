@@ -91,7 +91,7 @@ const Stateful = ({ initial, isLoading = false, withSource = source }: { initial
         onMapWithChange={ () => {} }
         source={ withSource }
       />
-      <span data-testid="can-continue">{ String(mapping !== null && canContinueMapping(mapping)) }</span>
+      <span data-testid="can-continue">{ String(mapping !== null && canContinueMapping(mapping, loaded.fields)) }</span>
       <span data-testid="unfit">{ mapping === null ? '' : unfitRows(mapping, loaded.fields).map(({ column }) => column).join('|') }</span>
     </>
   )
@@ -573,8 +573,8 @@ describe('the mapping step', () => {
 
         expect(mockPreview).toHaveBeenCalledTimes(1)
         expect(unfit()).toContain('Notiz')
-        // a value that does not fit shows in the preview as invalid; it does not hold up the step
-        expect(canContinue()).toBe('true')
+        // the check would refuse the whole file for it: the step waits until the column fits or is left out
+        expect(canContinue()).toBe('false')
       })
 
       it('still gets its answer after moving on to the next column', async () => {
@@ -615,8 +615,8 @@ describe('the mapping step', () => {
         await settle()
 
         expect(unfit()).toContain('Notiz')
-        // the preview runs the steps again and names the values that fail
-        expect(canContinue()).toBe('true')
+        // the check would refuse the whole file for it: the step waits until the column fits or is left out
+        expect(canContinue()).toBe('false')
       })
 
       describe('and the file read again', () => {

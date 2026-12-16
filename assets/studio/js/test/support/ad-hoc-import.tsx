@@ -13,6 +13,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import React from 'react'
+import { Upload, type UploadProps } from 'antd'
 import { PickerGroupView, type PickerGroup, type PickerItem } from './ad-hoc-import-picker'
 
 const catalogue: Record<string, string> = Object.fromEntries(
@@ -139,6 +140,10 @@ export const components = {
       { children }
       <footer>{ renderToolbar }</footer>
     </div>
+  ),
+  // Studio's drop zone is antd's Dragger with the props handed in
+  FileDropZone: ({ uploadProps, dragDropLabel }: { uploadProps: UploadProps, dragDropLabel?: string }) => (
+    <Upload.Dragger { ...uploadProps }>{ dragDropLabel }</Upload.Dragger>
   ),
   Flex: ({ children, role, onClick, onFocus, 'aria-label': label, 'aria-labelledby': labelledBy, 'aria-current': current }: WithChildren & { role?: string, onClick?: () => void, onFocus?: () => void, 'aria-label'?: string, 'aria-labelledby'?: string, 'aria-current'?: 'true' }) => (
     <div
@@ -346,14 +351,23 @@ export const components = {
   ),
   Skeleton: () => <div aria-busy="true" />,
   Space: ({ children }: WithChildren) => <div>{ children }</div>,
-  Steps: ({ current, items }: { current: number, items: Array<{ title: string }> }) => (
+  Steps: ({ current, items, onChange }: { current: number, items: Array<{ title: string, disabled?: boolean }>, onChange?: (step: number) => void }) => (
     <ol>
       { items.map((item, index) => (
         <li
           aria-current={ index === current ? 'step' : undefined }
           key={ item.title }
         >
-          { item.title }
+          { onChange === undefined || item.disabled === true
+            ? item.title
+            : (
+              <button
+                onClick={ () => { onChange(index) } }
+                type="button"
+              >
+                { item.title }
+              </button>
+              ) }
         </li>
       )) }
     </ol>

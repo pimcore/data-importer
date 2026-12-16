@@ -10,13 +10,16 @@
 
 import { createStyles } from '@pimcore/studio-ui-bundle/app'
 
-// the grid of a row and of the table's head
-export const ROW_COLUMNS = '16px 240px 24px minmax(0, 1fr) 150px 200px 110px'
+// the grid of a row and of the table's head: the columns give way down to what they need, below that the table scrolls
+// sideways, as in a tab next to open side panels
+export const ROW_COLUMNS = '16px minmax(140px, 240px) 24px minmax(180px, 1fr) minmax(120px, 150px) minmax(140px, 200px) minmax(90px, 110px)'
+export const ROW_MIN_WIDTH = 16 + 140 + 24 + 180 + 120 + 140 + 90
 
 export const useStyles = createStyles(({ token, css }) => ({
   row: css`
     display: grid;
     grid-template-columns: ${ROW_COLUMNS};
+    min-width: ${ROW_MIN_WIDTH}px;
     align-items: center;
     min-height: 40px;
     border-bottom: 1px solid ${token.colorBorderSecondary};
@@ -40,11 +43,19 @@ export const useStyles = createStyles(({ token, css }) => ({
   dotOpen: css`
     background: ${token.colorWarning};
   `,
+  // the check would refuse the file for this column
+  dotUnfit: css`
+    background: ${token.colorError};
+  `,
   cell: css`
     padding: ${token.paddingXXS}px;
     min-width: 0;
   `,
+  // one line, cut off at the column's edge, so a long value never runs into the next column
   sample: css`
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: ${token.fontSizeSM}px;
     line-height: 16px;
     color: ${token.colorTextTertiary};

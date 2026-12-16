@@ -37,7 +37,7 @@ const inspected = (given: Partial<InspectedFile> = {}): InspectedFile => ({
 
 const phase = (given: Partial<InspectedFile> = {}): FilePhase => ({ kind: 'inspected', file, inspected: inspected(given) })
 
-const objects: ObjectsSettings = { ...initialObjects, classId: 'Product', matchField: 'sku', matchColumn: 'sku' }
+const objects: ObjectsSettings = { ...initialObjects, classId: 'Product', matchBy: 'field', matchField: 'sku', matchColumn: 'sku' }
 
 describe('canContinue', () => {
   it('holds for an accepted file with rows, a class and what to match by', () => {

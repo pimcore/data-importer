@@ -205,12 +205,14 @@ interface StepFooterProps {
   isFirstStep: boolean
   // how many columns the mapping still leaves open
   undecided?: number
+  // how many chosen columns cannot go into their field
+  unfit?: number
   onBack: () => void
   onClose: () => void
   onNext: () => void
 }
 
-export const StepFooter = ({ canGoOn, isFirstStep, undecided, onBack, onClose, onNext }: StepFooterProps): React.JSX.Element => {
+export const StepFooter = ({ canGoOn, isFirstStep, undecided, unfit = 0, onBack, onClose, onNext }: StepFooterProps): React.JSX.Element => {
   const { t } = useTranslation()
   const { styles } = useStyles()
 
@@ -238,13 +240,17 @@ export const StepFooter = ({ canGoOn, isFirstStep, undecided, onBack, onClose, o
     undecidedText = t('data-importer.ad-hoc-import.mapping.undecided-one')
   } else if (undecided > 1) {
     undecidedText = t('data-importer.ad-hoc-import.mapping.undecided', { count: undecided })
+  } else if (unfit === 1) {
+    undecidedText = t('data-importer.ad-hoc-import.mapping.unfit-one')
+  } else if (unfit > 1) {
+    undecidedText = t('data-importer.ad-hoc-import.mapping.unfit', { count: unfit })
   }
 
   return (
     <DialogFooter
       justify="space-between"
     >
-      <span className={ undecided === 0 ? styles.decided : styles.undecided }>
+      <span className={ undecided === 0 && unfit === 0 ? styles.decided : styles.undecided }>
         { undecidedText }
       </span>
       <Flex gap="small">{ buttons }</Flex>

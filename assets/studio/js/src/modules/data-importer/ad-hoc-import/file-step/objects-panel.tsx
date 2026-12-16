@@ -127,9 +127,9 @@ export const ObjectsPanel = ({ inspected, objects, onChange }: ObjectsPanelProps
             <Segmented
               onChange={ (next) => { onChange({ ...objects, matchBy: next as MatchBy }) } }
               options={ [
+                { value: 'none', label: t('data-importer.ad-hoc-import.objects.match-by.none') },
                 { value: 'id', label: t('data-importer.ad-hoc-import.objects.match-by.object-id') },
-                { value: 'field', label: t('data-importer.ad-hoc-import.objects.match-by.field') },
-                { value: 'none', label: t('data-importer.ad-hoc-import.objects.match-by.none') }
+                { value: 'field', label: t('data-importer.ad-hoc-import.objects.match-by.field') }
               ] }
               value={ matchBy }
             />

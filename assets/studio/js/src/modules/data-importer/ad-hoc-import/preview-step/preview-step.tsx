@@ -17,8 +17,6 @@ import { CheckProblem } from './check-problem'
 import { messageOf, statusCodeOf, type CheckSummary, type RequestError } from './check-state'
 import {
   cellText,
-  FOLD_SEPARATOR,
-  foldedFields,
   isSkipped,
   PAGE_SIZE,
   rowTone,
@@ -28,8 +26,8 @@ import {
 import { ROW_ERROR_MARK, ROW_WARNING_MARK, useStyles } from './preview-step.styles'
 import { useFormatCount } from '../format-count'
 
-// the board's proportions inside the tab, so every column fits without a horizontal scroll
-const COLUMN_WIDTH = { row: 64, match: 120, action: 190, field: 160, rest: 240 }
+// every field in a column of its own; the grid scrolls sideways once they pass the tab's width
+const COLUMN_WIDTH = { row: 64, match: 120, action: 190, field: 180, message: 240 }
 
 // while loading the grid shows empty placeholder rows; one id for all of them would leave them behind on the next page
 const rowId = (row: Partial<CheckRow>, index: number): string => row.row === undefined ? `loading-${index}` : String(row.row)
@@ -103,7 +101,6 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
           })).join('; ')
     }
 
-    const { shown, folded } = foldedFields(summary.fields)
     const header = (field: CheckSummary['fields'][number]): string => field.language === null ? field.label : `${field.label} (${field.language})`
 
     // the grid keeps a row's accessor values until the rows change, so what follows the error mode is worked out in the cell
@@ -143,7 +140,7 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
         ),
         size: COLUMN_WIDTH.action
       },
-      ...shown.map((field, position): ColumnDef<CheckRow> => ({
+      ...summary.fields.map((field, position): ColumnDef<CheckRow> => ({
         id: `field-${position}`,
         header: header(field),
         accessorFn: (row) => cellText(row, position),
@@ -156,20 +153,17 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
         size: COLUMN_WIDTH.field
       })),
       {
-        // the fields past the shown ones share the last column, whose place a row's message takes
-        id: 'rest',
-        header: folded.length === 0
-          ? t('data-importer.ad-hoc-import.preview.column.message')
-          : folded.map(header).join(FOLD_SEPARATOR),
+        // what keeps a row from being saved whole, empty for one that is
+        id: 'message',
+        header: t('data-importer.ad-hoc-import.preview.column.message'),
         cell: ({ row }) => {
-          const value = rowTone(row.original, errorMode) === 'none'
-            ? folded.map((_, position) => cellText(row.original, shown.length + position)).join(FOLD_SEPARATOR)
-            : messageText(row.original)
+          const tone = rowTone(row.original, errorMode)
+          const value = tone === 'none' ? '' : messageText(row.original)
           const toneClass = {
             none: undefined,
             error: `${styles.error} ${ROW_ERROR_MARK}`,
             warning: `${styles.warning} ${ROW_WARNING_MARK}`
-          }[rowTone(row.original, errorMode)]
+          }[tone]
 
           return (
             <span
@@ -180,7 +174,7 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
             </span>
           )
         },
-        size: COLUMN_WIDTH.rest,
+        size: COLUMN_WIDTH.message,
         meta: { autoWidth: true }
       }
     ]
@@ -195,7 +189,7 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
   const totalItems = (rows ?? lastRows)?.totalItems ?? 0
 
   return (
-    <div>
+    <div className={ styles.step }>
       <div className={ styles.counts }>
         <div className={ styles.count }>
           <span className={ styles.number }>{ formatCount(counts.updated) }</span>
@@ -235,7 +229,6 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
               className={ styles.grid }
               columns={ columns }
               data={ rows?.items ?? [] }
-              docked
               isLoading={ isFetching }
               setRowId={ rowId }
               size="small"

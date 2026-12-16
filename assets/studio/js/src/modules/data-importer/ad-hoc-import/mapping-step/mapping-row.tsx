@@ -11,7 +11,7 @@
 import React from 'react'
 import { useTranslation } from '@pimcore/studio-ui-bundle/app'
 import { Button, Flex, Icon, LanguageSelection, Tag, Text } from '@pimcore/studio-ui-bundle/components'
-import { chooseField, type Mapping, type MappingField, type MappingRow } from './mapping-state'
+import { chooseField, fitsField, type Mapping, type MappingField, type MappingRow } from './mapping-state'
 import { chooseLanguage, freeLanguages } from './mapping-choices'
 import { canGoInto, takenFields } from './taken-fields'
 import { useStyles } from './mapping-row.styles'
@@ -207,6 +207,7 @@ export const MappingRowView = ({
   const { styles } = useStyles()
   const { column, label, sample, choice, isMatch, transformations } = row
   const isMapped = isMatch || choice !== undefined
+  const fits = fitsField(row, fields)
 
   return (
     <li
@@ -214,7 +215,16 @@ export const MappingRowView = ({
       className={ isActive ? `${styles.row} ${styles.active}` : styles.row }
     >
       <div className={ styles.dotCell }>
-        <span className={ `${styles.dot} ${isMapped ? styles.dotMapped : styles.dotOpen}` } />
+        { fits
+          ? <span className={ `${styles.dot} ${isMapped ? styles.dotMapped : styles.dotOpen}` } />
+          : (
+            <span
+              aria-label={ t(`${MAPPING}.does-not-fit`) }
+              className={ `${styles.dot} ${styles.dotUnfit}` }
+              role="img"
+              title={ t(`${MAPPING}.does-not-fit`) }
+            />
+            ) }
       </div>
       <Flex
         className={ styles.cell }

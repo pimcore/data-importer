@@ -236,7 +236,7 @@ describe('the preview step', () => {
     expect(marks()).toEqual([[false, false], [false, false], [false, true], [true, false]])
   })
 
-  it('folds the fields past the second into one last column, whose place a row\'s message takes', () => {
+  it('shows every field in a column of its own and a row\'s message in the last', () => {
     const fields = [
       { key: 'price', language: null, label: 'Price' },
       { key: 'color', language: null, label: 'Color' },
@@ -257,11 +257,11 @@ describe('the preview step', () => {
            />)
 
     expect(within(screen.getByRole('table')).getAllByRole('columnheader').map((cell) => cell.textContent))
-      .toEqual(['Row', 'SKU', 'Action', 'Price', 'Color', 'Brand · Title (en)'])
+      .toEqual(['Row', 'SKU', 'Action', 'Price', 'Color', 'Brand', 'Title (en)', 'Message'])
     expect(cells()).toEqual([
-      ['2', 'NH-1001', 'update', '99.00', 'blue → navy', 'Northhike · — → Shell'],
-      ['3', 'NH-1001', 'update, without Color', '99.00', 'navy', 'Color “Türkis” → left unchanged'],
-      ['4', 'NH-1001', 'skipped', '99.00', 'navy', '2 objects have SKU NH-1001']
+      ['2', 'NH-1001', 'update', '99.00', 'blue → navy', 'Northhike', '— → Shell', ''],
+      ['3', 'NH-1001', 'update, without Color', '99.00', 'navy', 'Northhike', '— → Shell', 'Color “Türkis” → left unchanged'],
+      ['4', 'NH-1001', 'skipped', '99.00', 'navy', 'Northhike', 'Shell', '2 objects have SKU NH-1001']
     ])
   })
 

@@ -52,30 +52,6 @@ describe('the result card\'s footnote', () => {
   })
 })
 
-describe('the table of rows not saved', () => {
-  const token = theme.getDesignToken({ token: { colorPrimary: '#722ed1', fontSize: 12 } })
-  const styles = (useStyles as unknown as Build)({ token: { ...token, Table: {} }, css: String.raw })
-  const rule = (selector: string): string => {
-    const start = styles.failures.indexOf(`${selector} {`)
-
-    return start === -1 ? '' : styles.failures.slice(start, styles.failures.indexOf('}', start))
-  }
-
-  it('draws lines between the rows only, none between the columns but the table\'s own left edge', () => {
-    expect(rule('&& .ant-table-cell:not(:first-child)')).toMatch(/border-left: 0;/)
-  })
-
-  it('draws no split lines between the header cells', () => {
-    expect(rule('&& .ant-table-thead > tr > th:not(:last-child):not(.ant-table-selection-column):not(.ant-table-row-expand-icon-cell):not([colspan])::before'))
-      .toMatch(/display: none;/)
-  })
-
-  it('makes each row one 20px line with 4px above and below and its divider, 29px', () => {
-    expect(rule('&& td')).toMatch(/line-height: 20px;/)
-    expect(rule('&& .ant-table-row')).toMatch(/height: 29px;/)
-  })
-})
-
 describe('the import step\'s spacing', () => {
   const token = theme.getDesignToken({ token: { colorPrimary: '#722ed1', fontSize: 12 } })
   const styles = (useStyles as unknown as Build)({ token: { ...token, Table: {} }, css: String.raw })

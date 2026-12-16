@@ -380,7 +380,6 @@ data-importer.ad-hoc-import.settings.escape: Carattere di escape
 data-importer.ad-hoc-import.settings.sheet: Foglio
 data-importer.ad-hoc-import.settings.column-names: Nomi delle colonne
 data-importer.ad-hoc-import.settings.in-first-row: nella prima riga
-data-importer.ad-hoc-import.first-rows.more-columns: '+{{count}} altre'
 data-importer.ad-hoc-import.objects.title: Oggetti
 data-importer.ad-hoc-import.objects.class: Classe
 data-importer.ad-hoc-import.objects.match-by: Abbina gli oggetti esistenti per
@@ -444,6 +443,9 @@ data-importer.ad-hoc-import.mapping.skip-column: 'Non importare {{column}}'
 data-importer.ad-hoc-import.mapping.undecided: '{{count}} colonne non ancora decise: scegliere un campo o “Non importare”'
 data-importer.ad-hoc-import.mapping.undecided-one: '1 colonna non ancora decisa: scegliere un campo o “Non importare”'
 data-importer.ad-hoc-import.mapping.all-decided: Ogni colonna è decisa
+data-importer.ad-hoc-import.mapping.unfit: '{{count}} colonne non possono andare nel loro campo: aggiungere una trasformazione, scegliere un altro campo o “Non importare”'
+data-importer.ad-hoc-import.mapping.unfit-one: '1 colonna non può andare nel suo campo: aggiungere una trasformazione, scegliere un altro campo o “Non importare”'
+data-importer.ad-hoc-import.mapping.does-not-fit: Non può ancora andare nel suo campo
 data-importer.ad-hoc-import.mapping.panel.aria: 'Colonna {{column}}'
 data-importer.ad-hoc-import.mapping.panel.column: Colonna
 data-importer.ad-hoc-import.mapping.panel.previous: Colonna precedente
