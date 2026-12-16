@@ -39,7 +39,7 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 /**
  * @internal
  */
-final class ImportProcessingService
+final class ImportProcessingService // NOSONAR php:S1200 every queue item goes through here, an ad hoc row too
 {
     use LoggerAwareTrait;
 
