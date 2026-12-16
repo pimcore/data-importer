@@ -30,7 +30,7 @@ jest.mock('../../data-importer-api-slice-enhanced', () => ({
 
 const mockPreview = jest.fn()
 
-const price: MappingField = { key: 'price', title: 'Price', localized: false, mandatory: false, transformationResultType: 'default', takesColumnAsIs: false, group: ['Sales'], classificationStore: false }
+const price: MappingField = { key: 'price', title: 'Price', localized: false, mandatory: false, fieldType: '', transformationResultType: 'default', takesColumnAsIs: false, group: ['Sales'], classificationStore: false }
 const row: MappingRow = { column: 'Preis', label: 'Preis', sample: '1.189,90', choice: { field: 'price', language: null }, auto: true, skipped: false, isMatch: false, transformations: [] }
 const source: TransformationSource = { fileId: 'file-1', classId: 'PROD', settings: { hasHeaderRow: true } }
 

@@ -23,6 +23,7 @@ use OpenApi\Attributes\Schema;
  *     title: string,
  *     localized: bool,
  *     mandatory: bool,
+ *     fieldType: string,
  *     transformationResultType: string,
  *     takesColumnAsIs: bool,
  *     group: list<string>,
@@ -62,6 +63,7 @@ final readonly class AdHocImportMappingResponse
                     'title',
                     'localized',
                     'mandatory',
+                    'fieldType',
                     'transformationResultType',
                     'takesColumnAsIs',
                     'group',
@@ -86,6 +88,12 @@ final readonly class AdHocImportMappingResponse
                         description: 'Whether the class requires a value in the field',
                         type: 'boolean',
                         example: false
+                    ),
+                    new Property(
+                        property: 'fieldType',
+                        description: 'Pimcore type of the field, empty when it is not known',
+                        type: 'string',
+                        example: 'input'
                     ),
                     new Property(
                         property: 'transformationResultType',

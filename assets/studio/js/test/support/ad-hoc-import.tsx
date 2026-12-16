@@ -24,6 +24,10 @@ const catalogue: Record<string, string> = Object.fromEntries(
     .map((match) => [match[1], match[2].replace(/^'(.*)'$/, '$1').replace(/''/g, "'")])
 )
 
+// Studio's own names of two field types, which its catalogue holds and this bundle's does not
+catalogue['field-definition.input'] = 'Input'
+catalogue['field-definition.many-to-one-relation'] = 'Many-to-One Relation'
+
 // as i18next does for English: a count picks the key's _one or _other form when it has them
 const pluralOf = (key: string, values: Record<string, unknown>): string => {
   if (typeof values.count !== 'number' || catalogue[key] !== undefined) {
@@ -47,7 +51,10 @@ export const translate = (key: string, values: Record<string, unknown> = {}): st
 // class names are not under test; each style key becomes its own name
 export const createStyles = () => () => ({ styles: new Proxy({}, { get: (_target, key) => String(key) }) })
 
-export const useTranslation = (): { t: typeof translate, i18n: { language: string } } => ({ t: translate, i18n: { language: 'en' } })
+export const useTranslation = (): { t: typeof translate, i18n: { language: string, exists: (key: string) => boolean } } => ({
+  t: translate,
+  i18n: { language: 'en', exists: (key) => catalogue[key] !== undefined }
+})
 
 interface WithChildren {
   children?: React.ReactNode

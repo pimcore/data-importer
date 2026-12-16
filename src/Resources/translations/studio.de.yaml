@@ -432,7 +432,6 @@ data-importer.ad-hoc-import.mapping.not-imported.note: Diese Spalten bleiben in 
 data-importer.ad-hoc-import.mapping.restore: + Importieren
 data-importer.ad-hoc-import.mapping.restore-column: '{{column}} wiederherstellen'
 data-importer.ad-hoc-import.mapping.find-field: Suche
-data-importer.ad-hoc-import.mapping.field-taken: Eine andere Spalte geht bereits in dieses Feld
 data-importer.ad-hoc-import.mapping.no-fields: Kein Feld gefunden
 data-importer.ad-hoc-import.mapping.change-key: 'Key für {{column}} ändern'
 data-importer.ad-hoc-import.mapping.map-here-hint: 'Eine Spalte pro Feld, mit Vorschlägen. Mehrere Spalten in einem Feld: Verwenden Sie eine Konfiguration.'

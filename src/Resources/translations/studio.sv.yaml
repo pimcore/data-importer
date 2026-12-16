@@ -432,7 +432,6 @@ data-importer.ad-hoc-import.mapping.not-imported.note: De här kolumnerna stanna
 data-importer.ad-hoc-import.mapping.restore: + Importera
 data-importer.ad-hoc-import.mapping.restore-column: 'Återställ {{column}}'
 data-importer.ad-hoc-import.mapping.find-field: Sök
-data-importer.ad-hoc-import.mapping.field-taken: En annan kolumn går redan till det här fältet
 data-importer.ad-hoc-import.mapping.no-fields: Inget fält hittades
 data-importer.ad-hoc-import.mapping.change-key: 'Ändra nyckeln för {{column}}'
 data-importer.ad-hoc-import.mapping.map-here-hint: 'En kolumn per fält, med förslag. Flera kolumner i ett fält: använd en konfiguration.'

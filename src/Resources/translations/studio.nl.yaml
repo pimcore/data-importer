@@ -432,7 +432,6 @@ data-importer.ad-hoc-import.mapping.not-imported.note: Deze kolommen blijven in 
 data-importer.ad-hoc-import.mapping.restore: + Importeren
 data-importer.ad-hoc-import.mapping.restore-column: '{{column}} herstellen'
 data-importer.ad-hoc-import.mapping.find-field: Zoeken
-data-importer.ad-hoc-import.mapping.field-taken: Een andere kolom gaat al naar dit veld
 data-importer.ad-hoc-import.mapping.no-fields: Geen veld gevonden
 data-importer.ad-hoc-import.mapping.change-key: 'Sleutel voor {{column}} wijzigen'
 data-importer.ad-hoc-import.mapping.map-here-hint: 'Eén kolom per veld, met suggesties. Meerdere kolommen in één veld: gebruik een configuratie.'

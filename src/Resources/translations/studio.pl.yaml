@@ -432,7 +432,6 @@ data-importer.ad-hoc-import.mapping.not-imported.note: Te kolumny pozostają w p
 data-importer.ad-hoc-import.mapping.restore: + Importuj
 data-importer.ad-hoc-import.mapping.restore-column: 'Przywróć {{column}}'
 data-importer.ad-hoc-import.mapping.find-field: Szukaj
-data-importer.ad-hoc-import.mapping.field-taken: Inna kolumna trafia już do tego pola
 data-importer.ad-hoc-import.mapping.no-fields: Nie znaleziono pola
 data-importer.ad-hoc-import.mapping.change-key: 'Zmień klucz dla {{column}}'
 data-importer.ad-hoc-import.mapping.map-here-hint: 'Jedna kolumna na pole, z sugestiami. Kilka kolumn w jednym polu: użyj konfiguracji.'

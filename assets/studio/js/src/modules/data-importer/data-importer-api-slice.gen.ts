@@ -1210,6 +1210,8 @@ export type BundleDataImporterAdHocImportMappingResponse = {
         localized: boolean;
         /** Whether the class requires a value in the field */
         mandatory: boolean;
+        /** Pimcore type of the field, empty when it is not known */
+        fieldType: string;
         /** Transformation result type that writes the field */
         transformationResultType: string;
         /** Whether a column goes into the field without a transformation, converted to its type */

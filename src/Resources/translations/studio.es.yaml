@@ -432,7 +432,6 @@ data-importer.ad-hoc-import.mapping.not-imported.note: Estas columnas permanecen
 data-importer.ad-hoc-import.mapping.restore: + Importar
 data-importer.ad-hoc-import.mapping.restore-column: 'Restaurar {{column}}'
 data-importer.ad-hoc-import.mapping.find-field: Buscar
-data-importer.ad-hoc-import.mapping.field-taken: Otra columna ya va a este campo
 data-importer.ad-hoc-import.mapping.no-fields: No se encontró ningún campo
 data-importer.ad-hoc-import.mapping.change-key: 'Cambiar la clave de {{column}}'
 data-importer.ad-hoc-import.mapping.map-here-hint: 'Una columna por campo, con sugerencias. Varias columnas en un campo: use una configuración.'

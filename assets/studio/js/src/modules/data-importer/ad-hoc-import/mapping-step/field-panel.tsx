@@ -8,7 +8,8 @@
  *  @license    Pimcore Open Core License (POCL)
  */
 
-import React, { useEffect, useMemo, useRef } from 'react'
+import React, { useMemo } from 'react'
+import { kebabCase } from 'lodash'
 import { createStyles, useTranslation } from '@pimcore/studio-ui-bundle/app'
 import { ColumnPicker } from '@pimcore/studio-ui-bundle/components'
 import { buildFieldGroups } from './field-groups'
@@ -122,42 +123,30 @@ export interface FieldPanelProps {
 }
 
 export const FieldPanel = ({ row, mapping, fields, languages, onPick }: FieldPanelProps): React.JSX.Element => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { styles } = useStyles()
   const taken = useMemo(() => takenFields(mapping.rows), [mapping.rows])
 
-  const groups = useMemo(() => buildFieldGroups(fields, (field) => ({
-    key: field.key,
-    label: field.mandatory
-      ? t('data-importer.ad-hoc-import.mapping.required-field', { field: field.title, interpolation: { escapeValue: false } })
-      : field.title,
-    disabled: !canGoInto(taken, field, row.column, languages),
-    meta: field
-  })), [row, fields, taken, languages, t])
+  const groups = useMemo(() => {
+    // the picker takes only text: the field's type follows its name, by Studio's own name for the type
+    const withType = (field: MappingField, label: string): string => {
+      const typeKey = `field-definition.${kebabCase(field.fieldType)}`
 
-  // the picker takes only text: the dot's meaning goes onto the taken rows as they are drawn, the tree draws them lazily
-  const picker = useRef<HTMLDivElement>(null)
-  const takenHint = t('data-importer.ad-hoc-import.mapping.field-taken')
-  useEffect(() => {
-    const root = picker.current
-    if (root === null) {
-      return
+      return field.fieldType !== '' && i18n.exists(typeKey) ? `${label} · ${t(typeKey)}` : label
     }
-    const label = (): void => {
-      root.querySelectorAll('.ant-tree-treenode-disabled').forEach((node) => { node.setAttribute('title', takenHint) })
-    }
-    label()
-    const observer = new MutationObserver(label)
-    observer.observe(root, { childList: true, subtree: true })
 
-    return () => { observer.disconnect() }
-  }, [takenHint])
+    return buildFieldGroups(fields, (field) => ({
+      key: field.key,
+      label: withType(field, field.mandatory
+        ? t('data-importer.ad-hoc-import.mapping.required-field', { field: field.title, interpolation: { escapeValue: false } })
+        : field.title),
+      disabled: !canGoInto(taken, field, row.column, languages),
+      meta: field
+    }))
+  }, [row, fields, taken, languages, t, i18n])
 
   return (
-    <div
-      className={ styles.picker }
-      ref={ picker }
-    >
+    <div className={ styles.picker }>
       <ColumnPicker
         data-testid={ PICKER_TEST_ID }
         emptyText={ t('data-importer.ad-hoc-import.mapping.no-fields') }

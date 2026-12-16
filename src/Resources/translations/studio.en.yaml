@@ -432,7 +432,6 @@ data-importer.ad-hoc-import.mapping.not-imported.note: These columns stay in the
 data-importer.ad-hoc-import.mapping.restore: + Import
 data-importer.ad-hoc-import.mapping.restore-column: 'Restore {{column}}'
 data-importer.ad-hoc-import.mapping.find-field: Search
-data-importer.ad-hoc-import.mapping.field-taken: Another column already goes into this field
 data-importer.ad-hoc-import.mapping.no-fields: No field found
 data-importer.ad-hoc-import.mapping.change-key: 'Change the key for {{column}}'
 data-importer.ad-hoc-import.mapping.map-here-hint: 'One column per field, with suggestions. Several columns in one field: use a configuration.'

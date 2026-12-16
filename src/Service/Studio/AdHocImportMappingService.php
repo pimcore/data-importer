@@ -26,7 +26,9 @@ use Pimcore\Bundle\StaticResolverBundle\Models\DataObject\Objectbrick\Definition
 use Pimcore\Bundle\StudioBackendBundle\Class\Service\ClassDefinitionServiceInterface;
 use Pimcore\Bundle\StudioBackendBundle\Exception\Api\NotFoundException;
 use Pimcore\Model\DataObject\ClassDefinition;
+use Pimcore\Model\DataObject\ClassDefinition\Data;
 use Pimcore\Model\DataObject\ClassDefinition\Data\Classificationstore;
+use Pimcore\Model\DataObject\ClassDefinition\Data\Localizedfields;
 use Pimcore\Model\DataObject\ClassDefinition\Data\Objectbricks;
 
 /**
@@ -65,6 +67,7 @@ final readonly class AdHocImportMappingService implements AdHocImportMappingServ
                     ...$target,
                     'title' => self::plainTitle($target['title'], $target['key']),
                     'mandatory' => $this->isMandatory($class, $target['key']),
+                    'fieldType' => $this->definitionOf($class, $target['key'])?->getFieldtype() ?? '',
                     'takesColumnAsIs' => $this->transformationChain->takesColumnAsIs($accepted[$target['key']] ?? []),
                     'group' => $groups?->groupOf($target['key']) ?? [],
                     'classificationStore' => false,
@@ -81,6 +84,7 @@ final readonly class AdHocImportMappingService implements AdHocImportMappingServ
                     // a key of the store is written by the type of that key
                     'transformationResultType' => TransformationDataTypeService::DEFAULT_TYPE,
                     'mandatory' => (bool) $definition->getMandatory(),
+                    'fieldType' => $definition->getFieldtype(),
                     'group' => $groups?->groupOf($key) ?? [],
                     'classificationStore' => true,
                     // no transformations: the preview knows no key's type
@@ -135,6 +139,31 @@ final readonly class AdHocImportMappingService implements AdHocImportMappingServ
 
     // a localized field is found among the class's localized fields,
     // a brick field (`container.brick.field`) in its brick
+    /**
+     * The definition of a field, of a localized field or of a field of an object brick (`container.brick.field`).
+     */
+    private function definitionOf(?ClassDefinition $class, string $key): ?Data
+    {
+        $parts = explode('.', $key);
+        if (count($parts) === 3) {
+            [$container, $brickType, $field] = $parts;
+            $containerDefinition = $class?->getFieldDefinition($container);
+
+            return $containerDefinition instanceof Objectbricks
+                && in_array($brickType, $containerDefinition->getAllowedTypes(), true)
+                ? $this->brickDefinitionResolver->getByKey($brickType)?->getFieldDefinition($field)
+                : null;
+        }
+
+        $definition = $class?->getFieldDefinition($key);
+        if ($definition !== null) {
+            return $definition;
+        }
+        $localized = $class?->getFieldDefinition('localizedfields');
+
+        return $localized instanceof Localizedfields ? $localized->getFieldDefinition($key) : null;
+    }
+
     private function isMandatory(?ClassDefinition $class, string $key): bool
     {
         $parts = explode('.', $key);

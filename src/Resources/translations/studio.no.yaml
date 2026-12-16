@@ -432,7 +432,6 @@ data-importer.ad-hoc-import.mapping.not-imported.note: Disse kolonnene blir vær
 data-importer.ad-hoc-import.mapping.restore: + Importer
 data-importer.ad-hoc-import.mapping.restore-column: 'Gjenopprett {{column}}'
 data-importer.ad-hoc-import.mapping.find-field: Søk
-data-importer.ad-hoc-import.mapping.field-taken: En annen kolonne går allerede til dette feltet
 data-importer.ad-hoc-import.mapping.no-fields: Ingen felt funnet
 data-importer.ad-hoc-import.mapping.change-key: 'Endre nøkkelen for {{column}}'
 data-importer.ad-hoc-import.mapping.map-here-hint: 'Én kolonne per felt, med forslag. Flere kolonner i ett felt: bruk en konfigurasjon.'

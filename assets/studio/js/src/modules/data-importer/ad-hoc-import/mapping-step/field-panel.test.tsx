@@ -70,11 +70,11 @@ const inspected: InspectedFile = {
 const objects: ObjectsSettings = { classId: 'PROD', matchBy: 'field', matchField: 'sku', matchColumn: 'Artikelnr', newObjectsFolder: null, publishNew: false }
 
 const field = (key: string, title: string, given: Partial<LoadedMapping['fields'][number]> = {}): LoadedMapping['fields'][number] =>
-  ({ key, title, localized: false, mandatory: false, transformationResultType: 'default', takesColumnAsIs: true, group: ['Product'], classificationStore: false, ...given })
+  ({ key, title, localized: false, mandatory: false, fieldType: '', transformationResultType: 'default', takesColumnAsIs: true, group: ['Product'], classificationStore: false, ...given })
 
 const loaded: LoadedMapping = {
   fields: [
-    field('sku', 'SKU'),
+    field('sku', 'SKU', { fieldType: 'input' }),
     field('name', 'Name', { localized: true }),
     field('price', 'Price', { group: ['Prices'] }),
     field('note', 'Note & remark'),
@@ -144,6 +144,15 @@ describe('picking fields', () => {
       expect(groups).toEqual(['Product', 'Prices', 'technical', 'Engine', 'Specification'])
       expect(within(within(panelOf('Name DE')).getByRole('group', { name: 'Engine' })).getByRole('treeitem', { name: 'Power' })).toBeTruthy()
       expect(within(panelOf('Name DE')).getByRole('treeitem', { name: 'EAN (required)' })).toBeTruthy()
+    })
+
+    it('names each field\'s type after it, when Studio knows the type', () => {
+      renderStep()
+
+      openPanel('Notiz')
+
+      expect(within(panelOf('Notiz')).getByRole('treeitem', { name: 'SKU · Input' })).toBeTruthy()
+      expect(within(panelOf('Notiz')).getByRole('treeitem', { name: 'Note & remark' })).toBeTruthy()
     })
 
     it('moves to the next and the previous column, passing the match column', () => {
