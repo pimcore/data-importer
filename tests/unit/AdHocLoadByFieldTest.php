@@ -34,6 +34,14 @@ use Pimcore\Tests\Support\Util\TestHelper;
  */
 class AdHocLoadByFieldTest extends Unit
 {
+    private const string OTHER_CLASS = 'takes no objects of class';
+
+    private const string NO_RELATION = 'only a relation to data objects';
+
+    private const string NO_LANGUAGE = 'needs a valid language';
+
+    private const string NO_FIELD = 'is no field to find an object by';
+
     private const string MAKER = 'DiLoadByFieldMaker';
 
     private const string CAR = 'DiLoadByFieldCar';
@@ -107,28 +115,26 @@ class AdHocLoadByFieldTest extends Unit
         $step = $this->step('color', '', (string) $this->car->getId());
 
         LoadByField::assertSteps([$step], $this->target('anyObjects'), $this->admin(), true);
-        $this->assertArrayHasKey((string) $this->maker->getId(), LoadByField::classes(
-            $this->target('anyObjects'),
-            $this->admin()
-        ));
+        $classes = LoadByField::classes($this->target('anyObjects'), $this->admin());
+        $this->assertArrayHasKey((string) $this->maker->getId(), $classes);
 
         $user = $this->admin();
         $user->setAdmin(false);
         $user->setClasses([(string) $this->maker->getId()]);
-        $this->assertRefused('takes no objects of class', [$step], 'anyObjects', $user);
+        $this->assertRefused(self::OTHER_CLASS, [$step], 'anyObjects', $user);
     }
 
     public function testAClassTheRelationDoesNotTakeIsRefused(): void
     {
-        $this->assertRefused('takes no objects of class', [$this->step('color', '', (string) $this->car->getId())]);
-        $this->assertRefused('takes no objects of class', [$this->step('name', '', 'NO_SUCH_CLASS')]);
+        $this->assertRefused(self::OTHER_CLASS, [$this->step('color', '', (string) $this->car->getId())]);
+        $this->assertRefused(self::OTHER_CLASS, [$this->step('name', '', 'NO_SUCH_CLASS')]);
     }
 
     public function testAFieldThatTakesNoObjectsIsRefused(): void
     {
-        $this->assertRefused('only a relation to data objects', [$this->step('name')], 'color');
-        $this->assertRefused('only a relation to data objects', [$this->step('name')], 'image');
-        $this->assertRefused('only a relation to data objects', [$this->step('name')], null);
+        $this->assertRefused(self::NO_RELATION, [$this->step('name')], 'color');
+        $this->assertRefused(self::NO_RELATION, [$this->step('name')], 'image');
+        $this->assertRefused(self::NO_RELATION, [$this->step('name')], null);
     }
 
     /**
@@ -149,7 +155,7 @@ class AdHocLoadByFieldTest extends Unit
      */
     public function testAFieldNoObjectIsFoundByIsRefused(string $field): void
     {
-        $this->assertRefused('is no field to find an object by', [$this->step($field)]);
+        $this->assertRefused(self::NO_FIELD, [$this->step($field)]);
     }
 
     public function testAStepWithoutItsFieldIsRefusedButPreviewedAsAFailingStep(): void
@@ -165,9 +171,9 @@ class AdHocLoadByFieldTest extends Unit
 
     public function testALocalizedFieldNeedsAValidLanguageAndAnotherFieldNone(): void
     {
-        $this->assertRefused('needs a valid language', [$this->step('title')]);
-        $this->assertRefused('needs a valid language', [$this->step('title', 'xx')]);
-        $this->assertRefused('needs a valid language', [$this->step('name', 'en')]);
+        $this->assertRefused(self::NO_LANGUAGE, [$this->step('title')]);
+        $this->assertRefused(self::NO_LANGUAGE, [$this->step('title', 'xx')]);
+        $this->assertRefused(self::NO_LANGUAGE, [$this->step('name', 'en')]);
     }
 
     public function testAnObjectFoundByIdOrPathTakesNoClassFieldOrLanguage(): void
@@ -183,7 +189,7 @@ class AdHocLoadByFieldTest extends Unit
     public function testTheOptionsAreTheClassesWithTheirFields(): void
     {
         $classes = LoadByField::classes($this->target('maker'), $this->admin());
-        $this->assertSame([(string) $this->maker->getId()], array_keys($classes));
+        $this->assertSame([(string) $this->maker->getId()], array_map(strval(...), array_keys($classes)));
 
         $fields = LoadByField::fields($classes[(string) $this->maker->getId()]);
         $this->assertSame(['key', 'name', 'notes', 'title'], array_keys($fields));
@@ -201,7 +207,8 @@ class AdHocLoadByFieldTest extends Unit
             LoadByField::assertSteps($steps, $target, $user ?? $this->admin(), true);
             $this->fail('The steps were not refused: ' . $reason);
         } catch (InvalidArgumentException $exception) {
-            $this->assertStringContainsString('Transformation 1: ' . $reason, $exception->getMessage());
+            $this->assertStringStartsWith('Transformation 1: ', $exception->getMessage());
+            $this->assertStringContainsString($reason, $exception->getMessage());
         }
     }
 

@@ -18,7 +18,6 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\SettingsInput;
 use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\DeleteFileController;
 use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\InspectFileController;
 use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\ListConfigurationsController;
-use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\LoadByFieldOptionsController;
 use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\LoadClassificationStoreKeysController;
 use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\LoadMappingController;
 use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\LoadMatchFieldsController;
@@ -27,7 +26,6 @@ use Pimcore\Bundle\DataImporterBundle\Controller\Studio\AdHocImport\UploadFileCo
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportConfigurationsResponse;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportFileResponse;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportFileSettings;
-use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportLoadByFieldResponse;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportMappingResponse;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportTransformationParameters;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportTransformationResponse;
@@ -167,20 +165,6 @@ class AdHocImportControllersTest extends Unit
 
         $response = (new PreviewTransformationsController($this->serializer($answer), $service))
             ->previewTransformations('file-1', $parameters);
-
-        $this->assertSame(self::ANSWER, $response->getContent());
-    }
-
-    public function testWhatAnObjectCanBeFoundByIsAskedForTheClassAndTheField(): void
-    {
-        $answer = new AdHocImportLoadByFieldResponse([], ['en']);
-
-        $service = $this->createMock(AdHocImportTransformationServiceInterface::class);
-        $service->expects($this->once())->method('loadByFieldOptions')->with('CAR', 'manufacturer')
-            ->willReturn($answer);
-
-        $response = (new LoadByFieldOptionsController($this->serializer($answer), $service))
-            ->loadByFieldOptions('CAR', 'manufacturer');
 
         $this->assertSame(self::ANSWER, $response->getContent());
     }

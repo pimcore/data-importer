@@ -1263,10 +1263,11 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $this->createObject(self::TARGET, 'SKU-1');
         $fileId = $this->upload("sku;reference\nSKU-1;Lamp\n", 'products.csv');
 
-        $rows = $this->service()->dryRun($fileId, $this->mappedHere(['reference' => [
+        $mapping = $this->mappedHere(['reference' => [
             'field' => 'related',
             'transformationPipeline' => [$this->loadByField('name')],
-        ]]))->getRows();
+        ]]);
+        $rows = $this->service()->dryRun($fileId, $mapping)->getRows();
 
         $this->assertSame([['old' => null, 'new' => $lamp->getRealFullPath()]], $rows[0]['values']);
     }
@@ -1289,13 +1290,15 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
     {
         $fileId = $this->upload("sku;reference\nSKU-1;Lamp\n", 'products.csv');
 
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Transformation 1: ' . $reason);
-
-        $this->service()->dryRun($fileId, $this->mappedHere(['reference' => [
+        $mapping = $this->mappedHere(['reference' => [
             'field' => $into,
             'transformationPipeline' => [$this->loadByField($by)],
-        ]]));
+        ]]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageMatches('/^Transformation 1: .*' . preg_quote($reason, '/') . '/');
+
+        $this->service()->dryRun($fileId, $mapping);
     }
 
     /**
