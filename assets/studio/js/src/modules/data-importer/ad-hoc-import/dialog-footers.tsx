@@ -27,10 +27,10 @@ const useStyles = createStyles(({ token, css }) => ({
       flex-wrap: wrap;
       row-gap: ${token.marginXS}px;
     }
-
-    & > * > :last-child {
-      margin-left: auto;
-    }
+  `,
+  // buttons after a text: wrapped below it, they stay at the right
+  actions: css`
+    margin-left: auto;
   `,
   errorModeLabel: css`
     color: ${token.colorTextSecondary};
@@ -105,7 +105,10 @@ export const PreviewFooter = ({ errorMode, importCount, onBack, onErrorModeChang
           width={ ERROR_MODE_WIDTH }
         />
       </Flex>
-      <Flex gap="small">
+      <Flex
+        className={ styles.actions }
+        gap="small"
+      >
         <Button onClick={ onBack }>{ t('data-importer.ad-hoc-import.back') }</Button>
         <Button
           disabled={ importCount === 0 }
@@ -273,7 +276,10 @@ export const StepFooter = ({ canGoOn, blocked, isFirstStep, undecided, unfit = 0
       <span className={ undecided === 0 && unfit === 0 ? styles.decided : styles.undecided }>
         { undecidedText }
       </span>
-      <Flex gap="small">{ buttons(blocked ?? (undecided > 0 || unfit > 0 ? undecidedText : undefined)) }</Flex>
+      <Flex
+        className={ styles.actions }
+        gap="small"
+      >{ buttons(blocked ?? (undecided > 0 || unfit > 0 ? undecidedText : undefined)) }</Flex>
     </DialogFooter>
   )
 }
