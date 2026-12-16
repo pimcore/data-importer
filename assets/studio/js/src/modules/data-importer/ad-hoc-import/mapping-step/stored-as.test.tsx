@@ -156,6 +156,15 @@ describe('what a column is stored as', () => {
     expect(screen.queryByText('1189.9')).toBeNull()
   })
 
+  it('shows the value of the column that finds the objects by their key as their key, asking nothing', async () => {
+    renderRow({ isMatch: true, matchesKey: true, choice: undefined })
+    await settle()
+
+    expect(mockPreview).not.toHaveBeenCalled()
+    expect(screen.getByText('1.189,90')).toBeTruthy()
+    expect(screen.getByText('as the data object\'s key')).toBeTruthy()
+  })
+
   it('asks nothing without a file to run the values on', async () => {
     renderRow({}, null)
     await settle()

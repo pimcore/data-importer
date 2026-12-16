@@ -526,6 +526,7 @@ data-importer.ad-hoc-import.mapping.transformations-count: '{{count}} Transforma
 data-importer.ad-hoc-import.mapping.transformations-of: 'Transformationen von {{column}}'
 data-importer.ad-hoc-import.mapping.needs-transformation: Benötigt eine Transformation
 data-importer.ad-hoc-import.mapping.needs-step: '„{{step}}“ hinzufügen'
+data-importer.ad-hoc-import.mapping.stored-as-key: 'als Schlüssel des Datenobjekts'
 data-importer.ad-hoc-import.transformations.intro: Von oben nach unten auf den Wert dieser Spalte angewendet, vor der automatischen Umwandlung für den Typ des Felds.
 data-importer.ad-hoc-import.transformations.add: Transformation hinzufügen
 data-importer.ad-hoc-import.transformations.remove: '{{step}} entfernen'

@@ -86,6 +86,15 @@ export interface StoredAsProps {
 export const StoredAs = ({ row, field, preview: { answer, isLoading } }: StoredAsProps): React.JSX.Element | null => {
   const { t } = useTranslation()
   const { styles } = useStyles()
+  // the match column names the objects it finds or creates: no field, but plain to see what it becomes
+  if (row.isMatch && row.matchesKey === true && row.sample !== undefined) {
+    return (
+      <span className={ styles.cell }>
+        <span className={ styles.value }>{ row.sample }</span>
+        <span className={ styles.conversion }>{ t('data-importer.ad-hoc-import.mapping.stored-as-key') }</span>
+      </span>
+    )
+  }
   // a classification store key has no type the server knows here, and the match column goes into no field
   const runs = field !== undefined && !row.isMatch && row.choice?.key === undefined
   if (runs && isLoading) {

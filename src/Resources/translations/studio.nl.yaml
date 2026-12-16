@@ -526,6 +526,7 @@ data-importer.ad-hoc-import.mapping.transformations-count: '{{count}} transforma
 data-importer.ad-hoc-import.mapping.transformations-of: 'Transformaties van {{column}}'
 data-importer.ad-hoc-import.mapping.needs-transformation: Vereist een transformatie
 data-importer.ad-hoc-import.mapping.needs-step: 'Voeg “{{step}}” toe'
+data-importer.ad-hoc-import.mapping.stored-as-key: 'als sleutel van het data-object'
 data-importer.ad-hoc-import.transformations.intro: Van boven naar beneden toegepast op de waarde van deze kolom, vóór de automatische conversie voor het type van het veld.
 data-importer.ad-hoc-import.transformations.add: Transformatie toevoegen
 data-importer.ad-hoc-import.transformations.remove: '{{step}} verwijderen'
