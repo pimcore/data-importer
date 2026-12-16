@@ -57,7 +57,7 @@ export const FileCard = ({ phase, onRemove }: FileCardProps): React.JSX.Element 
     const rows = inspected.rowCount.toLocaleString(i18n.language)
     const size = formatSize(phase.file.size)
 
-    const text = refused ? size : t('data-importer.ad-hoc-import.file.summary', { rows, columns: inspected.columns.length, size })
+    const text = refused ? size : t(inspected.rowCount === 1 ? 'data-importer.ad-hoc-import.file.summary-one' : 'data-importer.ad-hoc-import.file.summary', { rows, columns: inspected.columns.length, size })
 
     return <span className={ styles.detail }>{ text }</span>
   }

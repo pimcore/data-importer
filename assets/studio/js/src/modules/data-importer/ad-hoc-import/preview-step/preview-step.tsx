@@ -17,6 +17,7 @@ import { CheckProblem } from './check-problem'
 import { messageOf, statusCodeOf, type CheckSummary, type RequestError } from './check-state'
 import {
   cellText,
+  errorsText,
   isSkipped,
   PAGE_SIZE,
   rowTone,
@@ -192,6 +193,7 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
   }
 
   const counts = summary.counts[errorMode]
+  const errors = errorsText(summary, errorMode)
   // the pages stay while the next one loads
   const totalItems = (rows ?? lastRows)?.totalItems ?? 0
 
@@ -213,12 +215,12 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
         </div>
         <div className={ summary.withErrors > 0 ? `${styles.count} ${styles.countWithErrors}` : styles.count }>
           <span className={ styles.number }>{ formatCount(summary.withErrors) }</span>
-          <span>{ t(`data-importer.ad-hoc-import.preview.with-errors.${errorMode}`) }</span>
+          <span>{ t(errors.key, errors.values) }</span>
         </div>
       </div>
       <div className={ styles.checked }>
         <span className={ styles.checkedTitle }>
-          { t('data-importer.ad-hoc-import.preview.checked', { count: summary.rowCount }) }
+          { summary.rowCount === 1 ? t('data-importer.ad-hoc-import.preview.checked-one') : t('data-importer.ad-hoc-import.preview.checked', { count: summary.rowCount }) }
         </span>
         <Switch
           checked={ errorsOnly }

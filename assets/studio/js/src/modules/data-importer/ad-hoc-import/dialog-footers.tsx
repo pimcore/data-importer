@@ -102,7 +102,7 @@ export const PreviewFooter = ({ errorMode, importCount, onBack, onErrorModeChang
           onClick={ onImport }
           type="primary"
         >
-          { t('data-importer.ad-hoc-import.preview.import', { count: importCount }) }
+          { t(importCount === 1 ? 'data-importer.ad-hoc-import.preview.import-one' : 'data-importer.ad-hoc-import.preview.import', { count: importCount }) }
         </Button>
       </Flex>
     </DialogFooter>

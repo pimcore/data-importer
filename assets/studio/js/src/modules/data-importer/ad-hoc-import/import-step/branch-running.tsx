@@ -33,7 +33,7 @@ export const BranchRunning = ({ run }: { run: ImportRun }): React.JSX.Element =>
       contentPadding={ CARD_PADDING }
     >
       <div className={ styles.header }>
-        <span className={ styles.title }>{ t('data-importer.ad-hoc-import.run.importing', { count: run.total }) }</span>
+        <span className={ styles.title }>{ t(run.total === 1 ? 'data-importer.ad-hoc-import.run.importing-one' : 'data-importer.ad-hoc-import.run.importing', { count: run.total }) }</span>
         <span className={ styles.muted }>{ step === 'written' ? rows : merged }</span>
       </div>
       <Progress
@@ -45,7 +45,7 @@ export const BranchRunning = ({ run }: { run: ImportRun }): React.JSX.Element =>
         strokeColor={ styles.barColor }
       />
       <StepLine
-        detail={ step === 'written' ? rows : t('data-importer.ad-hoc-import.run.branch.objects', { count: run.mergeTotal }) }
+        detail={ step === 'written' ? rows : t(run.mergeTotal === 1 ? 'data-importer.ad-hoc-import.run.branch.objects-one' : 'data-importer.ad-hoc-import.run.branch.objects', { count: run.mergeTotal }) }
         label={ t('data-importer.ad-hoc-import.run.branch.written') }
         state={ step === 'written' ? 'active' : 'done' }
       />
