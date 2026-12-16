@@ -78,9 +78,9 @@ final readonly class ListConfigPrincipalsTool
             }
 
             $users = [];
-            foreach ((new UserListing())->load() as $user) {
-                // the system user is nobody's to grant, and an admin already passes every check
-                if (!$user instanceof User || $user->getId() <= 0 || $user->isAdmin()) {
+            foreach ((new UserListing())->load() as $principal) {
+                $user = self::grantableUser($principal);
+                if ($user === null) {
                     continue;
                 }
 
@@ -97,5 +97,18 @@ final readonly class ListConfigPrincipalsTool
         }
 
         return $this->successResult(['roles' => $roles, 'users' => $users]);
+    }
+
+    /**
+     * The system user is nobody's to grant, and an admin already passes every check. Some Pimcore versions list user
+     * folders here too, others only users.
+     */
+    private static function grantableUser(mixed $principal): ?User
+    {
+        if (!$principal instanceof User || $principal->getId() <= 0 || $principal->isAdmin()) {
+            return null;
+        }
+
+        return $principal;
     }
 }
