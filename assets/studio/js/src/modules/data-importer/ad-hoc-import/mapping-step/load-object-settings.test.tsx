@@ -132,29 +132,11 @@ describe('loading an object by a field', () => {
     expect(lastChange()).toEqual({ loadStrategy: 'path' })
   })
 
-  it('preselects the first class once the classes arrive', () => {
+  it('cannot be chosen before the classes arrive', () => {
     mockOptions.mockReturnValue({ data: undefined })
-    const { rerender } = render(
-      <TransformationSettings
-        id="transformation-0"
-        onChange={ (next) => { changes.push(next) } }
-        step={ { type: 'loadDataObject', settings: { loadStrategy: 'attribute', attributeDataObjectClassId: '' } } }
-        target={ target }
-      />
-    )
-    expect(changes).toEqual([])
+    renderSettings()
 
-    mockOptions.mockReturnValue({ data: options })
-    rerender(
-      <TransformationSettings
-        id="transformation-0"
-        onChange={ (next) => { changes.push(next) } }
-        step={ { type: 'loadDataObject', settings: { loadStrategy: 'attribute', attributeDataObjectClassId: '' } } }
-        target={ target }
-      />
-    )
-
-    expect(lastChange()).toEqual({ loadStrategy: 'attribute', attributeDataObjectClassId: 'MANU' })
+    expect(screen.getByRole<HTMLButtonElement>('radio', { name: 'By field' }).disabled).toBe(true)
   })
 
   it('cannot be chosen for a field that takes objects of no class', () => {
@@ -165,6 +147,7 @@ describe('loading an object by a field', () => {
   })
 
   it('asks nothing without the field the column goes into', () => {
+    mockOptions.mockReturnValue({ data: undefined })
     render(
       <TransformationSettings
         id="transformation-0"

@@ -8,7 +8,7 @@
  *  @license    Pimcore Open Core License (POCL)
  */
 
-import React, { useEffect } from 'react'
+import React from 'react'
 import { useTranslation } from '@pimcore/studio-ui-bundle/app'
 import { Flex, Form, Segmented, Select } from '@pimcore/studio-ui-bundle/components'
 import { useBundleDataImporterAdHocImportLoadByFieldOptionsQuery } from '../../data-importer-api-slice-enhanced'
@@ -51,15 +51,9 @@ export const LoadObjectSettings = ({ settings, id, target, onChange }: LoadObjec
   const classId = settings.attributeDataObjectClassId ?? ''
   const fields = classes.find(({ id: candidate }) => candidate === classId)?.fields ?? []
   const field = fields.find(({ key }) => key === settings.attributeName)
-  // a field that takes objects of no class the user may see finds none by a field
-  const noClasses = target === undefined || (data !== undefined && classes.length === 0)
-
-  // the first class until another is chosen, once the classes are known
-  useEffect(() => {
-    if (byField && classId === '' && classes.length > 0) {
-      onChange({ ...settings, attributeDataObjectClassId: classes[0].id })
-    }
-  }, [byField, classId, classes])
+  // chosen once the classes are known, so the first is preselected; a field that takes objects of no class the user
+  // may see finds none by a field
+  const noClasses = classes.length === 0
 
   // another strategy takes none of the settings of a load by a field
   const changeStrategy = (strategy: string): void => {
