@@ -12,13 +12,15 @@ import React, { useState } from 'react'
 import { createStyles, useTranslation } from '@pimcore/studio-ui-bundle/app'
 import { Button, Card, Collapse, Flex, Text } from '@pimcore/studio-ui-bundle/components'
 import { type MappingRow } from './mapping-state'
+import { ROW_MIN_WIDTH } from './mapping-row.styles'
 
 const MAPPING = 'data-importer.ad-hoc-import.mapping'
 const AREA = 'not-imported'
 
 const useStyles = createStyles(({ token, css }) => ({
-  // a light fieldset area, the arrow a text mark before the bold title
+  // a light fieldset area, the arrow a text mark before the bold title; as wide as the rows above it, also once they scroll
   area: css`
+    min-width: ${ROW_MIN_WIDTH}px;
     margin-top: ${token.marginSM}px;
 
     &.collapse .ant-collapse.collapse-item--theme-default.collapse-item--bordered {
@@ -101,7 +103,7 @@ export const NotImportedPanel = ({ skipped, onRestore }: NotImportedPanelProps):
             <div className={ styles.columns }>
               { skipped.map(({ column, label, sample }) => (
                 <Card
-                  contentPadding={ { x: 'mini', y: 'mini' } }
+                  contentPadding={ { x: 'small', y: 'mini' } }
                   key={ column }
                 >
                   <Flex
