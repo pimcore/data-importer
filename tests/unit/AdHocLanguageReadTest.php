@@ -172,18 +172,24 @@ class AdHocLanguageReadTest extends Unit
         $operator->setMappingApplicationScope($scope);
         $product = $this->product([], ['en' => 'Secret']);
 
-        [$value, $warnings] = $scope->run($this->languages([]), static fn (): array => [
-            $operator->process($product),
-            $scope->takeWarnings(),
-        ]);
+        [$value, $warnings] = $scope->run(
+            $this->languages([]),
+            static fn (): array => [
+                $operator->process($product),
+                $scope->takeWarnings(),
+            ]
+        );
 
         $this->assertNull($value);
         $this->assertSame([LanguageVisibilityInterface::REFUSED], $warnings);
 
-        [$value, $warnings] = $scope->run($this->languages(['en']), static fn (): array => [
-            $operator->process($product),
-            $scope->takeWarnings(),
-        ]);
+        [$value, $warnings] = $scope->run(
+            $this->languages(['en']),
+            static fn (): array => [
+                $operator->process($product),
+                $scope->takeWarnings(),
+            ]
+        );
 
         $this->assertSame('Secret', $value);
         $this->assertSame([], $warnings);
@@ -295,10 +301,13 @@ class AdHocLanguageReadTest extends Unit
         $lookup->found = $found;
 
         // the lookup finds the element, which skips the operator's own query and its database
-        return $scope->run($lookup, static fn (): array => [
-            $operator->process(['SKU-1']),
-            $scope->takeWarnings(),
-        ]);
+        return $scope->run(
+            $lookup,
+            static fn (): array => [
+                $operator->process(['SKU-1']),
+                $scope->takeWarnings(),
+            ]
+        );
     }
 
     /**

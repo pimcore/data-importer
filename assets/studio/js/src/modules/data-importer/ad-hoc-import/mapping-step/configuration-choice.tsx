@@ -28,8 +28,8 @@ const LIST_WIDTH = 360
 const LIST_MAX_HEIGHT = 420
 const CONFIGURATION = 'data-importer.ad-hoc-import.configuration'
 
-const NEXT_KEYS = ['ArrowDown', 'ArrowRight']
-const PREVIOUS_KEYS = ['ArrowUp', 'ArrowLeft']
+const NEXT_KEYS = new Set(['ArrowDown', 'ArrowRight'])
+const PREVIOUS_KEYS = new Set(['ArrowUp', 'ArrowLeft'])
 
 /**
  * The radio pattern's arrow keys: focus and choose the next or previous usable card, wrapping around.
@@ -210,7 +210,7 @@ export const ConfigurationChoice = ({
             return
           }
 
-          const step = NEXT_KEYS.includes(event.key) ? 1 : PREVIOUS_KEYS.includes(event.key) ? -1 : 0
+          const step = NEXT_KEYS.has(event.key) ? 1 : PREVIOUS_KEYS.has(event.key) ? -1 : 0
           if (step !== 0) {
             event.preventDefault()
             const target = moveFocus(event.currentTarget, step)

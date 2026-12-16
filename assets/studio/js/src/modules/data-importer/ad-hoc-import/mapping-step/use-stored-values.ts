@@ -20,6 +20,17 @@ const STORED_DELAY = 300
 const NOTHING: TransformationPreview = { answer: null, isLoading: false }
 
 // the field a row's values are shown stored in: none for the match column, a classification store key or no field
+// the answers for the columns asked for, in their order; none for all of them when the server gave none
+const withAnswers = (
+  previous: Map<string, TransformationAnswer | null>,
+  keys: string[],
+  items: Array<TransformationAnswer | null | undefined> | null
+): Map<string, TransformationAnswer | null> => {
+  const next = new Map(previous)
+  keys.forEach((key, index) => { next.set(key, items?.[index] ?? null) })
+  return next
+}
+
 export const storedField = (row: MappingRow, fields: MappingField[]): MappingField | undefined =>
   row.isMatch || row.skipped || row.choice === undefined || row.choice.key !== undefined
     ? undefined
@@ -79,11 +90,8 @@ export const useStoredValues = (
         if (failed) {
           trackError(new ApiError(result.error))
         }
-        setAnswers((previous) => {
-          const next = new Map(previous)
-          batch.forEach(({ key }, index) => { next.set(key, failed ? null : result.data.items[index] ?? null) })
-          return next
-        })
+        const items = failed ? null : result.data.items
+        setAnswers((previous) => withAnswers(previous, batch.map(({ key }) => key), items))
       })
     }, STORED_DELAY)
 

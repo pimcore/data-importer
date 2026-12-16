@@ -186,7 +186,7 @@ describe('many mapped columns', () => {
 
     expect(mockPreview).toHaveBeenCalledTimes(1)
     expect(mockPreview.mock.calls[0][0].bundleDataImporterAdHocImportStoredValuesParameters.columns).toHaveLength(12)
-    expect(container.querySelectorAll('[aria-busy="true"]').length).toBe(12)
+    expect(container.querySelectorAll('[aria-busy="true"]')).toHaveLength(12)
 
     await act(async () => { answerNow(); await Promise.resolve(); await Promise.resolve() })
 

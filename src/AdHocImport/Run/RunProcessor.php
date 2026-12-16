@@ -303,10 +303,17 @@ final class RunProcessor implements AdHocRowProcessorInterface // NOSONAR php:S1
      */
     private function storeFailures(RunRecord $run, ?ImportPlan $plan, array $failures): void
     {
-        $this->files->storeFailedRows($run->userId, $run->fileId, (string) json_encode([
-            'columns' => $plan === null ? [] : array_values($plan->columns),
-            'rows' => array_map(static fn (RowFailure $failure): array => $failure->toArray(), $failures),
-        ], JSON_THROW_ON_ERROR));
+        $this->files->storeFailedRows(
+            $run->userId,
+            $run->fileId,
+            (string) json_encode(
+                [
+                    'columns' => $plan === null ? [] : array_values($plan->columns),
+                    'rows' => array_map(static fn (RowFailure $failure): array => $failure->toArray(), $failures),
+                ],
+                JSON_THROW_ON_ERROR
+            )
+        );
     }
 
     /**

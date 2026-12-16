@@ -96,10 +96,16 @@ class AdHocImportTransformationServiceTest extends Unit
     {
         $fileId = $this->storedCsv("sku;name;price\nA-1; Chair ;12.50\nA-2;Table;3\n");
 
-        $items = $this->service()->previewStoredValues($fileId, new AdHocImportStoredValuesParameters('PROD', [
-            ['column' => 'price', 'field' => 'price', 'transformationPipeline' => []],
-            ['column' => 'name', 'field' => 'name', 'transformationPipeline' => [['type' => 'trim']]],
-        ]))->getItems();
+        $items = $this->service()->previewStoredValues(
+            $fileId,
+            new AdHocImportStoredValuesParameters(
+                'PROD',
+                [
+                    ['column' => 'price', 'field' => 'price', 'transformationPipeline' => []],
+                    ['column' => 'name', 'field' => 'name', 'transformationPipeline' => [['type' => 'trim']]],
+                ]
+            )
+        )->getItems();
 
         $this->assertSame('numeric', $items[0]->getConversion());
         $this->assertSame([['12.5'], ['3']], $this->items($items[0]->getResults()));
@@ -113,10 +119,16 @@ class AdHocImportTransformationServiceTest extends Unit
         $this->expectException(NotFoundHttpException::class);
         $this->expectExceptionMessage('Column Name not found');
 
-        $this->service()->previewStoredValues($fileId, new AdHocImportStoredValuesParameters('PROD', [
-            ['column' => 'name', 'field' => 'name', 'transformationPipeline' => []],
-            ['column' => 'Name', 'field' => 'name', 'transformationPipeline' => []],
-        ]));
+        $this->service()->previewStoredValues(
+            $fileId,
+            new AdHocImportStoredValuesParameters(
+                'PROD',
+                [
+                    ['column' => 'name', 'field' => 'name', 'transformationPipeline' => []],
+                    ['column' => 'Name', 'field' => 'name', 'transformationPipeline' => []],
+                ]
+            )
+        );
     }
 
     public function testTheFileIsReadUnderTheSettingsGiven(): void

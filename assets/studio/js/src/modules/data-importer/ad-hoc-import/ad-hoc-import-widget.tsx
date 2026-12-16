@@ -413,15 +413,13 @@ export const AdHocImportWidget = ({ tabId, target }: AdHocImportWidgetProps): Re
       // a run still being started needs its file if the server takes it; a refused one leaves the file to nobody
       const fileId = inspectedFileId()
       if (runFileId === null && startingRun.current !== null && fileId !== null) {
-        void startingRun.current.then((started) => {
-          if (!started) {
-            void deleteFile({ fileId }).then((result) => {
-              if ('error' in result && result.error !== undefined) {
-                trackError(new ApiError(result.error))
-              }
-            })
-          }
-        })
+        void startingRun.current
+          .then(async (started) => started ? undefined : await deleteFile({ fileId }))
+          .then((result) => {
+            if (result !== undefined && 'error' in result && result.error !== undefined) {
+              trackError(new ApiError(result.error))
+            }
+          })
         return
       }
       // a running import goes on, with its file; once it has ended, nothing of it is needed any more

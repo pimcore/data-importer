@@ -143,9 +143,15 @@ class SuggestEndpointTest extends Unit
      */
     public function testARequestNeedsOnlyAClassAndColumnsAndAcceptsNoColumnsAtAll(): void
     {
-        $this->assertSame(0, $this->violations(new MappingSuggestionParameters('Product', [
-            ['index' => 'col_0', 'label' => self::SOURCE_LABEL],
-        ])));
+        $this->assertSame(
+            0,
+            $this->violations(new MappingSuggestionParameters(
+                'Product',
+                [
+                    ['index' => 'col_0', 'label' => self::SOURCE_LABEL],
+                ]
+            ))
+        );
         $this->assertSame(0, $this->violations(new MappingSuggestionParameters('Product', [])));
     }
 

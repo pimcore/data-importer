@@ -444,11 +444,14 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
                 $this->eventDispatcher->dispatch(new PostSaveEvent(RowImporter::CONFIG_NAME, $row->data, $object));
             }
         } catch (\Throwable $throwable) { // NOSONAR php:S2221 the object is saved, whatever a listener does after that
-            $this->log($run, sprintf(
-                'a listener failed after object %d was saved: %s',
-                $objectId,
-                $throwable->getMessage()
-            ));
+            $this->log(
+                $run,
+                sprintf(
+                    'a listener failed after object %d was saved: %s',
+                    $objectId,
+                    $throwable->getMessage()
+                )
+            );
         }
     }
 
@@ -465,12 +468,15 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
         $messages = [];
         $notices = [];
         foreach ($problems as $problem) {
-            $this->log($run, sprintf(
-                'merge problem %s%s: %s',
-                $problem->code->value,
-                $problem->field === null ? '' : ' at ' . $problem->field,
-                $problem->reason
-            ));
+            $this->log(
+                $run,
+                sprintf(
+                    'merge problem %s%s: %s',
+                    $problem->code->value,
+                    $problem->field === null ? '' : ' at ' . $problem->field,
+                    $problem->reason
+                )
+            );
             $rows = [];
             foreach ($problem->object === null ? [] : self::keysOf($problem->object) as $key) {
                 $rows = [...$rows, ...($rowsByKey[$key] ?? [])];
@@ -507,10 +513,17 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
      */
     private function storeFailures(RunRecord $run, array $failures): void
     {
-        $this->files->storeFailedRows($run->userId, $run->fileId, (string) json_encode([
-            'columns' => $run->columns,
-            'rows' => array_map(static fn (RowFailure $failure): array => $failure->toArray(), $failures),
-        ], JSON_THROW_ON_ERROR));
+        $this->files->storeFailedRows(
+            $run->userId,
+            $run->fileId,
+            (string) json_encode(
+                [
+                    'columns' => $run->columns,
+                    'rows' => array_map(static fn (RowFailure $failure): array => $failure->toArray(), $failures),
+                ],
+                JSON_THROW_ON_ERROR
+            )
+        );
     }
 
     /**

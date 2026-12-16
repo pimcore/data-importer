@@ -142,20 +142,26 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
         return new AdHocImportDryRunResponse(
             $checked->plan->matchColumn,
             $plan->newObjectFolder,
-            array_map(static function (int $position) use ($plan): array {
-                $field = $plan->writers[$position]->field();
+            array_map(
+                static function (int $position) use ($plan): array {
+                    $field = $plan->writers[$position]->field();
 
-                return ['key' => $field->key, 'language' => $field->language, 'label' => $field->label];
-            }, $plan->shown),
-            array_map(static fn (DryRunRow $row): array => [
-                'row' => $row->row,
-                'matchValue' => $row->matchValue,
-                'action' => $row->action,
-                'error' => $row->error,
-                'values' => $row->values,
-                'invalid' => $row->invalid,
-                'blocked' => $row->blocked,
-            ], $checked->results)
+                    return ['key' => $field->key, 'language' => $field->language, 'label' => $field->label];
+                },
+                $plan->shown
+            ),
+            array_map(
+                static fn (DryRunRow $row): array => [
+                    'row' => $row->row,
+                    'matchValue' => $row->matchValue,
+                    'action' => $row->action,
+                    'error' => $row->error,
+                    'values' => $row->values,
+                    'invalid' => $row->invalid,
+                    'blocked' => $row->blocked,
+                ],
+                $checked->results
+            )
         );
     }
 

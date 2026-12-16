@@ -123,14 +123,20 @@ final readonly class DryRunner // NOSONAR php:S1200 one row's whole check: match
         $match = $plan->matcher->match($row, $rowNumber);
         $object = $match->element;
         if (!$object instanceof Concrete) {
-            return $this->errorRow($plan, $match, $row, $this->messages->rowError(
+            return $this->errorRow(
+                $plan,
                 $match,
-                $plan->matchField,
-                $plan->targetFolder,
-                $plan->newObjectFolder,
-                $plan->user,
-                $plan->matchLanguage
-            ), $rowNumber);
+                $row,
+                $this->messages->rowError(
+                    $match,
+                    $plan->matchField,
+                    $plan->targetFolder,
+                    $plan->newObjectFolder,
+                    $plan->user,
+                    $plan->matchLanguage
+                ),
+                $rowNumber
+            );
         }
 
         $isNew = $match->outcome === RowMatchOutcome::New;

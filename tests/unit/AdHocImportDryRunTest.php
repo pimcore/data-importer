@@ -239,24 +239,30 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         );
 
         // the same check over an XLSX, matched by the Object ID and mapped with a configuration
-        $xlsxId = $this->upload($this->xlsx([
-            ['ID', 'Title'],
-            [(string) $sku1->getId(), 'Stool'],
-            ['999999999', 'Ghost'],
-        ]), 'products.xlsx');
+        $xlsxId = $this->upload(
+            $this->xlsx([
+                ['ID', 'Title'],
+                [(string) $sku1->getId(), 'Stool'],
+                ['999999999', 'Ghost'],
+            ]),
+            'products.xlsx'
+        );
         $configurations = $this->configurationService([$this->idConfiguration()]);
         $listed = $configurations->listConfigurations()->getConfigurations();
         $this->assertSame(['by-id'], array_column($listed, 'name'));
         $this->assertNull($listed[0]['unusable'], 'the configuration can be chosen');
 
-        $xlsxRows = $this->byRow($this->service($configurations)->dryRun($xlsxId, new AdHocImportDryRunParameters(
-            $this->folderId,
-            'ignored',
-            AdHocImportDryRunParameters::MATCH_BY_FIELD,
-            'ignored',
-            configuration: 'by-id',
-            configurationColumns: ['ID' => '0', 'Title' => '1'],
-        )));
+        $xlsxRows = $this->byRow($this->service($configurations)->dryRun(
+            $xlsxId,
+            new AdHocImportDryRunParameters(
+                $this->folderId,
+                'ignored',
+                AdHocImportDryRunParameters::MATCH_BY_FIELD,
+                'ignored',
+                configuration: 'by-id',
+                configurationColumns: ['ID' => '0', 'Title' => '1'],
+            )
+        ));
         $this->assertSame('update', $xlsxRows[2]['action']);
         $this->assertSame(['old' => 'Chair', 'new' => 'Stool'], $xlsxRows[2]['values'][0]);
         $this->assertSame('No data object has the ID 999999999', $xlsxRows[3]['error']);
@@ -429,14 +435,17 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
 
         $this->expectException(InvalidArgumentException::class);
 
-        $this->service()->dryRun($fileId, new AdHocImportDryRunParameters(
-            $this->folderId,
-            $this->class->getId(),
-            AdHocImportDryRunParameters::MATCH_BY_FIELD,
-            $matchColumn,
-            'sku',
-            columns: $columns
-        ));
+        $this->service()->dryRun(
+            $fileId,
+            new AdHocImportDryRunParameters(
+                $this->folderId,
+                $this->class->getId(),
+                AdHocImportDryRunParameters::MATCH_BY_FIELD,
+                $matchColumn,
+                'sku',
+                columns: $columns
+            )
+        );
     }
 
     public function testMatchingNoneCountsEveryRowAsNewWithTheErrorRowsOfTheirKeys(): void
@@ -448,13 +457,16 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
             'products.csv'
         );
 
-        $response = $this->service()->dryRun($fileId, new AdHocImportDryRunParameters(
-            $this->folderId,
-            $this->class->getId(),
-            AdHocImportDryRunParameters::MATCH_BY_NONE,
-            'sku',
-            columns: [['column' => 'sku', 'field' => 'sku'], ['column' => 'name', 'field' => 'name']]
-        ));
+        $response = $this->service()->dryRun(
+            $fileId,
+            new AdHocImportDryRunParameters(
+                $this->folderId,
+                $this->class->getId(),
+                AdHocImportDryRunParameters::MATCH_BY_NONE,
+                'sku',
+                columns: [['column' => 'sku', 'field' => 'sku'], ['column' => 'name', 'field' => 'name']]
+            )
+        );
 
         $rows = $this->byRow($response);
         $this->assertSame(['sku', 'name'], array_column($response->getFields(), 'key'), 'the key column is a field');
@@ -487,14 +499,17 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $configurations = $this->configurationService([$this->notLoadConfiguration()]);
         $this->assertNull($configurations->listConfigurations()->getConfigurations()[0]['unusable']);
 
-        $rows = $this->byRow($this->service($configurations)->dryRun($fileId, new AdHocImportDryRunParameters(
-            $this->folderId,
-            'ignored',
-            AdHocImportDryRunParameters::MATCH_BY_ID,
-            'sku',
-            configuration: 'new-only',
-            configurationColumns: ['name' => 'name'],
-        )));
+        $rows = $this->byRow($this->service($configurations)->dryRun(
+            $fileId,
+            new AdHocImportDryRunParameters(
+                $this->folderId,
+                'ignored',
+                AdHocImportDryRunParameters::MATCH_BY_ID,
+                'sku',
+                configuration: 'new-only',
+                configurationColumns: ['name' => 'name'],
+            )
+        ));
 
         $this->assertSame(
             [2 => 'create', 3 => 'create', 4 => null, 5 => null, 6 => null],
@@ -520,13 +535,16 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
 
         $this->expectException(InvalidArgumentException::class);
 
-        $this->service()->dryRun($fileId, new AdHocImportDryRunParameters(
-            $this->folderId,
-            $this->class->getId(),
-            AdHocImportDryRunParameters::MATCH_BY_FIELD,
-            'sku',
-            columns: [['column' => 'name', 'field' => 'name']]
-        ));
+        $this->service()->dryRun(
+            $fileId,
+            new AdHocImportDryRunParameters(
+                $this->folderId,
+                $this->class->getId(),
+                AdHocImportDryRunParameters::MATCH_BY_FIELD,
+                'sku',
+                columns: [['column' => 'name', 'field' => 'name']]
+            )
+        );
     }
 
     public static function mappingsThatCannotBeImported(): array
@@ -554,14 +572,17 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $this->createObject(self::TARGET, 'SKU-1', title: 'Old title');
         $fileId = $this->upload("sku;title\nSKU-1;New title\n", 'products.csv');
 
-        $response = $this->service()->dryRun($fileId, new AdHocImportDryRunParameters(
-            $this->folderId,
-            $this->class->getId(),
-            AdHocImportDryRunParameters::MATCH_BY_FIELD,
-            'sku',
-            'sku',
-            columns: [['column' => 'title', 'field' => 'title', 'language' => 'en']]
-        ));
+        $response = $this->service()->dryRun(
+            $fileId,
+            new AdHocImportDryRunParameters(
+                $this->folderId,
+                $this->class->getId(),
+                AdHocImportDryRunParameters::MATCH_BY_FIELD,
+                'sku',
+                'sku',
+                columns: [['column' => 'title', 'field' => 'title', 'language' => 'en']]
+            )
+        );
 
         $this->assertSame([['key' => 'title', 'language' => 'en', 'label' => 'title']], $response->getFields());
         $this->assertSame(['old' => 'Old title', 'new' => 'New title'], $response->getRows()[0]['values'][0]);
@@ -585,13 +606,16 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $this->createObject(self::TARGET, 'SKU-1');
         $fileId = $this->upload("sku;colors;notes\nSKU-1;red,blue;far too long a note\nSKU-2;red;fine\n", 'p.csv');
 
-        $response = $this->service()->dryRun($fileId, $this->mappedHere([
-            'sku' => 'sku',
-            'colors' => ['field' => 'colors', 'transformationPipeline' => [
-                ['type' => 'explode', 'settings' => ['delimiter' => ',']],
-            ]],
-            'notes' => 'notes',
-        ]));
+        $response = $this->service()->dryRun(
+            $fileId,
+            $this->mappedHere([
+                'sku' => 'sku',
+                'colors' => ['field' => 'colors', 'transformationPipeline' => [
+                    ['type' => 'explode', 'settings' => ['delimiter' => ',']],
+                ]],
+                'notes' => 'notes',
+            ])
+        );
 
         $this->assertSame(['colors', 'notes'], array_column($response->getFields(), 'key'));
         [$changed, $created] = $response->getRows();
@@ -618,14 +642,17 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $object->save();
         $fileId = $this->upload("sku;name\nSKU-1;\nSKU-2;\n", 'products.csv');
 
-        $rows = $this->service()->dryRun($fileId, new AdHocImportDryRunParameters(
-            $this->folderId,
-            $class->getId(),
-            AdHocImportDryRunParameters::MATCH_BY_FIELD,
-            'sku',
-            'sku',
-            columns: [['column' => 'name', 'field' => 'name']]
-        ))->getRows();
+        $rows = $this->service()->dryRun(
+            $fileId,
+            new AdHocImportDryRunParameters(
+                $this->folderId,
+                $class->getId(),
+                AdHocImportDryRunParameters::MATCH_BY_FIELD,
+                'sku',
+                'sku',
+                columns: [['column' => 'name', 'field' => 'name']]
+            )
+        )->getRows();
 
         $this->assertSame(['name is required'], array_column($rows[0]['invalid'], 'message'));
         $this->assertSame('create', $rows[1]['action']);
@@ -640,10 +667,16 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $object->save();
         $fileId = $this->upload("sku;weight;height\nSKU-1;2 kg;30 cm\nSKU-2;5 kg;\n", 'products.csv');
 
-        $response = $this->service()->dryRun($fileId, $this->storeMapping($class, [
-            ['column' => 'weight', 'field' => 'attributes', 'key' => $weight->id()],
-            ['column' => 'height', 'field' => 'attributes', 'key' => $height->id()],
-        ]));
+        $response = $this->service()->dryRun(
+            $fileId,
+            $this->storeMapping(
+                $class,
+                [
+                    ['column' => 'weight', 'field' => 'attributes', 'key' => $weight->id()],
+                    ['column' => 'height', 'field' => 'attributes', 'key' => $height->id()],
+                ]
+            )
+        );
 
         $this->assertSame([
             ['key' => 'attributes', 'language' => null, 'label' => 'Basics › weight'],
@@ -675,10 +708,16 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $object->save();
         $fileId = $this->upload("sku;weight;base\nSKU-1;2 kg en;3 kg\n", 'products.csv');
 
-        $response = $this->service()->dryRun($fileId, $this->storeMapping($class, [
-            ['column' => 'weight', 'field' => 'attributes', 'key' => $weight->id(), 'language' => 'en'],
-            ['column' => 'base', 'field' => 'attributes', 'key' => $weight->id()],
-        ]));
+        $response = $this->service()->dryRun(
+            $fileId,
+            $this->storeMapping(
+                $class,
+                [
+                    ['column' => 'weight', 'field' => 'attributes', 'key' => $weight->id(), 'language' => 'en'],
+                    ['column' => 'base', 'field' => 'attributes', 'key' => $weight->id()],
+                ]
+            )
+        );
 
         $this->assertSame(['en', null], array_column($response->getFields(), 'language'));
         $row = $response->getRows()[0];
@@ -698,9 +737,15 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $object->save();
         $fileId = $this->upload(self::FILE_WITHOUT_WEIGHT, 'products.csv');
 
-        $rows = $this->service()->dryRun($fileId, $this->storeMapping($class, [
-            ['column' => 'weight', 'field' => 'attributes', 'key' => $weight->id()],
-        ]))->getRows();
+        $rows = $this->service()->dryRun(
+            $fileId,
+            $this->storeMapping(
+                $class,
+                [
+                    ['column' => 'weight', 'field' => 'attributes', 'key' => $weight->id()],
+                ]
+            )
+        )->getRows();
 
         $this->assertSame([], $rows[0]['invalid'], 'Pimcore checks the key in the group by the mark of the group');
     }
@@ -714,9 +759,15 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $object->save();
         $fileId = $this->upload(self::FILE_WITHOUT_WEIGHT, 'products.csv');
 
-        $rows = $this->service()->dryRun($fileId, $this->storeMapping($class, [
-            ['column' => 'weight', 'field' => 'attributes', 'key' => $weight->id()],
-        ]))->getRows();
+        $rows = $this->service()->dryRun(
+            $fileId,
+            $this->storeMapping(
+                $class,
+                [
+                    ['column' => 'weight', 'field' => 'attributes', 'key' => $weight->id()],
+                ]
+            )
+        )->getRows();
 
         $this->assertSame(['Basics › weight is required'], array_column($rows[0]['invalid'], 'message'));
         $this->assertSame([0], array_column($rows[0]['invalid'], 'field'), 'named by its column');
@@ -732,9 +783,16 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $object->save();
         $fileId = $this->upload(self::FILE_WITHOUT_WEIGHT, 'products.csv');
 
-        $row = $this->service()->check($fileId, $this->storeMapping($class, [
-            ['column' => 'weight', 'field' => 'attributes', 'key' => $weight->id()],
-        ]), $this->user)->results[0];
+        $row = $this->service()->check(
+            $fileId,
+            $this->storeMapping(
+                $class,
+                [
+                    ['column' => 'weight', 'field' => 'attributes', 'key' => $weight->id()],
+                ]
+            ),
+            $this->user
+        )->results[0];
 
         $this->assertFalse($row->blocked);
         $this->assertTrue($row->importsWithoutInvalidValues());
@@ -748,16 +806,32 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $object->save();
         $fileId = $this->upload("sku;weight\nSKU-1;5 kg\n", 'products.csv');
 
-        $rows = $this->service()->dryRun($fileId, $this->storeMapping($class, [
-            ['column' => 'weight', 'field' => 'attributes', 'key' => $weight->id()],
-        ]))->getRows();
+        $rows = $this->service()->dryRun(
+            $fileId,
+            $this->storeMapping(
+                $class,
+                [
+                    ['column' => 'weight', 'field' => 'attributes', 'key' => $weight->id()],
+                ]
+            )
+        )->getRows();
 
         $this->assertSame(['Basics › height is required'], array_column($rows[0]['invalid'], 'message'));
         $this->assertSame([null], array_column($rows[0]['invalid'], 'field'), 'the file has no column for it');
         $this->assertTrue($rows[0]['blocked'], 'no value of the file to leave out');
-        $this->assertSame(['2'], array_column(array_slice($this->csvRows(
-            $this->service()->skippedRows($fileId, AdHocImportDryRunServiceInterface::WITHOUT_INVALID_VALUES)
-        ), 1), 0));
+        $this->assertSame(
+            ['2'],
+            array_column(
+                array_slice(
+                    $this->csvRows($this->service()->skippedRows(
+                        $fileId,
+                        AdHocImportDryRunServiceInterface::WITHOUT_INVALID_VALUES
+                    )),
+                    1
+                ),
+                0
+            )
+        );
 
         $reloaded = DataObject::getById($object->getId(), ['force' => true]);
         $this->assertInstanceOf(Concrete::class, $reloaded);
@@ -780,9 +854,15 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $object->save();
         $fileId = $this->upload(self::FILE_WITHOUT_WEIGHT, 'products.csv');
 
-        $rows = $this->service()->dryRun($fileId, $this->storeMapping($class, [
-            ['column' => 'weight', 'field' => 'attributes', 'key' => $weight->id(), 'language' => 'en'],
-        ]))->getRows();
+        $rows = $this->service()->dryRun(
+            $fileId,
+            $this->storeMapping(
+                $class,
+                [
+                    ['column' => 'weight', 'field' => 'attributes', 'key' => $weight->id(), 'language' => 'en'],
+                ]
+            )
+        )->getRows();
 
         $this->assertSame([], $rows[0]['invalid'], 'the save takes the value of the default language');
     }
@@ -794,10 +874,16 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $object->save();
         $fileId = $this->upload("sku;weight;height\nSKU-1;5 kg;30 cm\n", 'products.csv');
 
-        $rows = $this->service()->dryRun($fileId, $this->storeMapping($class, [
-            ['column' => 'weight', 'field' => 'attributes', 'key' => $weight->id(), 'language' => 'en'],
-            ['column' => 'height', 'field' => 'attributes', 'key' => $height->id(), 'language' => 'en'],
-        ]))->getRows();
+        $rows = $this->service()->dryRun(
+            $fileId,
+            $this->storeMapping(
+                $class,
+                [
+                    ['column' => 'weight', 'field' => 'attributes', 'key' => $weight->id(), 'language' => 'en'],
+                    ['column' => 'height', 'field' => 'attributes', 'key' => $height->id(), 'language' => 'en'],
+                ]
+            )
+        )->getRows();
 
         $this->assertEqualsCanonicalizing(
             ['Basics › weight (default, de) is required', 'Basics › height (default, de) is required'],
@@ -818,9 +904,15 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $length = $this->quantityKey('MandatoryQuantity', mandatoryInGroup: true);
         $fileId = $this->upload("sku;length\nSKU-1;3 m\n", 'products.csv');
 
-        $rows = $this->service()->dryRun($fileId, $this->storeMapping($class, [
-            ['column' => 'length', 'field' => 'attributes', 'key' => $length->id()],
-        ]))->getRows();
+        $rows = $this->service()->dryRun(
+            $fileId,
+            $this->storeMapping(
+                $class,
+                [
+                    ['column' => 'length', 'field' => 'attributes', 'key' => $length->id()],
+                ]
+            )
+        )->getRows();
 
         $this->assertSame(
             ['Basics › length “3 m” does not fit the field'],
@@ -839,9 +931,15 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $width = $this->keyOfAnotherGroup('OneGroup');
         $fileId = $this->upload("sku;width\nSKU-1;2 m\n", 'products.csv');
 
-        $rows = $this->service()->dryRun($fileId, $this->storeMapping($class, [
-            ['column' => 'width', 'field' => 'attributes', 'key' => $width->id()],
-        ]))->getRows();
+        $rows = $this->service()->dryRun(
+            $fileId,
+            $this->storeMapping(
+                $class,
+                [
+                    ['column' => 'width', 'field' => 'attributes', 'key' => $width->id()],
+                ]
+            )
+        )->getRows();
 
         $this->assertSame('update', $rows[0]['action']);
         $this->assertSame(
@@ -868,18 +966,33 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $object->save();
         $fileId = $this->upload("sku;width\nSKU-1;wide\n", 'products.csv');
 
-        $rows = $this->service()->dryRun($fileId, $this->storeMapping($class, [
-            ['column' => 'width', 'field' => 'attributes', 'key' => $width->id()],
-        ]))->getRows();
+        $rows = $this->service()->dryRun(
+            $fileId,
+            $this->storeMapping(
+                $class,
+                [
+                    ['column' => 'width', 'field' => 'attributes', 'key' => $width->id()],
+                ]
+            )
+        )->getRows();
 
-        $this->assertSame(['Dimensions › width “wide” does not fit the field'], array_column(
-            $rows[0]['invalid'],
-            'message'
-        ));
+        $this->assertSame(
+            ['Dimensions › width “wide” does not fit the field'],
+            array_column(
+                $rows[0]['invalid'],
+                'message'
+            )
+        );
         $this->assertFalse($rows[0]['blocked'], 'left out, the optional key stays empty, which a save accepts');
-        $this->assertSame([], array_slice($this->csvRows(
-            $this->service()->skippedRows($fileId, AdHocImportDryRunServiceInterface::WITHOUT_INVALID_VALUES)
-        ), 1));
+        $this->assertSame(
+            [],
+            array_slice(
+                $this->csvRows(
+                    $this->service()->skippedRows($fileId, AdHocImportDryRunServiceInterface::WITHOUT_INVALID_VALUES)
+                ),
+                1
+            )
+        );
     }
 
     public function testAGroupOnlyAnInvalidValueWouldActivateDoesNotRefuseTheRow(): void
@@ -892,14 +1005,23 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $width = $this->keyOfAnotherGroup('OneGroupInvalid', '^\d+$');
         $fileId = $this->upload("sku;width\nSKU-1;wide\n", 'products.csv');
 
-        $rows = $this->service()->dryRun($fileId, $this->storeMapping($class, [
-            ['column' => 'width', 'field' => 'attributes', 'key' => $width->id()],
-        ]))->getRows();
+        $rows = $this->service()->dryRun(
+            $fileId,
+            $this->storeMapping(
+                $class,
+                [
+                    ['column' => 'width', 'field' => 'attributes', 'key' => $width->id()],
+                ]
+            )
+        )->getRows();
 
-        $this->assertSame(['Dimensions › width “wide” does not fit the field'], array_column(
-            $rows[0]['invalid'],
-            'message'
-        ));
+        $this->assertSame(
+            ['Dimensions › width “wide” does not fit the field'],
+            array_column(
+                $rows[0]['invalid'],
+                'message'
+            )
+        );
         $this->assertFalse($rows[0]['blocked'], 'without the value the second group is never activated');
     }
 
@@ -909,9 +1031,15 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $length = $this->quantityKey('Quantity');
         $fileId = $this->upload("sku;length\nSKU-1;3 m\nSKU-2;\n", 'products.csv');
 
-        $rows = $this->service()->dryRun($fileId, $this->storeMapping($class, [
-            ['column' => 'length', 'field' => 'attributes', 'key' => $length->id()],
-        ]))->getRows();
+        $rows = $this->service()->dryRun(
+            $fileId,
+            $this->storeMapping(
+                $class,
+                [
+                    ['column' => 'length', 'field' => 'attributes', 'key' => $length->id()],
+                ]
+            )
+        )->getRows();
 
         $this->assertCount(2, $rows, 'the dry run answers instead of refusing the mapping');
         $this->assertSame(
@@ -1117,10 +1245,13 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $this->logInAs($user);
         $fileId = $this->upload("sku;reference\nSKU-1;" . $visible->getRealFullPath() . "\n", 'products.csv');
 
-        $rows = $this->service()->dryRun($fileId, $this->mappedHere(['reference' => [
-            'field' => 'related',
-            'transformationPipeline' => [['type' => 'loadDataObject', 'settings' => ['loadStrategy' => 'path']]],
-        ]]))->getRows();
+        $rows = $this->service()->dryRun(
+            $fileId,
+            $this->mappedHere(['reference' => [
+                'field' => 'related',
+                'transformationPipeline' => [['type' => 'loadDataObject', 'settings' => ['loadStrategy' => 'path']]],
+            ]])
+        )->getRows();
 
         $this->assertSame([['old' => null, 'new' => $visible->getRealFullPath()]], $rows[0]['values']);
         $this->assertStringNotContainsString('hidden', (string) json_encode($rows));
@@ -1388,10 +1519,13 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         \Pimcore::collectGarbage();
         $fileId = $this->upload("sku;name\nSKU-PARENT;Changed name\nSKU-CHILD;Own name\n", 'products.csv');
 
-        $rows = Service::useInheritedValues(true, fn (): array => $this->byRow($this->service()->dryRun(
-            $fileId,
-            $this->storeMapping($class, [['column' => 'name', 'field' => 'name']])
-        )));
+        $rows = Service::useInheritedValues(
+            true,
+            fn (): array => $this->byRow($this->service()->dryRun(
+                $fileId,
+                $this->storeMapping($class, [['column' => 'name', 'field' => 'name']])
+            ))
+        );
 
         $this->assertSame('Changed name', $rows[2]['values'][0]['new']);
         $this->assertSame('Stored name', $rows[3]['values'][0]['old'], 'as saved, not as the row before left it');
@@ -1425,10 +1559,16 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $object->save();
         $fileId = $this->upload("sku;english;german\nSKU-1;;\n", 'products.csv');
 
-        $rows = $this->service()->dryRun($fileId, $this->storeMapping($class, [
-            ['column' => 'english', 'field' => 'attributes', 'key' => $weight->id(), 'language' => 'en'],
-            ['column' => 'german', 'field' => 'attributes', 'key' => $weight->id(), 'language' => 'de'],
-        ]))->getRows();
+        $rows = $this->service()->dryRun(
+            $fileId,
+            $this->storeMapping(
+                $class,
+                [
+                    ['column' => 'english', 'field' => 'attributes', 'key' => $weight->id(), 'language' => 'en'],
+                    ['column' => 'german', 'field' => 'attributes', 'key' => $weight->id(), 'language' => 'de'],
+                ]
+            )
+        )->getRows();
 
         $this->assertSame([0, 1], array_column($rows[0]['invalid'], 'field'));
         $this->assertCount(1, array_unique(array_column($rows[0]['invalid'], 'message')));
@@ -1551,21 +1691,27 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $this->users[] = $user;
         $this->logInAs($user);
 
-        $byId = $this->upload($this->xlsx([
-            ['ID', 'Title'],
-            [(string) $visible->getId(), 'Stool'],
-            [(string) $hidden->getId(), 'Armchair'],
-            [(string) $closed->getId(), 'Bench'],
-            [(string) $ofOtherClass->getId(), 'Crate'],
-            ['999999999', 'Ghost'],
-        ]), 'products.xlsx');
-        $response = $this->service()->dryRun($byId, new AdHocImportDryRunParameters(
-            $this->folderId,
-            $this->class->getId(),
-            AdHocImportDryRunParameters::MATCH_BY_ID,
-            '0',
-            columns: [['column' => '1', 'field' => 'name']]
-        ));
+        $byId = $this->upload(
+            $this->xlsx([
+                ['ID', 'Title'],
+                [(string) $visible->getId(), 'Stool'],
+                [(string) $hidden->getId(), 'Armchair'],
+                [(string) $closed->getId(), 'Bench'],
+                [(string) $ofOtherClass->getId(), 'Crate'],
+                ['999999999', 'Ghost'],
+            ]),
+            'products.xlsx'
+        );
+        $response = $this->service()->dryRun(
+            $byId,
+            new AdHocImportDryRunParameters(
+                $this->folderId,
+                $this->class->getId(),
+                AdHocImportDryRunParameters::MATCH_BY_ID,
+                '0',
+                columns: [['column' => '1', 'field' => 'name']]
+            )
+        );
 
         $rows = $this->byRow($response);
         $this->assertSame('update', $rows[2]['action'], 'an object the user may view is updated');
@@ -1602,18 +1748,21 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $fileId = $this->upload("sku;open;dynamic;fixed\nSKU-1;any,thing;XL;XL\n", 'products.csv');
         $explode = [['type' => 'explode', 'settings' => ['delimiter' => ',']]];
 
-        $rows = $this->service()->dryRun($fileId, new AdHocImportDryRunParameters(
-            $this->folderId,
-            $class->getId(),
-            AdHocImportDryRunParameters::MATCH_BY_FIELD,
-            'sku',
-            'sku',
-            columns: [
-                ['column' => 'open', 'field' => 'open', 'transformationPipeline' => $explode],
-                ['column' => 'dynamic', 'field' => 'dynamic', 'transformationPipeline' => $explode],
-                ['column' => 'fixed', 'field' => 'fixed', 'transformationPipeline' => $explode],
-            ]
-        ))->getRows();
+        $rows = $this->service()->dryRun(
+            $fileId,
+            new AdHocImportDryRunParameters(
+                $this->folderId,
+                $class->getId(),
+                AdHocImportDryRunParameters::MATCH_BY_FIELD,
+                'sku',
+                'sku',
+                columns: [
+                    ['column' => 'open', 'field' => 'open', 'transformationPipeline' => $explode],
+                    ['column' => 'dynamic', 'field' => 'dynamic', 'transformationPipeline' => $explode],
+                    ['column' => 'fixed', 'field' => 'fixed', 'transformationPipeline' => $explode],
+                ]
+            )
+        )->getRows();
 
         $this->assertSame('create', $rows[0]['action']);
         $this->assertSame(
@@ -1637,9 +1786,15 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $deleted->delete();
         $fileId = $this->upload("sku;weight\nSKU-1;2 kg\n", 'products.csv');
 
-        $rows = $this->service()->dryRun($fileId, $this->storeMapping($class, [
-            ['column' => 'weight', 'field' => 'attributes', 'key' => $weight->id()],
-        ]))->getRows();
+        $rows = $this->service()->dryRun(
+            $fileId,
+            $this->storeMapping(
+                $class,
+                [
+                    ['column' => 'weight', 'field' => 'attributes', 'key' => $weight->id()],
+                ]
+            )
+        )->getRows();
 
         $this->assertSame('update', $rows[0]['action']);
         $this->assertSame([['old' => '1 kg', 'new' => '2 kg']], $rows[0]['values']);

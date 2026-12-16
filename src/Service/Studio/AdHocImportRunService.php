@@ -329,12 +329,15 @@ final readonly class AdHocImportRunService implements AdHocImportRunServiceInter
             $run->mergeTotal,
             $run->mergeDone,
             $run->notice,
-            array_map(static fn (array $row): array => [
-                'row' => $row['row'],
-                'matchValue' => $row['matchValue'],
-                'action' => $row['action'],
-                'message' => $row['message'],
-            ], $rows)
+            array_map(
+                static fn (array $row): array => [
+                    'row' => $row['row'],
+                    'matchValue' => $row['matchValue'],
+                    'action' => $row['action'],
+                    'message' => $row['message'],
+                ],
+                $rows
+            )
         );
     }
 }

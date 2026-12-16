@@ -38,8 +38,8 @@ interface Pointer {
 const POINTER_GAP = 12
 
 const pointerOn = (event: React.MouseEvent<HTMLDivElement>): Pointer | null => {
-  const message = (event.target as Element).closest('tr')?.querySelector('[data-row-message]')?.getAttribute('data-row-message')
-  if (message === undefined || message === null) {
+  const message = (event.target as Element).closest('tr')?.querySelector<HTMLElement>('[data-row-message]')?.dataset.rowMessage
+  if (message === undefined) {
     return null
   }
   const box = event.currentTarget.getBoundingClientRect()

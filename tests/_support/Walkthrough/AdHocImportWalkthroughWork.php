@@ -46,11 +46,14 @@ final readonly class AdHocImportWalkthroughWork
             }
             if ($this->goesOn($fileId)) {
                 $left = $this->left($deadline, $fileId);
-                $this->run(sprintf(
-                    'messenger:consume %s --limit=10 --time-limit=%d --no-interaction',
-                    implode(' ', array_map(escapeshellarg(...), $this->transports)),
-                    min(10, $left)
-                ), $left);
+                $this->run(
+                    sprintf(
+                        'messenger:consume %s --limit=10 --time-limit=%d --no-interaction',
+                        implode(' ', array_map(escapeshellarg(...), $this->transports)),
+                        min(10, $left)
+                    ),
+                    $left
+                );
             }
         }
     }

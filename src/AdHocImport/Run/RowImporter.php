@@ -66,14 +66,18 @@ final readonly class RowImporter
             // a taken key stops an object the row would have created
             $action = $match->outcome === RowMatchOutcome::KeyTaken ? 'create' : null;
 
-            return RowOutcome::failed($match->matchValue, $action, $this->dryRunMessages->rowError(
-                $match,
-                $dryRun->matchField,
-                $dryRun->targetFolder,
-                $dryRun->newObjectFolder,
-                $user,
-                $dryRun->matchLanguage
-            ));
+            return RowOutcome::failed(
+                $match->matchValue,
+                $action,
+                $this->dryRunMessages->rowError(
+                    $match,
+                    $dryRun->matchField,
+                    $dryRun->targetFolder,
+                    $dryRun->newObjectFolder,
+                    $user,
+                    $dryRun->matchLanguage
+                )
+            );
         }
 
         $isNew = $match->outcome === RowMatchOutcome::New;

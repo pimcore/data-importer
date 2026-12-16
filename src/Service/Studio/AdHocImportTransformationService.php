@@ -65,9 +65,12 @@ final readonly class AdHocImportTransformationService implements AdHocImportTran
         string $fileId,
         AdHocImportStoredValuesParameters $parameters
     ): AdHocImportStoredValuesResponse {
-        return new AdHocImportStoredValuesResponse(
-            $this->preview($fileId, $parameters->getClassId(), $parameters->toSettingsInput(), $parameters->getColumns())
-        );
+        return new AdHocImportStoredValuesResponse($this->preview(
+            $fileId,
+            $parameters->getClassId(),
+            $parameters->toSettingsInput(),
+            $parameters->getColumns()
+        ));
     }
 
     /**

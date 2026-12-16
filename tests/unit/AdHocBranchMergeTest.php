@@ -200,17 +200,20 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
             ...$given,
         ]);
         foreach ([[2, 42, null], [3, 43, null], [4, null, 'row-4']] as [$row, $id, $token]) {
-            $this->runs->addRecorded($run, new RecordedRow(
-                $row,
-                $id,
-                $token,
-                'SKU-' . $row,
-                $token === null ? 'update' : 'create',
-                'SKU-' . $row,
-                self::FOLDER,
-                ['SKU-' . $row, 'Chair'],
-                ['sku' => 'SKU-' . $row]
-            ));
+            $this->runs->addRecorded(
+                $run,
+                new RecordedRow(
+                    $row,
+                    $id,
+                    $token,
+                    'SKU-' . $row,
+                    $token === null ? 'update' : 'create',
+                    'SKU-' . $row,
+                    self::FOLDER,
+                    ['SKU-' . $row, 'Chair'],
+                    ['sku' => 'SKU-' . $row]
+                )
+            );
         }
         $this->runs->save($run);
 
@@ -238,10 +241,14 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
 
     private function storeFailures(RowFailure ...$failures): void
     {
-        $this->files->storeFailedRows(AdHocRunFixtures::USER_ID, $this->fileId, (string) json_encode([
-            'columns' => ['SKU', 'Name'],
-            'rows' => array_map(static fn (RowFailure $failure): array => $failure->toArray(), $failures),
-        ]));
+        $this->files->storeFailedRows(
+            AdHocRunFixtures::USER_ID,
+            $this->fileId,
+            (string) json_encode([
+                'columns' => ['SKU', 'Name'],
+                'rows' => array_map(static fn (RowFailure $failure): array => $failure->toArray(), $failures),
+            ])
+        );
     }
 
     /**
