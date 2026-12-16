@@ -67,6 +67,10 @@ export const useStoredValues = (
   const missing = wanted.filter(({ key }) => !answers.has(key) && !asked.current.has(key))
   const missingKey = missing.map(({ key }) => key).join('\n')
 
+  const store = (keys: string[], items: Parameters<typeof withAnswers>[2]): void => {
+    setAnswers((previous) => withAnswers(previous, keys, items))
+  }
+
   useEffect(() => {
     if (source === null || missing.length === 0) {
       return
@@ -92,7 +96,7 @@ export const useStoredValues = (
           trackError(new ApiError(result.error))
         }
         const items = failed ? null : result.data.items
-        setAnswers((previous) => withAnswers(previous, keys, items))
+        store(keys, items)
       })
     }, STORED_DELAY)
 
