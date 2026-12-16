@@ -590,7 +590,7 @@ data-importer.ad-hoc-import.check.value.too-many-groups: '{{field}} innehåller 
 data-importer.ad-hoc-import.preview.updated: kommer att uppdateras
 data-importer.ad-hoc-import.preview.created: 'kommer att skapas i {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'rader med fel: hoppas över, kan laddas ner efteråt'
-data-importer.ad-hoc-import.preview.with-errors.values: 'rader med fel: ogiltiga värden utelämnas; rader som inte kan matchas eller sparas hoppas över'
+data-importer.ad-hoc-import.preview.with-errors.values: 'rader med fel: ogiltiga värden utelämnas'
 data-importer.ad-hoc-import.preview.checked: 'Alla {{count, number}} rader kontrollerade'
 data-importer.ad-hoc-import.preview.old-new: · gammalt värde → nytt värde
 data-importer.ad-hoc-import.preview.errors-only: Endast fel

@@ -589,7 +589,7 @@ data-importer.ad-hoc-import.check.value.too-many-groups: '{{field}} holds more g
 data-importer.ad-hoc-import.preview.updated: will be updated
 data-importer.ad-hoc-import.preview.created: 'will be created in {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'rows with errors: skipped, downloadable afterwards'
-data-importer.ad-hoc-import.preview.with-errors.values: 'rows with errors: invalid values left out; rows that cannot be matched or saved are skipped'
+data-importer.ad-hoc-import.preview.with-errors.values: 'rows with errors: invalid values left out'
 data-importer.ad-hoc-import.preview.checked: 'All {{count, number}} rows checked'
 data-importer.ad-hoc-import.preview.old-new: '· old value → new value'
 data-importer.ad-hoc-import.preview.errors-only: Errors only

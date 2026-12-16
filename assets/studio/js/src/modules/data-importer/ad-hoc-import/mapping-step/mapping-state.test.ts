@@ -312,7 +312,18 @@ describe('the columns still open', () => {
 })
 
 describe('going on', () => {
-  const mapping = createMapping(inspected, objects, loaded)
+  // "Preis" has only a suggestion to confirm and "Notiz" none: here both are left out, so every column is decided
+  const mapping = ['Preis', 'Notiz'].reduce(skipColumn, createMapping(inspected, objects, loaded))
+
+  it('needs every column decided, a field or skipped', () => {
+    const open = createMapping(inspected, objects, loaded)
+    expect(visibleRows(open, 'open').map(({ column }) => column)).toEqual(['Preis', 'Notiz'])
+    expect(canContinueMapping(open, fields)).toBe(false)
+    expect(canContinueMapping(skipColumn(open, 'Notiz'), fields)).toBe(false)
+
+    expect(canContinueMapping(skipColumn(skipColumn(open, 'Notiz'), 'Preis'), fields)).toBe(true)
+    expect(canContinueMapping(chooseField(skipColumn(open, 'Notiz'), 'Preis', 'price'), fields)).toBe(true)
+  })
 
   it('needs a column to import beside the match column', () => {
     expect(canContinueMapping(mapping, fields)).toBe(true)
@@ -324,7 +335,7 @@ describe('going on', () => {
 
   // the check refuses the whole file for it, so the column has to fit or be left out first
   it('stays with a column that does not fit its field until it does or is not imported', () => {
-    const image = chooseField(mapping, 'Notiz', 'image')
+    const image = chooseField(restoreColumn(mapping, 'Notiz'), 'Notiz', 'image')
     expect(unfitRows(image, fields).map(({ column }) => column)).toEqual(['Notiz'])
     expect(canContinueMapping(image, fields)).toBe(false)
 

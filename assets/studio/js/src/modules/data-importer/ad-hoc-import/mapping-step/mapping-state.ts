@@ -285,10 +285,12 @@ export const requiredFields = (mapping: Mapping, fields: MappingField[]): Requir
 }
 
 /**
- * Something to import beside the column that finds the objects, no steps still waiting for the server's answer, and
- * every column fitting its field: the check refuses the whole file for one that does not.
+ * Something to import beside the column that finds the objects, every column decided (a field or skipped), no steps
+ * still waiting for the server's answer, and every column fitting its field: the check refuses the whole file for one
+ * that does not.
  */
 export const canContinueMapping = (mapping: Mapping, fields: MappingField[]): boolean =>
   mapping.rows.some((row) => !row.isMatch && !row.skipped && row.choice !== undefined) &&
+  rowCounts(mapping).open === 0 &&
   !mapping.rows.some(awaitsFit) &&
   unfitRows(mapping, fields).length === 0

@@ -590,7 +590,7 @@ data-importer.ad-hoc-import.check.value.too-many-groups: '{{field}} inneholder f
 data-importer.ad-hoc-import.preview.updated: blir oppdatert
 data-importer.ad-hoc-import.preview.created: 'blir opprettet i {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'rader med feil: hoppes over, kan lastes ned etterpå'
-data-importer.ad-hoc-import.preview.with-errors.values: 'rader med feil: ugyldige verdier utelates; rader som ikke kan matches eller lagres, hoppes over'
+data-importer.ad-hoc-import.preview.with-errors.values: 'rader med feil: ugyldige verdier utelates'
 data-importer.ad-hoc-import.preview.checked: 'Alle {{count, number}} rader kontrollert'
 data-importer.ad-hoc-import.preview.old-new: · gammel verdi → ny verdi
 data-importer.ad-hoc-import.preview.errors-only: Bare feil

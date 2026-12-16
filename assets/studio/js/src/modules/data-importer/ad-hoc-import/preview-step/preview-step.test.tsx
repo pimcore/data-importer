@@ -163,7 +163,7 @@ describe('the preview step', () => {
            />)
 
     expect(screen.getByText('will be updated').previousSibling?.textContent).toBe('2')
-    expect(screen.getByText('rows with errors: invalid values left out; rows that cannot be matched or saved are skipped')).toBeTruthy()
+    expect(screen.getByText('rows with errors: invalid values left out')).toBeTruthy()
     expect(cells()[2]).toEqual(['4', 'NH-1003', 'update, without Price', '12,5,0', 'red', 'Price “12,5,0” → left unchanged'])
     expect(cells()[3][2]).toBe('skipped')
   })

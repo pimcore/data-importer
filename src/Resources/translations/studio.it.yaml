@@ -590,7 +590,7 @@ data-importer.ad-hoc-import.check.value.too-many-groups: '{{field}} contiene pi�
 data-importer.ad-hoc-import.preview.updated: verranno aggiornati
 data-importer.ad-hoc-import.preview.created: 'verranno creati in {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'righe con errori: saltate, scaricabili in seguito'
-data-importer.ad-hoc-import.preview.with-errors.values: 'righe con errori: valori non validi esclusi; le righe che non possono essere abbinate o salvate vengono saltate'
+data-importer.ad-hoc-import.preview.with-errors.values: 'righe con errori: valori non validi esclusi'
 data-importer.ad-hoc-import.preview.checked: 'Tutte le {{count, number}} righe controllate'
 data-importer.ad-hoc-import.preview.old-new: · valore precedente → nuovo valore
 data-importer.ad-hoc-import.preview.errors-only: Solo errori

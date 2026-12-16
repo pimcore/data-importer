@@ -590,7 +590,7 @@ data-importer.ad-hoc-import.check.value.too-many-groups: '{{field}} bevat meer g
 data-importer.ad-hoc-import.preview.updated: worden bijgewerkt
 data-importer.ad-hoc-import.preview.created: 'worden aangemaakt in {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'rijen met fouten: overgeslagen, achteraf te downloaden'
-data-importer.ad-hoc-import.preview.with-errors.values: 'rijen met fouten: ongeldige waarden weggelaten; rijen die niet kunnen worden gematcht of opgeslagen, worden overgeslagen'
+data-importer.ad-hoc-import.preview.with-errors.values: 'rijen met fouten: ongeldige waarden weggelaten'
 data-importer.ad-hoc-import.preview.checked: 'Alle {{count, number}} rijen gecontroleerd'
 data-importer.ad-hoc-import.preview.old-new: · oude waarde → nieuwe waarde
 data-importer.ad-hoc-import.preview.errors-only: Alleen fouten

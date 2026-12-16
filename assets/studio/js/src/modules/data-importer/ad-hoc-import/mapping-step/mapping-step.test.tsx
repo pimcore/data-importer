@@ -12,7 +12,7 @@
 import React, { useState } from 'react'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { type InspectedFile, type ObjectsSettings } from '../file-step/file-step-state'
-import { canContinueMapping, chooseField, createMapping, setTransformations, unfitRows, withSamples, type LoadedMapping, type Mapping } from './mapping-state'
+import { canContinueMapping, chooseField, createMapping, setTransformations, skipColumn, unfitRows, withSamples, type LoadedMapping, type Mapping } from './mapping-state'
 import { chooseStoreKey } from './mapping-choices'
 import { MappingStep } from './mapping-step'
 import { type TransformationSource } from './transformations-editor'
@@ -593,6 +593,9 @@ describe('the mapping step', () => {
         await settle()
 
         expect(unfit()).not.toContain('Notiz')
+        // "Preis" is still undecided
+        expect(canContinue()).toBe('false')
+        skip('Preis')
         expect(canContinue()).toBe('true')
       })
 
@@ -613,7 +616,7 @@ describe('the mapping step', () => {
       describe('and the file read again', () => {
         const steps = [{ type: 'loadAsset', settings: {} }]
         const answered = (fits: boolean): Mapping =>
-          setTransformations(chooseField(createMapping(inspected, objects, loaded), 'Notiz', 'note'), 'Notiz', steps, fits)
+          setTransformations(chooseField(skipColumn(createMapping(inspected, objects, loaded), 'Preis'), 'Notiz', 'note'), 'Notiz', steps, fits)
 
         it('is asked for again, as the answer was about the values read before', async () => {
           mockPreview.mockResolvedValue(answer(true))

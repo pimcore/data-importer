@@ -590,7 +590,7 @@ data-importer.ad-hoc-import.check.value.too-many-groups: '{{field}} enthält meh
 data-importer.ad-hoc-import.preview.updated: werden aktualisiert
 data-importer.ad-hoc-import.preview.created: 'werden in {{folder}} erstellt'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'Zeilen mit Fehlern: übersprungen, danach herunterladbar'
-data-importer.ad-hoc-import.preview.with-errors.values: 'Zeilen mit Fehlern: ungültige Werte ausgelassen; Zeilen, die nicht abgeglichen oder gespeichert werden können, werden übersprungen'
+data-importer.ad-hoc-import.preview.with-errors.values: 'Zeilen mit Fehlern: ungültige Werte ausgelassen'
 data-importer.ad-hoc-import.preview.checked: 'Alle {{count, number}} Zeilen geprüft'
 data-importer.ad-hoc-import.preview.old-new: · alter Wert → neuer Wert
 data-importer.ad-hoc-import.preview.errors-only: Nur Fehler

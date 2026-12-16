@@ -590,7 +590,7 @@ data-importer.ad-hoc-import.check.value.too-many-groups: '{{field}} contiene má
 data-importer.ad-hoc-import.preview.updated: se actualizarán
 data-importer.ad-hoc-import.preview.created: 'se crearán en {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'filas con errores: se omiten y se pueden descargar después'
-data-importer.ad-hoc-import.preview.with-errors.values: 'filas con errores: se omiten los valores no válidos; las filas que no se pueden identificar ni guardar se omiten'
+data-importer.ad-hoc-import.preview.with-errors.values: 'filas con errores: se omiten los valores no válidos'
 data-importer.ad-hoc-import.preview.checked: 'Comprobadas las {{count, number}} filas'
 data-importer.ad-hoc-import.preview.old-new: · valor anterior → valor nuevo
 data-importer.ad-hoc-import.preview.errors-only: Solo errores
