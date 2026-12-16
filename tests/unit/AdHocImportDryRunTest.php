@@ -1794,13 +1794,11 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
             )
         )->getRows();
 
-        $this->assertSame(
-            [['value' => 'XL', 'message' => 'fixed “XL” is no option of fixed']],
-            array_map(static fn (array $invalid): array => [
-                'value' => $invalid['value'],
-                'message' => $invalid['message'],
-            ], $rows[0]['invalid'])
+        $invalid = array_map(
+            static fn (array $entry): array => ['value' => $entry['value'], 'message' => $entry['message']],
+            $rows[0]['invalid']
         );
+        $this->assertSame([['value' => 'XL', 'message' => 'fixed “XL” is no option of fixed']], $invalid);
         $this->assertSame('XL', end($rows[0]['values'])['new']);
     }
 
