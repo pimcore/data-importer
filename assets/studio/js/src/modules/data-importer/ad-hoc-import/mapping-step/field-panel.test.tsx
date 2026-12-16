@@ -151,7 +151,7 @@ describe('picking fields', () => {
 
       openPanel('Notiz')
 
-      expect(within(panelOf('Notiz')).getByRole('treeitem', { name: 'SKU · Input' })).toBeTruthy()
+      expect(within(panelOf('Notiz')).getByRole('treeitem', { name: 'SKU [Input]' })).toBeTruthy()
       expect(within(panelOf('Notiz')).getByRole('treeitem', { name: 'Note & remark' })).toBeTruthy()
     })
 

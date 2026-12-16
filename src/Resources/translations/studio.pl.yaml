@@ -434,7 +434,6 @@ data-importer.ad-hoc-import.mapping.restore-column: 'Przywróć {{column}}'
 data-importer.ad-hoc-import.mapping.find-field: Szukaj
 data-importer.ad-hoc-import.mapping.no-fields: Nie znaleziono pola
 data-importer.ad-hoc-import.mapping.change-key: 'Zmień klucz dla {{column}}'
-data-importer.ad-hoc-import.mapping.map-here-hint: 'Jedna kolumna na pole, z sugestiami. Kilka kolumn w jednym polu: użyj konfiguracji.'
 data-importer.ad-hoc-import.mapping.progress: 'Kolumny przypisane do pola: {{mapped}} z {{total}}'
 data-importer.ad-hoc-import.mapping.skip-open: 'Nie importuj niezmapowanych ({{count}})'
 data-importer.ad-hoc-import.mapping.auto-note.lead: 'Automatycznie zmapowano kolumny ({{count}})'

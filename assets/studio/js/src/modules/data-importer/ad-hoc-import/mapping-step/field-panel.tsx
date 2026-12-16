@@ -128,11 +128,11 @@ export const FieldPanel = ({ row, mapping, fields, languages, onPick }: FieldPan
   const taken = useMemo(() => takenFields(mapping.rows), [mapping.rows])
 
   const groups = useMemo(() => {
-    // the picker takes only text: the field's type follows its name, by Studio's own name for the type
+    // the picker takes only text: the field's type follows its name in brackets, by Studio's own name for the type
     const withType = (field: MappingField, label: string): string => {
       const typeKey = `field-definition.${kebabCase(field.fieldType)}`
 
-      return field.fieldType !== '' && i18n.exists(typeKey) ? `${label} · ${t(typeKey)}` : label
+      return field.fieldType !== '' && i18n.exists(typeKey) ? `${label} [${t(typeKey)}]` : label
     }
 
     return buildFieldGroups(fields, (field) => ({

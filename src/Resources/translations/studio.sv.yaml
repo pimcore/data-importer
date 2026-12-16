@@ -434,7 +434,6 @@ data-importer.ad-hoc-import.mapping.restore-column: 'Återställ {{column}}'
 data-importer.ad-hoc-import.mapping.find-field: Sök
 data-importer.ad-hoc-import.mapping.no-fields: Inget fält hittades
 data-importer.ad-hoc-import.mapping.change-key: 'Ändra nyckeln för {{column}}'
-data-importer.ad-hoc-import.mapping.map-here-hint: 'En kolumn per fält, med förslag. Flera kolumner i ett fält: använd en konfiguration.'
 data-importer.ad-hoc-import.mapping.progress: '{{mapped}} av {{total}} kolumner går till ett fält'
 data-importer.ad-hoc-import.mapping.skip-open: 'Importera inte de {{count}} ej mappade'
 data-importer.ad-hoc-import.mapping.auto-note.lead: '{{count}} kolumner mappades automatiskt'
