@@ -551,6 +551,12 @@ data-importer.ad-hoc-import.transformations.split.delimiter: Separatore
 data-importer.ad-hoc-import.transformations.load.strategy: Trova per
 data-importer.ad-hoc-import.transformations.load.strategy.id: ID
 data-importer.ad-hoc-import.transformations.load.strategy.path: Percorso completo
+data-importer.ad-hoc-import.transformations.load.strategy.attribute: Campo
+data-importer.ad-hoc-import.transformations.load.class: Classe
+data-importer.ad-hoc-import.transformations.load.field: Campo
+data-importer.ad-hoc-import.transformations.load.field.key: Chiave
+data-importer.ad-hoc-import.transformations.load.language: Lingua
+data-importer.ad-hoc-import.transformations.load.field-missing: Scegliere il campo in base al quale trovare gli oggetti.
 data-importer.ad-hoc-import.transformations.step-error: Questa trasformazione non può accettare i valori di quella precedente.
 data-importer.ad-hoc-import.transformations.does-not-fit: 'I valori non possono ancora andare in {{field}}. Aggiungere una trasformazione che porti lì oppure scegliere un altro campo.'
 data-importer.ad-hoc-import.transformations.conversion.numeric: Convertito in un numero per il campo.

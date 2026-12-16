@@ -27,7 +27,8 @@ jest.mock('@pimcore/studio-ui-bundle/modules/app', () => ({
   trackError: (...args: unknown[]) => mockTrackError(...args)
 }))
 jest.mock('../../data-importer-api-slice-enhanced', () => ({
-  useBundleDataImporterAdHocImportPreviewTransformationsMutation: () => [mockPreview]
+  useBundleDataImporterAdHocImportPreviewTransformationsMutation: () => [mockPreview],
+  useBundleDataImporterAdHocImportLoadByFieldOptionsQuery: () => ({ data: undefined })
 }))
 
 const mockTrackError = jest.fn()
@@ -68,6 +69,7 @@ const Harness = ({ given, withField }: { given: Partial<MappingRow>, withField: 
 
   return (
     <TransformationsEditor
+      classId="PROD"
       field={ withField }
       onChange={ setSteps }
       preview={ preview }

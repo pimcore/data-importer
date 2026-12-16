@@ -551,6 +551,12 @@ data-importer.ad-hoc-import.transformations.split.delimiter: Separador
 data-importer.ad-hoc-import.transformations.load.strategy: Buscar por
 data-importer.ad-hoc-import.transformations.load.strategy.id: ID
 data-importer.ad-hoc-import.transformations.load.strategy.path: Ruta completa
+data-importer.ad-hoc-import.transformations.load.strategy.attribute: Campo
+data-importer.ad-hoc-import.transformations.load.class: Clase
+data-importer.ad-hoc-import.transformations.load.field: Campo
+data-importer.ad-hoc-import.transformations.load.field.key: Clave
+data-importer.ad-hoc-import.transformations.load.language: Idioma
+data-importer.ad-hoc-import.transformations.load.field-missing: Elija el campo por el que buscar los objetos.
 data-importer.ad-hoc-import.transformations.step-error: Esta transformación no puede tomar los valores de la anterior.
 data-importer.ad-hoc-import.transformations.does-not-fit: 'Los valores aún no pueden ir a {{field}}. Añada una transformación que lleve allí o elija otro campo.'
 data-importer.ad-hoc-import.transformations.conversion.numeric: Se convierte en un número para el campo.

@@ -551,6 +551,12 @@ data-importer.ad-hoc-import.transformations.split.delimiter: Separator
 data-importer.ad-hoc-import.transformations.load.strategy: Znajdź wg
 data-importer.ad-hoc-import.transformations.load.strategy.id: ID
 data-importer.ad-hoc-import.transformations.load.strategy.path: Pełna ścieżka
+data-importer.ad-hoc-import.transformations.load.strategy.attribute: Pole
+data-importer.ad-hoc-import.transformations.load.class: Klasa
+data-importer.ad-hoc-import.transformations.load.field: Pole
+data-importer.ad-hoc-import.transformations.load.field.key: Klucz
+data-importer.ad-hoc-import.transformations.load.language: Język
+data-importer.ad-hoc-import.transformations.load.field-missing: Wybierz pole, według którego mają być wyszukiwane obiekty.
 data-importer.ad-hoc-import.transformations.step-error: Ta transformacja nie może przyjąć wartości z poprzedniej.
 data-importer.ad-hoc-import.transformations.does-not-fit: 'Wartości nie mogą jeszcze trafić do pola {{field}}. Dodaj transformację, która do tego prowadzi, lub wybierz inne pole.'
 data-importer.ad-hoc-import.transformations.conversion.numeric: Konwertowane na liczbę dla pola.

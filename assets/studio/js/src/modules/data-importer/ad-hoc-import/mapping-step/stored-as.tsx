@@ -13,11 +13,11 @@ import { createStyles, useTranslation } from '@pimcore/studio-ui-bundle/app'
 import { Skeleton } from '@pimcore/studio-ui-bundle/components'
 import { fitsField, type MappingField, type MappingRow } from './mapping-state'
 import {
-  cellText,
   firstValueRow,
   type TransformationAnswer,
   type TransformationPreview
 } from './transformations-editor'
+import { cellText } from './cell-text'
 
 const CONVERSION = 'data-importer.ad-hoc-import.transformations.conversion-short'
 const NEEDS_TRANSFORMATION = 'data-importer.ad-hoc-import.mapping.needs-transformation'

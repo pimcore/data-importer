@@ -15,13 +15,13 @@ import { useStyles } from './column-panel.styles'
 import { FieldPanel } from './field-panel'
 import { type Mapping, type MappingField, type MappingRow, type TransformationStep } from './mapping-state'
 import {
-  cellText,
   firstValueRow,
   type TransformationPreview,
   TransformationsEditor,
   type TransformationSource,
   useTransformationPreview
 } from './transformations-editor'
+import { cellText } from './cell-text'
 
 const PANEL = 'data-importer.ad-hoc-import.mapping.panel'
 const DIALOG = '[role="dialog"]'
@@ -236,6 +236,7 @@ export const ColumnPanel = ({
               children: transformable
                 ? (
                   <TransformationsEditor
+                    classId={ source.classId }
                     field={ field }
                     onChange={ onSteps }
                     preview={ preview }

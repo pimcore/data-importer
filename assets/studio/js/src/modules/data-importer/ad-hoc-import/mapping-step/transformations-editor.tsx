@@ -21,7 +21,8 @@ import {
 import { settingsOf } from '../file-step/file-settings'
 import { type FilePhase } from '../file-step/file-step-state'
 import { type MappingField, type MappingRow, type TransformationStep } from './mapping-state'
-import { DEFAULT_SETTINGS, mapListsDiffer, TransformationSettings } from './transformation-settings'
+import { DEFAULT_SETTINGS, stepErrorKey, TransformationSettings } from './transformation-settings'
+import { cellText } from './cell-text'
 import { inPreviewTurn } from './preview-turn'
 
 // a pause in typing before the values are run again
@@ -155,13 +156,15 @@ export const useTransformationPreview = (
 }
 
 export interface TransformationsEditorProps {
+  // the class imported into, whose field the load steps find objects for
+  classId: string
   field: MappingField
   steps: TransformationStep[]
   preview: TransformationPreview
   onChange: (steps: TransformationStep[]) => void
 }
 
-export const TransformationsEditor = ({ field, steps, preview: { answer, isLoading }, onChange }: TransformationsEditorProps): React.JSX.Element => {
+export const TransformationsEditor = ({ classId, field, steps, preview: { answer, isLoading }, onChange }: TransformationsEditorProps): React.JSX.Element => {
   const { t } = useTranslation()
   const { styles } = useStyles()
   const label = (type: string): string => t(`${PREFIX}.type.${type}`)
@@ -234,10 +237,11 @@ export const TransformationsEditor = ({ field, steps, preview: { answer, isLoadi
                   id={ `transformation-${position}` }
                   onChange={ (settings) => { change(position, settings) } }
                   step={ step }
+                  target={ { classId, field: field.key } }
                 />
                 { error !== null && error !== undefined && (
                   <Alert
-                    message={ t(mapListsDiffer(step) ? `${PREFIX}.map.unequal` : `${PREFIX}.step-error`) }
+                    message={ t(stepErrorKey(step)) }
                     showIcon
                     type="error"
                   />
@@ -282,18 +286,4 @@ export const TransformationsEditor = ({ field, steps, preview: { answer, isLoadi
       ) }
     </Flex>
   )
-}
-
-type Translate = ReturnType<typeof useTranslation>['t']
-
-// a cell's value as a person reads it
-export const cellText = (t: Translate, cell: TransformationCell | undefined): string => {
-  if (cell === undefined) {
-    return ''
-  }
-  if (cell.failed) {
-    return t(`${PREFIX}.failed`)
-  }
-
-  return cell.items.length === 0 ? t(`${PREFIX}.empty`) : cell.items.join(', ')
 }
