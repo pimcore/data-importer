@@ -391,6 +391,8 @@ data-importer.ad-hoc-import.objects.after-the-file: efter filen
 data-importer.ad-hoc-import.objects.match-hint: Hittade objekt uppdateras där de ligger.
 data-importer.ad-hoc-import.objects.key-from-column: nyckel från kolumn
 data-importer.ad-hoc-import.objects.create-only-hint: Varje rad skapar ett nytt objekt, namngivet efter kolumnens värde.
+data-importer.ad-hoc-import.objects.create-only-automatic-hint: 'Varje rad skapar ett nytt objekt med ett automatiskt namn. Välj en kolumn för att namnge dem efter dess värden.'
+data-importer.ad-hoc-import.objects.automatic-name: automatiskt
 data-importer.ad-hoc-import.objects.new-objects-in: Nya objekt i
 data-importer.ad-hoc-import.objects.optional: (valfritt)
 data-importer.ad-hoc-import.objects.new-objects-hint: 'Tomt: mappen du klickade på.'

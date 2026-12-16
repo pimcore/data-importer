@@ -391,6 +391,8 @@ data-importer.ad-hoc-import.objects.after-the-file: after the file
 data-importer.ad-hoc-import.objects.match-hint: Found objects are updated where they are.
 data-importer.ad-hoc-import.objects.key-from-column: key from column
 data-importer.ad-hoc-import.objects.create-only-hint: Each row creates a new object, named by the column's value.
+data-importer.ad-hoc-import.objects.create-only-automatic-hint: 'Each row creates a new object, named automatically. Choose a column to name them by its values.'
+data-importer.ad-hoc-import.objects.automatic-name: automatic
 data-importer.ad-hoc-import.objects.new-objects-in: New objects in
 data-importer.ad-hoc-import.objects.optional: (optional)
 data-importer.ad-hoc-import.objects.new-objects-hint: 'Empty: the folder you clicked.'

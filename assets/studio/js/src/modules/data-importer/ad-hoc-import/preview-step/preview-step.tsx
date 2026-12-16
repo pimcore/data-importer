@@ -104,7 +104,7 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
     const header = (field: CheckSummary['fields'][number]): string => field.language === null ? field.label : `${field.label} (${field.language})`
 
     // the grid keeps a row's accessor values until the rows change, so what follows the error mode is worked out in the cell
-    return [
+    const all: Array<ColumnDef<CheckRow>> = [
       {
         id: 'row',
         header: t('data-importer.ad-hoc-import.preview.column.row'),
@@ -178,6 +178,9 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
         meta: { autoWidth: true }
       }
     ]
+
+    // new objects named automatically have no column to show
+    return all.filter(({ id }) => id !== 'match' || summary.matchColumn !== '')
   }, [summary, errorMode, styles, t])
 
   if (summary === undefined || (lastRows === undefined && rowsError === undefined)) {

@@ -391,6 +391,8 @@ data-importer.ad-hoc-import.objects.after-the-file: tras subir el archivo
 data-importer.ad-hoc-import.objects.match-hint: Los objetos encontrados se actualizan en su ubicación actual.
 data-importer.ad-hoc-import.objects.key-from-column: clave de la columna
 data-importer.ad-hoc-import.objects.create-only-hint: Cada fila crea un objeto nuevo, nombrado según el valor de la columna.
+data-importer.ad-hoc-import.objects.create-only-automatic-hint: 'Cada fila crea un objeto nuevo con un nombre automático. Elija una columna para nombrarlos por sus valores.'
+data-importer.ad-hoc-import.objects.automatic-name: automático
 data-importer.ad-hoc-import.objects.new-objects-in: Objetos nuevos en
 data-importer.ad-hoc-import.objects.optional: (opcional)
 data-importer.ad-hoc-import.objects.new-objects-hint: 'Vacío: la carpeta en la que hizo clic.'

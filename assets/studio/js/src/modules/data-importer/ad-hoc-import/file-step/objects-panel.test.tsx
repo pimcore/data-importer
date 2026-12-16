@@ -63,22 +63,22 @@ const Stateful = ({ onObjects }: { onObjects: (objects: ObjectsSettings) => void
 afterEach(cleanup)
 
 describe('ObjectsPanel', () => {
-  it('offers not to match, which needs only the column naming the new objects', () => {
+  it('offers not to match, naming the new objects automatically or by a column', () => {
     let objects: ObjectsSettings = { ...initialObjects, classId: 'PROD' }
     render(<Stateful onObjects={ (next) => { objects = next } } />)
 
     // a file of new objects is the most common: not matching comes first and is chosen to begin with
     expect(screen.getAllByRole('radio').map((radio) => radio.textContent)).toEqual(['Don\'t match', 'Object ID', 'Field'])
     expect(screen.getByRole('radio', { name: 'Don\'t match' }).getAttribute('aria-checked')).toBe('true')
-
-    expect(screen.getByRole('radio', { name: 'Don\'t match' }).getAttribute('aria-checked')).toBe('true')
     expect(screen.queryByRole('combobox', { name: 'Field' })).toBeNull()
-    expect(screen.getByText('Each row creates a new object, named by the column\'s value.')).toBeTruthy()
+    expect(screen.getByText('Each row creates a new object, named automatically. Choose a column to name them by its values.')).toBeTruthy()
+    expect(canContinue({ kind: 'inspected', file: { name: 'prices.csv', size: 10 }, inspected }, objects)).toBe(true)
     expect(screen.queryByText('Found objects are updated where they are.')).toBeNull()
 
     fireEvent.change(screen.getByRole('combobox', { name: 'key from column' }), { target: { value: 'Artikelnr' } })
 
     expect(objects).toMatchObject({ matchBy: 'none', matchColumn: 'Artikelnr' })
+    expect(screen.getByText('Each row creates a new object, named by the column\'s value.')).toBeTruthy()
     expect(objects.matchField).toBeUndefined()
     expect(canContinue({ kind: 'inspected', file: { name: 'prices.csv', size: 10 }, inspected }, objects)).toBe(true)
   })

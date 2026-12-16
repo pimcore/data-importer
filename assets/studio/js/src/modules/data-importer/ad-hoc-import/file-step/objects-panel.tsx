@@ -90,6 +90,12 @@ export const ObjectsPanel = ({ inspected, objects, onChange }: ObjectsPanelProps
 
   // without matching, the column only names the new objects
   const createsOnly = matchBy === 'none'
+  let placeholder: string | undefined
+  if (!hasColumns) {
+    placeholder = t('data-importer.ad-hoc-import.objects.after-the-file')
+  } else if (createsOnly) {
+    placeholder = t('data-importer.ad-hoc-import.objects.automatic-name')
+  }
   const columnLabel = createsOnly ? 'data-importer.ad-hoc-import.objects.key-from-column' : 'data-importer.ad-hoc-import.objects.from-column'
 
   return (
@@ -115,7 +121,9 @@ export const ObjectsPanel = ({ inspected, objects, onChange }: ObjectsPanelProps
       </Form.Item>
 
       <Form.Item
-        extra={ t(createsOnly ? 'data-importer.ad-hoc-import.objects.create-only-hint' : 'data-importer.ad-hoc-import.objects.match-hint') }
+        extra={ t(createsOnly
+          ? (matchColumn === undefined ? 'data-importer.ad-hoc-import.objects.create-only-automatic-hint' : 'data-importer.ad-hoc-import.objects.create-only-hint')
+          : 'data-importer.ad-hoc-import.objects.match-hint') }
         label={ t('data-importer.ad-hoc-import.objects.match-by') }
         style={ FORM_ITEM_STYLE }
       >
@@ -148,12 +156,13 @@ export const ObjectsPanel = ({ inspected, objects, onChange }: ObjectsPanelProps
           ) }
           <span className={ styles.quiet }>{ t(columnLabel) }</span>
           <Select
+            allowClear={ createsOnly }
             aria-label={ t(columnLabel) }
             disabled={ !hasColumns }
             filterOption={ filterByLabel }
-            onChange={ (next: string) => { onChange({ ...objects, matchColumn: next }) } }
+            onChange={ (next?: string) => { onChange({ ...objects, matchColumn: next ?? undefined }) } }
             options={ columnOptions }
-            placeholder={ hasColumns ? undefined : t('data-importer.ad-hoc-import.objects.after-the-file') }
+            placeholder={ placeholder }
             showSearch
             style={ { width: MATCH_WIDTH } }
             value={ matchColumn }

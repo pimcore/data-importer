@@ -391,6 +391,8 @@ data-importer.ad-hoc-import.objects.after-the-file: nach Dateiauswahl
 data-importer.ad-hoc-import.objects.match-hint: Gefundene Objekte werden an ihrem Ort aktualisiert.
 data-importer.ad-hoc-import.objects.key-from-column: Schlüssel aus Spalte
 data-importer.ad-hoc-import.objects.create-only-hint: Jede Zeile erstellt ein neues Objekt, benannt nach dem Wert der Spalte.
+data-importer.ad-hoc-import.objects.create-only-automatic-hint: 'Jede Zeile legt ein neues Objekt an, automatisch benannt. Wählen Sie eine Spalte, um die Objekte nach ihren Werten zu benennen.'
+data-importer.ad-hoc-import.objects.automatic-name: automatisch
 data-importer.ad-hoc-import.objects.new-objects-in: Neue Objekte in
 data-importer.ad-hoc-import.objects.optional: (optional)
 data-importer.ad-hoc-import.objects.new-objects-hint: 'Leer: der Ordner, auf den Sie geklickt haben.'

@@ -353,7 +353,10 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
             throw new InvalidArgumentException(sprintf('The file cannot be imported: %s', $inspection->refusal->value));
         }
         $columns = array_column($inspection->columns, 'label', 'dataIndex');
-        $this->assertColumn($columns, $objects['matchColumn']);
+        // new objects need no column: without one they are named as the Data Importer names them
+        if (!$this->namesNewObjectsItself($objects)) {
+            $this->assertColumn($columns, $objects['matchColumn']);
+        }
 
         try {
             $matcher = $this->rowMatcherFactory->create(new MatchingConfiguration(
@@ -435,7 +438,7 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
             $rows,
             $firstRowNumber,
             $columns,
-            $columns[$objects['matchColumn']],
+            $columns[$objects['matchColumn']] ?? '',
             $checked['newObjectFolder']->getId() ?? 0,
             $configuration
         );
@@ -600,6 +603,14 @@ final readonly class AdHocImportDryRunService implements AdHocImportDryRunServic
         }
 
         return $folder;
+    }
+
+    /**
+     * @param Objects $objects
+     */
+    private function namesNewObjectsItself(array $objects): bool
+    {
+        return $objects['matchBy'] === AdHocImportDryRunParameters::MATCH_BY_NONE && $objects['matchColumn'] === '';
     }
 
     /**

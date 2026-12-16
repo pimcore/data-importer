@@ -472,6 +472,23 @@ class RowMatcherTest extends Unit
         $this->assertSame((string) $byId->getId(), $sameId->element?->getKey());
     }
 
+    public function testCreatingOnlyWithoutAColumnNamesEachNewObjectWithAKeyOfItsOwn(): void
+    {
+        $target = DataObject::getByPath(self::TARGET);
+        $matcher = $this->matcher(new MatchingConfiguration($this->class->getId(), '', self::TARGET, createOnly: true));
+
+        $first = $matcher->match($this->row(''), 2);
+        $second = $matcher->match($this->row(''), 3);
+
+        $this->assertSame(RowMatchOutcome::New, $first->outcome);
+        $this->assertSame(RowMatchOutcome::New, $second->outcome);
+        $this->assertStringStartsWith('import-', (string) $first->element?->getKey());
+        $this->assertNotSame($first->element?->getKey(), $second->element?->getKey());
+        $this->assertSame($first->element?->getKey(), $first->matchValue);
+        $this->assertSame($target->getId(), $first->element?->getParentId());
+        $this->assertFalse($first->element?->getPublished());
+    }
+
     public function testCreatingOnlyMakesAKeyTwiceInTheFileAnErrorRowNamingTheFirstRow(): void
     {
         $matcher = $this->matcher($this->createOnly());

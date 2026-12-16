@@ -391,6 +391,8 @@ data-importer.ad-hoc-import.objects.after-the-file: na het bestand
 data-importer.ad-hoc-import.objects.match-hint: Gevonden objecten worden op hun huidige locatie bijgewerkt.
 data-importer.ad-hoc-import.objects.key-from-column: sleutel uit kolom
 data-importer.ad-hoc-import.objects.create-only-hint: Elke rij maakt een nieuw object aan, genoemd naar de waarde van de kolom.
+data-importer.ad-hoc-import.objects.create-only-automatic-hint: 'Elke rij maakt een nieuw object aan met een automatische naam. Kies een kolom om ze naar de waarden te noemen.'
+data-importer.ad-hoc-import.objects.automatic-name: automatisch
 data-importer.ad-hoc-import.objects.new-objects-in: Nieuwe objecten in
 data-importer.ad-hoc-import.objects.optional: (optioneel)
 data-importer.ad-hoc-import.objects.new-objects-hint: 'Leeg: de map waarop je hebt geklikt.'

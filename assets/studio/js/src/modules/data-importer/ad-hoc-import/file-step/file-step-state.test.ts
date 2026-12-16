@@ -48,9 +48,11 @@ describe('canContinue', () => {
     expect(canContinue(phase(), { ...objects, matchBy: 'id', matchField: undefined })).toBe(true)
   })
 
-  it('needs no field, only the column naming the new objects, when not matching', () => {
+  // without a column the new objects are named automatically
+  it('needs neither a field nor a column when not matching', () => {
     expect(canContinue(phase(), { ...objects, matchBy: 'none', matchField: undefined })).toBe(true)
-    expect(canContinue(phase(), { ...objects, matchBy: 'none', matchColumn: undefined })).toBe(false)
+    expect(canContinue(phase(), { ...objects, matchBy: 'none', matchField: undefined, matchColumn: undefined })).toBe(true)
+    expect(canContinue(phase(), { ...objects, matchColumn: undefined })).toBe(false)
   })
 
   it.each<[string, FilePhase, ObjectsSettings]>([

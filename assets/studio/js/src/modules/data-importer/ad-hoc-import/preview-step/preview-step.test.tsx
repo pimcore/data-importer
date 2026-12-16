@@ -265,6 +265,18 @@ describe('the preview step', () => {
     ])
   })
 
+  it('leaves out the column naming the objects when they are named automatically', () => {
+    serve([row({})])
+    render(<PreviewStep
+      errorMode="values"
+      fileId="file-1"
+      summary={ summary({ matchColumn: '' }) }
+           />)
+
+    expect(within(screen.getByRole('table')).getAllByRole('columnheader').map((cell) => cell.textContent).slice(0, 2))
+      .toEqual(['Row', 'Action'])
+  })
+
   it('shows the total apart from the pager', () => {
     render(<PreviewStep
       errorMode="skip"
