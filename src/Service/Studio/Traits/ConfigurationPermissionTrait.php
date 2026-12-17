@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Pimcore\Bundle\DataImporterBundle\Service\Studio\Traits;
 
 use Pimcore\Bundle\DataHubBundle\Configuration;
+use Pimcore\Bundle\DataImporterBundle\Utils\Constants\PermissionConstants;
 use Pimcore\Bundle\StudioBackendBundle\Exception\Api\ForbiddenException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -45,5 +46,22 @@ trait ConfigurationPermissionTrait
         }
 
         return $config;
+    }
+
+    /**
+     * Returns the submitted configuration only if the current user may update the configuration,
+     * otherwise null so that the stored configuration is used.
+     */
+    private function getAllowedCurrentConfig(Configuration $configuration, ?array $currentConfig): ?array
+    {
+        if ($currentConfig === null) {
+            return null;
+        }
+
+        if (!$configuration->isAllowed(PermissionConstants::PLUGIN_DATA_IMPORTER_PERMISSION_UPDATE)) {
+            return null;
+        }
+
+        return $currentConfig;
     }
 }

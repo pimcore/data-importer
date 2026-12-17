@@ -18,6 +18,8 @@ use Pimcore\Model\Asset;
 
 class LoadAsset extends ImportAsset
 {
+    use PreviewElementPermissionTrait;
+
     const LOAD_STRATEGY_ID = 'id';
 
     const LOAD_STRATEGY_PATH = 'path';
@@ -61,6 +63,10 @@ class LoadAsset extends ImportAsset
                 }
             } else {
                 throw new InvalidConfigurationException("Unknown load strategy '{ $this->loadStrategy }'");
+            }
+
+            if ($asset instanceof Asset && !$this->isElementAllowedInPreview($asset, $dryRun)) {
+                $asset = null;
             }
 
             if ($asset instanceof Asset) {

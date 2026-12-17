@@ -54,7 +54,7 @@ final readonly class TransformationService implements TransformationServiceInter
         ?array $currentConfig,
         int $recordNumber
     ): TransformationResultPreviewsResponse {
-        $this->loadConfigurationWithPermission(
+        $configuration = $this->loadConfigurationWithPermission(
             $name,
             PermissionConstants::PLUGIN_DATA_IMPORTER_PERMISSION_READ
         );
@@ -63,7 +63,7 @@ final readonly class TransformationService implements TransformationServiceInter
 
         $preparedConfig = $this->configurationPreparationService->prepareConfiguration(
             $name,
-            $currentConfig
+            $this->getAllowedCurrentConfig($configuration, $currentConfig)
         );
 
         $previewFilePath = $this->previewService->getLocalPreviewFile($name, $user);

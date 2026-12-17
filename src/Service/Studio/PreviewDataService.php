@@ -127,7 +127,7 @@ final readonly class PreviewDataService implements PreviewDataServiceInterface
         ?array $currentConfig,
         int $recordNumber
     ): DataPreviewResponse {
-        $this->loadConfigurationWithPermission(
+        $configuration = $this->loadConfigurationWithPermission(
             $name,
             PermissionConstants::PLUGIN_DATA_IMPORTER_PERMISSION_READ
         );
@@ -144,7 +144,7 @@ final readonly class PreviewDataService implements PreviewDataServiceInterface
 
         $preparedConfig = $this->configurationPreparationService->prepareConfiguration(
             $name,
-            $currentConfig
+            $this->getAllowedCurrentConfig($configuration, $currentConfig)
         );
 
         $mappedColumns = [];
@@ -192,14 +192,14 @@ final readonly class PreviewDataService implements PreviewDataServiceInterface
 
     public function loadColumnHeaders(string $name, ?array $currentConfig): ColumnHeadersResponse
     {
-        $this->loadConfigurationWithPermission(
+        $configuration = $this->loadConfigurationWithPermission(
             $name,
             PermissionConstants::PLUGIN_DATA_IMPORTER_PERMISSION_READ
         );
 
         $preparedConfig = $this->configurationPreparationService->prepareConfiguration(
             $name,
-            $currentConfig
+            $this->getAllowedCurrentConfig($configuration, $currentConfig)
         );
 
         $columnHeaders = $this->previewHydrator->loadAvailableColumnHeaders(
