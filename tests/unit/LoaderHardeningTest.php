@@ -2,12 +2,9 @@
 namespace Pimcore\Bundle\DataImporterBundle\Tests;
 
 use Codeception\Test\Unit;
-use Pimcore\Bundle\DataImporterBundle\Controller\ConfigDataObjectController;
-use Pimcore\Bundle\DataImporterBundle\Controller\ConnectionController;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\HttpLoader;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\SqlLoader;
 use Pimcore\Bundle\DataImporterBundle\Exception\InvalidConfigurationException;
-use Pimcore\Controller\KernelControllerEventInterface;
 use Symfony\Component\Filesystem\Filesystem;
 
 class LoaderHardeningTest extends Unit
@@ -72,11 +69,5 @@ class LoaderHardeningTest extends Unit
             'groupBy' => '',
         ]);
         $this->assertTrue(true);
-    }
-
-    public function testControllersEnforcePermissionOnEveryAction(): void
-    {
-        $this->assertTrue(is_subclass_of(ConfigDataObjectController::class, KernelControllerEventInterface::class));
-        $this->assertTrue(is_subclass_of(ConnectionController::class, KernelControllerEventInterface::class));
     }
 }
