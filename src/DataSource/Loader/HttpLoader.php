@@ -18,6 +18,8 @@ use Symfony\Component\Filesystem\Filesystem;
 
 class HttpLoader implements DataLoaderInterface
 {
+    private const ALLOWED_SCHEMAS = ['http://', 'https://'];
+
     /**
      * @var string
      */
@@ -76,6 +78,9 @@ class HttpLoader implements DataLoaderInterface
 
         if (empty($settings['schema'])) {
             throw new InvalidConfigurationException('Empty Schema.');
+        }
+        if (!in_array(strtolower($settings['schema']), self::ALLOWED_SCHEMAS, true)) {
+            throw new InvalidConfigurationException('Invalid schema, only http:// and https:// are allowed.');
         }
         $this->schema = $settings['schema'];
     }
