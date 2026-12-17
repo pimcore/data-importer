@@ -8,6 +8,7 @@ use Pimcore\Bundle\DataHubBundle\Configuration;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Interpreter\InterpreterFactory;
 use Pimcore\Bundle\DataImporterBundle\Hydrator\TransformationHydratorInterface;
 use Pimcore\Bundle\DataImporterBundle\Mapping\MappingConfigurationFactory;
+use Pimcore\Bundle\DataImporterBundle\Mapping\Operator\Simple\ImportAsset;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Operator\Simple\LoadAsset;
 use Pimcore\Bundle\DataImporterBundle\Preview\PreviewService;
 use Pimcore\Bundle\DataImporterBundle\Processing\ImportProcessingService;
@@ -175,6 +176,35 @@ class PreviewPermissionTest extends Unit
 
         $this->assertNull($this->createOperator()->process((string)$asset->getId(), true));
         $this->assertSame([], $this->createOperator()->process([(string)$asset->getId()], true));
+    }
+
+    private function createExistingAssetOperator(): ImportAsset
+    {
+        $operator = new ImportAsset(Pimcore::getContainer()->get(ApplicationLogger::class));
+        $operator->setSettings(['parentFolder' => '', 'useExisting' => true]);
+
+        return $operator;
+    }
+
+    public function testImportAssetPreviewHidesExistingAssetWithoutViewPermission(): void
+    {
+        $asset = $this->createAsset();
+        $this->login('previewNoViewImport');
+        $operator = $this->createExistingAssetOperator();
+
+        $this->assertNull($operator->process('http://example.invalid/' . $asset->getKey(), true));
+        $this->assertSame([], $operator->process(['http://example.invalid/' . $asset->getKey()], true));
+    }
+
+    public function testImportAssetUsesExistingAssetWithoutUserOutsidePreview(): void
+    {
+        $asset = $this->createAsset();
+        $this->tokenStorage()->setToken(null);
+
+        $result = $this->createExistingAssetOperator()->process('http://example.invalid/' . $asset->getKey(), false);
+
+        $this->assertInstanceOf(Asset::class, $result);
+        $this->assertSame($asset->getId(), $result->getId());
     }
 
     public function testLoadAssetImportStillLoadsWithoutUser(): void
