@@ -19,6 +19,7 @@ use Cron\CronExpression;
 use Exception;
 use League\Flysystem\FilesystemOperator;
 use Pimcore\Bundle\AdminBundle\Helper\QueryParams;
+use Pimcore\Bundle\DataHubBundle\Configuration;
 use Pimcore\Bundle\DataHubBundle\Configuration\Dao;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Interpreter\InterpreterFactory;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\DataLoaderFactory;
@@ -31,6 +32,7 @@ use Pimcore\Bundle\DataImporterBundle\Preview\PreviewService;
 use Pimcore\Bundle\DataImporterBundle\Processing\ImportPreparationService;
 use Pimcore\Bundle\DataImporterBundle\Processing\ImportProcessingService;
 use Pimcore\Bundle\DataImporterBundle\Settings\ConfigurationPreparationService;
+use Pimcore\Controller\KernelControllerEventInterface;
 use Pimcore\Controller\Traits\JsonHelperTrait;
 use Pimcore\Controller\UserAwareController;
 use Pimcore\Logger;
@@ -39,12 +41,15 @@ use Pimcore\Model\DataObject\QuantityValue\Unit;
 use Pimcore\Translation\Translator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Event\ControllerEvent;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Annotation\Route;
 
 /**
  * @Route("/admin/pimcoredataimporter/dataobject/config")
  */
-class ConfigDataObjectController extends UserAwareController
+class ConfigDataObjectController extends UserAwareController implements KernelControllerEventInterface
 {
     use JsonHelperTrait;
 
@@ -63,6 +68,35 @@ class ConfigDataObjectController extends UserAwareController
     public function __construct(PreviewService $previewService)
     {
         $this->previewService = $previewService;
+    }
+
+    public function onKernelControllerEvent(ControllerEvent $event): void
+    {
+        $this->checkPermission(self::CONFIG_NAME);
+    }
+
+    /**
+     * Loads the named configuration and checks that the current user has the given permission on it.
+     *
+     * @throws NotFoundHttpException if the configuration does not exist
+     * @throws AccessDeniedHttpException if the user lacks the permission
+     */
+    private function getConfigurationWithPermission(?string $configName, string $permission): Configuration
+    {
+        $configuration = null;
+        if ($configName !== null && $configName !== '') {
+            $configuration = Dao::getByName($configName);
+        }
+
+        if (!$configuration instanceof Configuration) {
+            throw $this->createNotFoundException('Configuration ' . $configName . ' does not exist.');
+        }
+
+        if (!$configuration->isAllowed($permission)) {
+            throw $this->createAccessDeniedHttpException();
+        }
+
+        return $configuration;
     }
 
     /**
@@ -188,6 +222,8 @@ class ConfigDataObjectController extends UserAwareController
      */
     public function uploadPreviewDataAction(Request $request)
     {
+        $this->getConfigurationWithPermission($request->query->get('config_name'), 'update');
+
         try {
             if (array_key_exists('Filedata', $_FILES)) {
                 $filename = $_FILES['Filedata']['name'];
@@ -236,6 +272,8 @@ class ConfigDataObjectController extends UserAwareController
         ConfigurationPreparationService $configurationPreparationService,
         DataLoaderFactory $dataLoaderFactory
     ) {
+        $this->getConfigurationWithPermission($request->request->get('config_name'), 'update');
+
         try {
             $configName = $request->request->get('config_name');
             $currentConfig = $request->request->get('current_config');
@@ -293,6 +331,7 @@ class ConfigDataObjectController extends UserAwareController
         Translator $translator
     ) {
         $configName = $request->request->get('config_name');
+        $this->getConfigurationWithPermission($configName, 'read');
         $currentConfig = $request->request->get('current_config');
         $recordNumber = $request->request->getInt('record_number');
 
@@ -359,6 +398,7 @@ class ConfigDataObjectController extends UserAwareController
         InterpreterFactory $interpreterFactory
     ) {
         $configName = $request->request->get('config_name');
+        $this->getConfigurationWithPermission($configName, 'read');
         $currentConfig = $request->request->get('current_config');
         $config = $configurationPreparationService->prepareConfiguration($configName, $currentConfig);
 
@@ -388,6 +428,7 @@ class ConfigDataObjectController extends UserAwareController
         ImportProcessingService $importProcessingService
     ) {
         $configName = $request->request->get('config_name');
+        $this->getConfigurationWithPermission($configName, 'read');
         $currentConfig = $request->request->get('current_config');
         $recordNumber = $request->request->getInt('current_preview_record');
 
@@ -436,6 +477,8 @@ class ConfigDataObjectController extends UserAwareController
         MappingConfigurationFactory $factory,
         ImportProcessingService $importProcessingService
     ) {
+        $this->getConfigurationWithPermission($request->request->get('config_name'), 'read');
+
         try {
             $currentConfig = json_decode(
                 $request->request->get('current_config'),
@@ -596,6 +639,7 @@ class ConfigDataObjectController extends UserAwareController
     public function startBatchImportAction(Request $request, ImportPreparationService $importPreparationService)
     {
         $configName = $request->request->get('config_name');
+        $this->getConfigurationWithPermission($configName, 'update');
         $success = $importPreparationService->prepareImport($configName, true);
 
         return new JsonResponse([
@@ -614,6 +658,7 @@ class ConfigDataObjectController extends UserAwareController
     public function checkImportProgressAction(Request $request, ImportProcessingService $importProcessingService)
     {
         $configName = $request->query->get('config_name');
+        $this->getConfigurationWithPermission($configName, 'read');
 
         return new JsonResponse($importProcessingService->getImportStatus($configName));
     }
@@ -656,6 +701,7 @@ class ConfigDataObjectController extends UserAwareController
     public function cancelExecutionAction(Request $request, ImportProcessingService $importProcessingService)
     {
         $configName = $request->request->get('config_name');
+        $this->getConfigurationWithPermission($configName, 'update');
         $importProcessingService->cancelImportAndCleanupQueue($configName);
 
         return new JsonResponse([
@@ -675,6 +721,8 @@ class ConfigDataObjectController extends UserAwareController
      */
     public function uploadImportFileAction(Request $request, FilesystemOperator $pimcoreDataImporterUploadStorage)
     {
+        $this->getConfigurationWithPermission($request->query->get('config_name'), 'update');
+
         try {
             if (array_key_exists('Filedata', $_FILES)) {
                 $filename = $_FILES['Filedata']['name'];
@@ -729,6 +777,8 @@ class ConfigDataObjectController extends UserAwareController
      */
     public function hasImportFileUploadedAction(Request $request, Translator $translator, FilesystemOperator $pimcoreDataImporterUploadStorage)
     {
+        $this->getConfigurationWithPermission($request->query->get('config_name'), 'read');
+
         try {
             $importFile = $this->getImportFilePath($request->query->get('config_name'));
 

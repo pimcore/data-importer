@@ -104,8 +104,14 @@ class SqlLoader implements DataLoaderInterface
         }
         $this->from = $settings['from'];
 
-        $this->where = $settings['where'];
-        $this->groupBy = $settings['groupBy'];
+        $this->where = $settings['where'] ?? '';
+        $this->groupBy = $settings['groupBy'] ?? '';
+
+        foreach ([$this->select, $this->from, $this->where, $this->groupBy] as $fragment) {
+            if (str_contains($fragment, ';')) {
+                throw new InvalidConfigurationException('SQL fragments must not contain ";".');
+            }
+        }
     }
 
     /**
