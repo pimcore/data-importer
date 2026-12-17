@@ -26,6 +26,7 @@ export interface MappingItemContentProps {
   fieldIndex: number
   itemLabel: string | undefined
   dataSourceIndex: string[] | undefined
+  destinationLabel: string | undefined
   isAdvanced: boolean
   isInProgressState: boolean
   isWarningState: boolean
@@ -44,6 +45,7 @@ export const MappingItemContent = React.memo(({
   fieldIndex,
   itemLabel,
   dataSourceIndex,
+  destinationLabel,
   isAdvanced,
   isInProgressState,
   isWarningState,
@@ -174,19 +176,19 @@ export const MappingItemContent = React.memo(({
             { t('data-importer.mapping.item.destination') }
           </div>
 
-          { isAdvanced && (
+          { (isAdvanced || destinationLabel !== undefined) && (
             <div className={ styles.destinationTextBlock }>
-              <span>{ selectedAttr?.title ?? selectedFieldName ?? '' }</span>
+              <span>{ destinationLabel ?? selectedAttr?.title ?? selectedFieldName ?? '' }</span>
             </div>
           ) }
 
-          { !isAdvanced && isInProgressState && (
+          { !isAdvanced && destinationLabel === undefined && isInProgressState && (
             <div className={ styles.requiresAdvancedHint }>
               { t('data-importer.mapping.item.requires-advanced-setup') }
             </div>
           ) }
 
-          { !isAdvanced && !isInProgressState && (
+          { !isAdvanced && destinationLabel === undefined && !isInProgressState && (
             <>
               <Select
                 filterOption={ filterByLabel }

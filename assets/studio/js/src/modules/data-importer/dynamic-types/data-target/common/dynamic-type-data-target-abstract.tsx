@@ -44,6 +44,23 @@ export abstract class DynamicTypeDataTargetAbstract extends DynamicTypeAbstract 
     return currentSettings
   }
 
+  /**
+   * Destination shown in the mapping list for targets that do not write to a class field.
+   * A string replaces the class field select; an empty string marks the destination as missing, to be
+   * set in the target's own settings. Called on every render of every mapping, so keep it cheap.
+   */
+  getDestinationLabel (settings: DataTargetConfig['settings']): string | undefined {
+    return undefined
+  }
+
+  /**
+   * Whether settings.fieldName holds a class field compatible with the transformation result type.
+   * Return false when the target keeps something else there, so the mapping modal does not reset it.
+   */
+  usesClassFieldName (): boolean {
+    return true
+  }
+
   /** Render the settings form for this data target type */
   abstract renderSettings (props: DynamicTypeDataTargetRenderProps): React.ReactNode
 }
