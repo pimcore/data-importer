@@ -22,6 +22,8 @@ use Pimcore\Model\Element\Service;
 
 class ImportAsset extends AbstractOperator
 {
+    use PreviewElementPermissionTrait;
+
     /**
      * @var string
      */
@@ -92,6 +94,9 @@ class ImportAsset extends AbstractOperator
             $asset = null;
             if ($this->useExisting) {
                 $asset = Asset::getByPath($this->parentFolderPath . '/' . $filename);
+                if ($asset instanceof Asset && !$this->isElementAllowedInPreview($asset, $dryRun)) {
+                    continue;
+                }
             }
             if ($this->overwriteExisting || $asset === null) {
                 $options = [

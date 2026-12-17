@@ -339,8 +339,8 @@ class ConfigDataObjectController extends UserAwareController implements KernelCo
         Translator $translator
     ) {
         $configName = $request->request->get('config_name');
-        $this->getConfigurationWithPermission($configName, 'read');
-        $currentConfig = $request->request->get('current_config');
+        $configuration = $this->getConfigurationWithPermission($configName, 'read');
+        $currentConfig = $configuration->isAllowed('update') ? $request->request->get('current_config') : null;
         $recordNumber = ParameterBagHelper::getInt($request->request, 'record_number');
 
         $dataPreview = null;
@@ -406,8 +406,8 @@ class ConfigDataObjectController extends UserAwareController implements KernelCo
         InterpreterFactory $interpreterFactory
     ) {
         $configName = $request->request->get('config_name');
-        $this->getConfigurationWithPermission($configName, 'read');
-        $currentConfig = $request->request->get('current_config');
+        $configuration = $this->getConfigurationWithPermission($configName, 'read');
+        $currentConfig = $configuration->isAllowed('update') ? $request->request->get('current_config') : null;
         $config = $configurationPreparationService->prepareConfiguration($configName, $currentConfig);
 
         return new JsonResponse([
@@ -435,8 +435,8 @@ class ConfigDataObjectController extends UserAwareController implements KernelCo
         ImportProcessingService $importProcessingService
     ) {
         $configName = $request->request->get('config_name');
-        $this->getConfigurationWithPermission($configName, 'read');
-        $currentConfig = $request->request->get('current_config');
+        $configuration = $this->getConfigurationWithPermission($configName, 'read');
+        $currentConfig = $configuration->isAllowed('update') ? $request->request->get('current_config') : null;
         $recordNumber = ParameterBagHelper::getInt($request->request, 'current_preview_record');
 
         $config = $configurationPreparationService->prepareConfiguration($configName, $currentConfig);

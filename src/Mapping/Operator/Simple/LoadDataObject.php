@@ -23,6 +23,8 @@ use Symfony\Contracts\Service\Attribute\Required;
 
 class LoadDataObject extends AbstractOperator
 {
+    use PreviewElementPermissionTrait;
+
     const LOAD_STRATEGY_ID = 'id';
 
     const LOAD_STRATEGY_PATH = 'path';
@@ -151,6 +153,10 @@ class LoadDataObject extends AbstractOperator
                     }
                 } else {
                     throw new InvalidConfigurationException("Unknown load strategy '{ $this->loadStrategy }'");
+                }
+
+                if ($object instanceof DataObject && !$this->isElementAllowedInPreview($object, $dryRun)) {
+                    $object = null;
                 }
 
                 if ($object instanceof DataObject) {
