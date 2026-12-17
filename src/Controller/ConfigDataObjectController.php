@@ -84,7 +84,7 @@ class ConfigDataObjectController extends UserAwareController implements KernelCo
     {
         $configuration = null;
         if ($configName !== null && $configName !== '') {
-            $configuration = Dao::getByName($configName);
+            $configuration = Configuration::getByName($configName);
         }
 
         if (!$configuration instanceof Configuration) {
