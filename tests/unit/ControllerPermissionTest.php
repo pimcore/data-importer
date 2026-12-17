@@ -60,7 +60,7 @@ class ControllerPermissionTest extends Unit
     public function testActionsAreDiscovered(): void
     {
         // guards the data provider: it must not silently turn into an empty list
-        $this->assertGreaterThanOrEqual(19, count(self::routedActions()));
+        $this->assertGreaterThanOrEqual(19, count(static::routedActions()));
     }
 
     /**
