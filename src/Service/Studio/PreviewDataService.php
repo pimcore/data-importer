@@ -162,7 +162,7 @@ final readonly class PreviewDataService implements PreviewDataServiceInterface
         int $recordNumber,
         ?PreviewScope $scope = null
     ): DataPreviewResponse {
-        $this->previewAccess->authorize(
+        $authorized = $this->previewAccess->authorize(
             $name,
             PermissionConstants::PLUGIN_DATA_IMPORTER_PERMISSION_READ,
             $scope
@@ -180,7 +180,7 @@ final readonly class PreviewDataService implements PreviewDataServiceInterface
 
         $preparedConfig = $this->configurationPreparationService->prepareConfiguration(
             $name,
-            $currentConfig
+            $this->previewAccess->previewConfiguration($name, $authorized, $currentConfig)
         );
 
         $mappedColumns = [];
@@ -245,7 +245,7 @@ final readonly class PreviewDataService implements PreviewDataServiceInterface
         ?array $currentConfig,
         ?PreviewScope $scope = null
     ): ColumnHeadersResponse {
-        $this->previewAccess->authorize(
+        $authorized = $this->previewAccess->authorize(
             $name,
             PermissionConstants::PLUGIN_DATA_IMPORTER_PERMISSION_READ,
             $scope
@@ -253,7 +253,7 @@ final readonly class PreviewDataService implements PreviewDataServiceInterface
 
         $preparedConfig = $this->configurationPreparationService->prepareConfiguration(
             $name,
-            $currentConfig
+            $this->previewAccess->previewConfiguration($name, $authorized, $currentConfig)
         );
 
         $columnHeaders = $this->previewHydrator->loadAvailableColumnHeaders(

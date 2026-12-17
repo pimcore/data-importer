@@ -26,6 +26,7 @@ use Pimcore\Model\Asset;
 final class LoadAsset extends AbstractAssetOperator
 {
     use MappingApplicationScopeAwareTrait;
+    use PreviewElementPermissionTrait;
 
     private const LOAD_STRATEGY_ID = 'id';
 
@@ -75,6 +76,10 @@ final class LoadAsset extends AbstractAssetOperator
                 }
             } else {
                 throw new InvalidConfigurationException("Unknown load strategy '{ $this->loadStrategy }'");
+            }
+
+            if ($asset instanceof Asset && !$this->isElementAllowedInPreview($asset, $dryRun)) {
+                $asset = null;
             }
 
             if ($asset instanceof Asset) {
