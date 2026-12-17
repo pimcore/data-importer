@@ -17,7 +17,10 @@ use Pimcore\Bundle\DataImporterBundle\Service\Studio\TransformationService;
 use Pimcore\Bundle\DataImporterBundle\Settings\ConfigurationPreparationService;
 use Pimcore\Bundle\StudioBackendBundle\Security\Service\SecurityServiceInterface;
 use Pimcore\Log\ApplicationLogger;
+use Pimcore\Bundle\DataImporterBundle\Mapping\Operator\Simple\LoadDataObject;
+use Pimcore\Bundle\DataImporterBundle\Tool\DataObjectLoader;
 use Pimcore\Model\Asset;
+use Pimcore\Model\DataObject\Folder;
 use Pimcore\Security\User\TokenStorageUserResolver;
 use Pimcore\Model\User;
 use Pimcore\Model\Tool\SettingsStore;
@@ -37,11 +40,14 @@ class PreviewPermissionTest extends Unit
 
     private ?User $user = null;
 
+    private ?Folder $folder = null;
+
     protected function _after(): void
     {
         $this->tokenStorage()->setToken(null);
         SettingsStore::delete($this->configName, "pimcore_data_hub");
         $this->asset?->delete();
+        $this->folder?->delete();
         $this->user?->delete();
     }
 
@@ -205,6 +211,46 @@ class PreviewPermissionTest extends Unit
 
         $this->assertInstanceOf(Asset::class, $result);
         $this->assertSame($asset->getId(), $result->getId());
+    }
+
+    private function createLoadDataObjectOperator(): LoadDataObject
+    {
+        $operator = new LoadDataObject(Pimcore::getContainer()->get(ApplicationLogger::class));
+        $operator->setDataObjectLoader(new DataObjectLoader());
+        $operator->setSettings(['loadStrategy' => 'id']);
+
+        return $operator;
+    }
+
+    private function createFolder(): Folder
+    {
+        $folder = new Folder();
+        $folder->setKey('preview-permission-test-' . uniqid());
+        $folder->setParentId(1);
+        $folder->save();
+        $this->folder = $folder;
+
+        return $folder;
+    }
+
+    public function testLoadDataObjectPreviewHidesObjectWithoutViewPermission(): void
+    {
+        $folder = $this->createFolder();
+        $this->login('previewNoViewObject');
+
+        $this->assertNull($this->createLoadDataObjectOperator()->process((string)$folder->getId(), true));
+        $this->assertSame([], $this->createLoadDataObjectOperator()->process([(string)$folder->getId()], true));
+    }
+
+    public function testLoadDataObjectImportStillLoadsWithoutUser(): void
+    {
+        $folder = $this->createFolder();
+        $this->tokenStorage()->setToken(null);
+
+        $result = $this->createLoadDataObjectOperator()->process((string)$folder->getId(), false);
+
+        $this->assertInstanceOf(Folder::class, $result);
+        $this->assertSame($folder->getId(), $result->getId());
     }
 
     public function testLoadAssetImportStillLoadsWithoutUser(): void
