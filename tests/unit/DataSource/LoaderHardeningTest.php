@@ -15,7 +15,6 @@ declare(strict_types=1);
 namespace Pimcore\Bundle\DataImporterBundle\Tests\Unit\DataSource;
 
 use Codeception\Test\Unit;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\HttpLoader;
 use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\SqlLoader;
 use Pimcore\Bundle\DataImporterBundle\Exception\InvalidConfigurationException;
@@ -30,20 +29,24 @@ class LoaderHardeningTest extends Unit
     private const string CONNECTION = 'doctrine.dbal.default_connection';
 
     /**
-     * @return iterable<string, array{mixed}>
+     * @return array<string, array{mixed}>
      */
-    public static function refusedSchemas(): iterable
+    public static function refusedSchemas(): array
     {
-        yield 'file' => ['file://'];
-        yield 'php' => ['php://'];
-        yield 'phar' => ['phar://'];
-        yield 'ftp' => ['ftp://'];
-        yield 'data' => ['data://'];
-        yield 'without slashes' => ['https:'];
-        yield 'not a string' => [['https://']];
+        return [
+            'file' => ['file://'],
+            'php' => ['php://'],
+            'phar' => ['phar://'],
+            'ftp' => ['ftp://'],
+            'data' => ['data://'],
+            'without slashes' => ['https:'],
+            'not a string' => [['https://']],
+        ];
     }
 
-    #[DataProvider('refusedSchemas')]
+    /**
+     * @dataProvider refusedSchemas
+     */
     public function testHttpLoaderRefusesOtherSchemas(mixed $schema): void
     {
         $loader = new HttpLoader(new Filesystem());
@@ -53,16 +56,20 @@ class LoaderHardeningTest extends Unit
     }
 
     /**
-     * @return iterable<string, array{string}>
+     * @return array<string, array{string}>
      */
-    public static function acceptedSchemas(): iterable
+    public static function acceptedSchemas(): array
     {
-        yield 'http' => ['http://'];
-        yield 'https' => ['https://'];
-        yield 'upper case, as lines before it accepted' => ['HTTPS://'];
+        return [
+            'http' => ['http://'],
+            'https' => ['https://'],
+            'upper case, as lines before it accepted' => ['HTTPS://'],
+        ];
     }
 
-    #[DataProvider('acceptedSchemas')]
+    /**
+     * @dataProvider acceptedSchemas
+     */
     public function testHttpLoaderAcceptsHttpAndHttps(string $schema): void
     {
         $loader = new HttpLoader(new Filesystem());
@@ -73,20 +80,23 @@ class LoaderHardeningTest extends Unit
     }
 
     /**
-     * @return iterable<string, array{array<string, string>}>
+     * @return array<string, array{array<string, string>}>
      */
-    public static function fragmentsWithSemicolon(): iterable
+    public static function fragmentsWithSemicolon(): array
     {
-        yield 'select' => [['select' => 'id; DROP TABLE users']];
-        yield 'from' => [['from' => 'users; DELETE FROM users']];
-        yield 'where' => [['where' => '1=1; DELETE FROM users']];
-        yield 'group by' => [['groupBy' => 'id; DELETE FROM users']];
+        return [
+            'select' => [['select' => 'id; DROP TABLE users']],
+            'from' => [['from' => 'users; DELETE FROM users']],
+            'where' => [['where' => '1=1; DELETE FROM users']],
+            'group by' => [['groupBy' => 'id; DELETE FROM users']],
+        ];
     }
 
     /**
      * @param array<string, string> $override
+     *
+     * @dataProvider fragmentsWithSemicolon
      */
-    #[DataProvider('fragmentsWithSemicolon')]
     public function testSqlLoaderRefusesSemicolonInEveryFragment(array $override): void
     {
         $loader = new SqlLoader(new Filesystem());
