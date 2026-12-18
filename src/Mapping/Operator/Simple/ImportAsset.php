@@ -23,6 +23,8 @@ use Pimcore\Model\Element\Service;
  */
 class ImportAsset extends AbstractAssetOperator implements WritesElementsInterface
 {
+    use PreviewElementPermissionTrait;
+
     /**
      * @var string
      */
@@ -93,6 +95,9 @@ class ImportAsset extends AbstractAssetOperator implements WritesElementsInterfa
             $asset = null;
             if ($this->useExisting) {
                 $asset = Asset::getByPath($this->parentFolderPath . '/' . $filename);
+                if ($asset instanceof Asset && !$this->isElementAllowedInPreview($asset, $dryRun)) {
+                    continue;
+                }
             }
             if ($this->overwriteExisting || $asset === null) {
                 $options = [

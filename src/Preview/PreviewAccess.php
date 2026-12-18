@@ -127,6 +127,30 @@ final readonly class PreviewAccess
     }
 
     /**
+     * The configuration a preview runs. The one the request sends is used only for a user who may
+     * update the stored configuration (or, for a configuration only proposed so far, may create
+     * one); otherwise what authorize() returned, so that unscoped the stored configuration is used.
+     *
+     * @param array<string, mixed>|null $authorized as authorize() returned it
+     * @param array<string, mixed>|null $currentConfig the configuration the request sends
+     *
+     * @return array<string, mixed>|null
+     */
+    public function previewConfiguration(string $name, ?array $authorized, ?array $currentConfig): ?array
+    {
+        if ($currentConfig === null) {
+            return $authorized;
+        }
+
+        $stored = $this->configurations->find($name);
+        $mayEdit = $stored === null
+            ? $authorized !== null && $this->mayCreate()
+            : $stored->isAllowed(PermissionConstants::PLUGIN_DATA_IMPORTER_PERMISSION_UPDATE);
+
+        return $mayEdit ? $currentConfig : $authorized;
+    }
+
+    /**
      * Whether a scoped fetch runs a loader nobody has approved yet.
      *
      * @param array<string, mixed>|null $configuration as authorizeFetch() returned it
