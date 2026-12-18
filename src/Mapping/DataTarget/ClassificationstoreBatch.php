@@ -41,6 +41,7 @@ final class ClassificationstoreBatch implements DataTargetInterface, ConfigNameA
     }
     use QuantityValueUnitSourceTrait;
     use WriteIfSourceIsEmptyTrait;
+    use WriteIfTargetIsNotEmptyTrait;
 
     /**
      * Without the opt-in marker this target drops every falsy value before the loop.
@@ -89,6 +90,7 @@ final class ClassificationstoreBatch implements DataTargetInterface, ConfigNameA
         $this->fieldName = $settings['fieldName'];
         $this->language = $settings['language'] ?? null;
         $this->setWriteIfSourceIsEmptySettings($settings, self::WRITES_EMPTY_VALUES_WITHOUT_MARKER);
+        $this->setWriteIfTargetIsNotEmptySettings($settings);
     }
 
     /**
@@ -204,18 +206,21 @@ final class ClassificationstoreBatch implements DataTargetInterface, ConfigNameA
             return;
         }
 
-        $this->writeKeyValue(
-            $classificationStore,
-            new ClassificationstoreKeySlot(
-                $reference->token,
-                $groupId,
-                $keyId,
-                $reference->variant,
-                $this->resolveDefinition($relation)
-            ),
-            $value,
-            $language
+        $slot = new ClassificationstoreKeySlot(
+            $reference->token,
+            $groupId,
+            $keyId,
+            $reference->variant,
+            $this->resolveDefinition($relation)
         );
+
+        // decided per key of the entry, so that a skipped key does not stop the keys beside it
+        if (!$this->writeIfTargetIsNotEmpty
+            && $this->keyHoldsAValue($element, $classificationStore, $slot, $language)) {
+            return;
+        }
+
+        $this->writeKeyValue($classificationStore, $slot, $value, $language);
         $classificationStore->setActiveGroups($classificationStore->getActiveGroups() + [$groupId => true]);
     }
 

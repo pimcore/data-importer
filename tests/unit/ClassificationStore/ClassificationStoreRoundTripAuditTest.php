@@ -16,6 +16,7 @@ namespace Pimcore\Bundle\DataImporterBundle\Tests\unit\ClassificationStore;
 use Codeception\Test\Unit;
 use Pimcore\Bundle\DataImporterBundle\Mapping\MappingConfiguration;
 use Pimcore\Bundle\DataImporterBundle\Mapping\MappingConfigurationFactory;
+use Pimcore\Bundle\DataImporterBundle\Mapping\Type\TransformationDataTypeService;
 use Pimcore\Bundle\DataImporterBundle\Tests\Fixture\ClassificationStoreFixture;
 use Pimcore\Element\MarshallerService;
 use Pimcore\Model\DataObject\ClassDefinition\Data;
@@ -72,6 +73,56 @@ class ClassificationStoreRoundTripAuditTest extends Unit
     ];
 
     private const TARGETS = [self::TARGET_SINGLE_KEY, self::TARGET_BATCH];
+
+    /**
+     * The value reached the target as the source carries it.
+     */
+    private const PASS_EMPTY_PIPELINE = 'empty-pipeline';
+
+    /**
+     * The value reached the target out of a factory operator, which is the other half of what a real
+     * mapping entry does.
+     */
+    private const PASS_OPERATOR = 'operator-produced';
+
+    /**
+     * The factory operator this bundle ships for a transformation result type. A key type is covered by
+     * the operator pass when it is one of the pimcore types that result type names, which is asked of
+     * `TransformationDataTypeService` at runtime rather than listed here - so a key type core adds is
+     * covered by the mapping it lands in and not by an edit here. Where a key type is named by more than
+     * one result type, the first of these wins, so that one triple carries one operator pass.
+     *
+     * @var array<string, array{type: string, settings: array<string, mixed>}>
+     */
+    private const OPERATORS_BY_RESULT_TYPE = [
+        TransformationDataTypeService::NUMERIC => ['type' => 'numeric', 'settings' => []],
+        TransformationDataTypeService::DATE => ['type' => 'date', 'settings' => ['format' => 'Y-m-d']],
+        TransformationDataTypeService::QUANTITY_VALUE => ['type' => 'quantityValue', 'settings' => []],
+        TransformationDataTypeService::INPUT_QUANTITY_VALUE => ['type' => 'inputQuantityValue', 'settings' => []],
+        TransformationDataTypeService::RGBA_COLOR => ['type' => 'asColor', 'settings' => []],
+        TransformationDataTypeService::COUNTRY_ARRAY => ['type' => 'asCountries', 'settings' => []],
+        TransformationDataTypeService::DEFAULT_ARRAY => ['type' => 'asArray', 'settings' => []],
+        TransformationDataTypeService::BOOLEAN => ['type' => 'boolean', 'settings' => []],
+    ];
+
+    /**
+     * The source value of the second import the overwrite assertions make: empty, so that a performed
+     * write is told from a skipped one by the stored value alone, whatever type the key holds. It is
+     * also the empty cell the operator pass of the source option is asked to produce a value out of.
+     */
+    private const OVERWRITE_PROBE = '';
+
+    /**
+     * The four write settings the overwrite assertions set. Each option decides only for an entry that
+     * carries its own marker, so a pair that sets a value without one would assert nothing.
+     */
+    private const SOURCE_MARKER = 'writeIfSourceIsEmptyConfigured';
+
+    private const SOURCE_SETTING = 'writeIfSourceIsEmpty';
+
+    private const TARGET_MARKER = 'writeIfTargetIsNotEmptyConfigured';
+
+    private const TARGET_SETTING = 'writeIfTargetIsNotEmpty';
 
     /**
      * The headings the audit document has to carry. Content quality is a review matter; that these
@@ -140,6 +191,13 @@ class ClassificationStoreRoundTripAuditTest extends Unit
      * @var array<string, class-string<Data>>|null
      */
     private ?array $acceptedKeyTypes = null;
+
+    /**
+     * The operator pass of each key type asked about, held for the run.
+     *
+     * @var array<string, array<int, array{type: string, settings: array<string, mixed>}>|null>
+     */
+    private array $operatorPipelines = [];
 
     private string $language;
 
@@ -276,7 +334,9 @@ class ClassificationStoreRoundTripAuditTest extends Unit
         foreach (array_keys($this->acceptedKeyTypes()) as $type) {
             foreach (self::FIELD_VARIANTS as $field) {
                 foreach (self::TARGETS as $target) {
-                    $expected[] = $type . ' / ' . $this->variantLabel($field) . ' / ' . $target;
+                    foreach ($this->passesOf($type) as $pass) {
+                        $expected[] = $type . ' / ' . $this->variantLabel($field) . ' / ' . $target . ' / ' . $pass;
+                    }
                 }
             }
         }
@@ -287,7 +347,319 @@ class ClassificationStoreRoundTripAuditTest extends Unit
     }
 
     /**
-     * The (key type, field variant, target) triples the emitted table actually holds a row for.
+     * AC9. With an operator-produced value held by the key, the two positions of
+     * `writeIfTargetIsNotEmpty` have to decide differently and keep deciding that way: off leaves the
+     * value the operator produced, on writes over it. Asserted over every covered (key type, target)
+     * pair whose operator-produced value reaches the key at all; a pair the audit cannot tell apart is
+     * named in the skipped list rather than counted as agreement.
+     */
+    public function testEachOverwriteOptionDecidesTheSameWayForAnOperatorProducedValue(): void
+    {
+        $field = ClassificationStoreFixture::FIELD_NON_LOCALIZED;
+        $asserted = [];
+
+        foreach (array_keys($this->keyIds) as $type) {
+            if ($this->operatorPipeline($type) === null) {
+                continue;
+            }
+
+            foreach (self::TARGETS as $target) {
+                $outcome = $this->overwriteOutcome($type, $field, $target);
+                if ($outcome === null) {
+                    continue;
+                }
+
+                $where = $type . ' / ' . $target;
+                static::assertEquals($outcome['held'], $outcome['kept'], 'disabled must skip the write: ' . $where);
+                static::assertNotEquals($outcome['held'], $outcome['written'], 'enabled must write: ' . $where);
+                $asserted[] = $where;
+            }
+        }
+
+        static::assertNotEmpty(
+            $asserted,
+            'no operator-produced value reached a key, so this test asserted nothing about either option'
+        );
+    }
+
+    /**
+     * AC9. The same assertion for the other overwrite option, over a value the OPERATOR produced empty:
+     * with the key holding what the operator produces for a filled cell, `writeIfSourceIsEmpty` off
+     * drops that empty value and leaves the key as it was, on writes it over the key. A pair whose
+     * operator produces nothing empty out of an empty cell - the case the option exists for cannot be
+     * driven there - and a pair whose two imports cannot be told apart are named rather than asserted.
+     */
+    public function testEachOverwriteOptionDecidesTheSameWayForAnOperatorProducedEmptyValue(): void
+    {
+        $field = ClassificationStoreFixture::FIELD_NON_LOCALIZED;
+        $asserted = [];
+        $undrivable = [];
+
+        foreach (array_keys($this->keyIds) as $type) {
+            if ($this->operatorPipeline($type) === null) {
+                continue;
+            }
+
+            foreach (self::TARGETS as $target) {
+                $where = $type . ' / ' . $target;
+                $outcome = $this->sourceEmptyOutcome($type, $field, $target);
+                if ($outcome === null) {
+                    $undrivable[] = $where;
+
+                    continue;
+                }
+
+                static::assertEquals($outcome['held'], $outcome['kept'], 'disabled must drop the write: ' . $where);
+                static::assertNotEquals($outcome['held'], $outcome['written'], 'enabled must write: ' . $where);
+                $asserted[] = $where;
+            }
+        }
+
+        static::assertNotEmpty(
+            $asserted,
+            'no operator produced an empty value for any key type, so this test asserted nothing about '
+            . 'the source option. Not driven: ' . implode(', ', $undrivable)
+        );
+    }
+
+    /**
+     * What each position of `writeIfTargetIsNotEmpty` leaves in the key, over an operator-produced value
+     * the key already holds, and null where this triple carries nothing to compare: the operator-produced
+     * value did not reach the key, or the second import writes that same value back, which tells a
+     * skipped write from a performed one not at all.
+     *
+     * @return array{held: mixed, kept: mixed, written: mixed}|null
+     */
+    private function overwriteOutcome(string $type, string $field, string $target): ?array
+    {
+        $held = $this->operatorProducedValue($type, $field, $target);
+        if ($held === null || $held === '' || $held === []) {
+            return null;
+        }
+
+        $decided = [
+            self::SOURCE_MARKER => true,
+            self::SOURCE_SETTING => true,
+            self::TARGET_MARKER => true,
+        ];
+
+        $written = $this->importOverHeld(
+            $type,
+            $field,
+            $target,
+            $held,
+            self::OVERWRITE_PROBE,
+            $decided + [self::TARGET_SETTING => true]
+        );
+        if ($written == $held) {
+            return null;
+        }
+
+        return [
+            'held' => $held,
+            'kept' => $this->importOverHeld(
+                $type,
+                $field,
+                $target,
+                $held,
+                self::OVERWRITE_PROBE,
+                $decided + [self::TARGET_SETTING => false]
+            ),
+            'written' => $written,
+        ];
+    }
+
+    /**
+     * The same for `writeIfSourceIsEmpty`, over a source value the operator produced empty rather than
+     * over an empty cell handed straight to the target: the second option is the one that decides, so
+     * `writeIfTargetIsNotEmpty` is in force and on in both imports. Null where the pair cannot be driven,
+     * for either of the two reasons {@see self::overwriteOutcome()} names, or because this key type's
+     * operator produces nothing the targets count as empty.
+     *
+     * @return array{held: mixed, kept: mixed, written: mixed}|null
+     */
+    private function sourceEmptyOutcome(string $type, string $field, string $target): ?array
+    {
+        $held = $this->operatorProducedValue($type, $field, $target);
+        if ($held === null || $held === '' || $held === []) {
+            return null;
+        }
+
+        $produced = $this->operatorProducedEmptyValue($type, $field, $target);
+        if ($produced === null) {
+            return null;
+        }
+
+        $decided = [
+            self::SOURCE_MARKER => true,
+            self::TARGET_MARKER => true,
+            self::TARGET_SETTING => true,
+        ];
+
+        $written = $this->importOverHeld(
+            $type,
+            $field,
+            $target,
+            $held,
+            $produced['value'],
+            $decided + [self::SOURCE_SETTING => true]
+        );
+        if ($written == $held) {
+            return null;
+        }
+
+        return [
+            'held' => $held,
+            'kept' => $this->importOverHeld(
+                $type,
+                $field,
+                $target,
+                $held,
+                $produced['value'],
+                $decided + [self::SOURCE_SETTING => false]
+            ),
+            'written' => $written,
+        ];
+    }
+
+    /**
+     * What this key type's own operator produces out of an empty source cell, wrapped so that a produced
+     * `null` is told from "nothing empty was produced at all". Null where the operator refuses the empty
+     * cell, or answers with a value the targets do not count as empty - there the option has nothing to
+     * decide for this key type, and the pair is named instead of asserted.
+     *
+     * @return array{value: mixed}|null
+     */
+    private function operatorProducedEmptyValue(string $type, string $field, string $target): ?array
+    {
+        try {
+            $value = self::OVERWRITE_PROBE;
+            $pipeline = $this->mappingConfiguration($type, $field, $target, self::PASS_OPERATOR)
+                ->getTransformationPipeline();
+
+            foreach ($pipeline as $operator) {
+                $value = $operator->process($value);
+            }
+        } catch (Throwable) {
+            // an operator that refuses an empty cell produces no empty value for this option to drop
+            return null;
+        }
+
+        return $this->countsAsEmptyToTheTargets($value) ? ['value' => $value] : null;
+    }
+
+    /**
+     * The emptiness test both targets share, which is private to them
+     * ({@see \Pimcore\Bundle\DataImporterBundle\Mapping\DataTarget\WriteIfSourceIsEmptyTrait}): a value
+     * outside this set is written whatever the option says, so a pair built on one would assert nothing
+     * about the option.
+     *
+     * @param mixed $value
+     */
+    private function countsAsEmptyToTheTargets($value): bool
+    {
+        return in_array($value, [null, false, 0, 0.0, '', '0', []], true);
+    }
+
+    /**
+     * The value the key holds after an operator-produced value was imported into it, read off the store
+     * the import wrote to rather than after a save: the question here is the target's decision, and the
+     * save path is what the verdict table above covers.
+     *
+     * @return mixed
+     */
+    private function operatorProducedValue(string $type, string $field, string $target)
+    {
+        try {
+            $element = (new ClassificationStoreFixture())->newObject(self::CLASS_NAME, uniqid('cs-audit-', false));
+            $configuration = $this->mappingConfiguration($type, $field, $target, self::PASS_OPERATOR);
+            $configuration->getDataTarget()->assignData($element, $this->sourceValue($type, $target, $configuration));
+
+            return $this->heldKeyValue($element, $field, $type);
+        } catch (Throwable) {
+            // the pass is not reachable for this key type, which the verdict table records as its verdict
+            return null;
+        }
+    }
+
+    /**
+     * One import of `$source` over a key that already holds `$held`, with both overwrite options in the
+     * positions `$writeSettings` names - both of them in force, since each option only decides for an
+     * entry carrying its own marker.
+     *
+     * @param mixed $held
+     * @param mixed $source
+     * @param array<string, mixed> $writeSettings
+     *
+     * @return mixed the value the key holds afterwards
+     */
+    private function importOverHeld(
+        string $type,
+        string $field,
+        string $target,
+        $held,
+        $source,
+        array $writeSettings
+    ) {
+        $element = (new ClassificationStoreFixture())->newObject(self::CLASS_NAME, uniqid('cs-audit-', false));
+        $this->storeOf($element, $field)->setLocalizedKeyValue(
+            $this->groupId,
+            $this->keyIds[$type],
+            $held,
+            $field === ClassificationStoreFixture::FIELD_LOCALIZED ? $this->language : null
+        );
+
+        $configuration = $this->mappingConfiguration($type, $field, $target, self::PASS_EMPTY_PIPELINE, $writeSettings);
+        $configuration->getDataTarget()->assignData(
+            $element,
+            $target === self::TARGET_BATCH ? [$this->token($type) => $source] : $source
+        );
+
+        return $this->heldKeyValue($element, $field, $type);
+    }
+
+    /**
+     * The passes the audit runs for a key type: the empty pipeline always, and the operator pass where
+     * this bundle ships a factory operator for a transformation result type the key type is named by.
+     *
+     * @return string[]
+     */
+    private function passesOf(string $type): array
+    {
+        return $this->operatorPipeline($type) === null
+            ? [self::PASS_EMPTY_PIPELINE]
+            : [self::PASS_EMPTY_PIPELINE, self::PASS_OPERATOR];
+    }
+
+    /**
+     * The transformation pipeline configuration of the operator pass for a key type, null for a key type
+     * no shipped factory operator produces a value for.
+     *
+     * @return array<int, array{type: string, settings: array<string, mixed>}>|null
+     */
+    private function operatorPipeline(string $type): ?array
+    {
+        if (array_key_exists($type, $this->operatorPipelines)) {
+            return $this->operatorPipelines[$type];
+        }
+
+        /** @var TransformationDataTypeService $types */
+        $types = $this->tester->grabService(TransformationDataTypeService::class);
+
+        $this->operatorPipelines[$type] = null;
+        foreach (self::OPERATORS_BY_RESULT_TYPE as $resultType => $operator) {
+            if (in_array($type, $types->getPimcoreTypesByTransformationTargetType($resultType), true)) {
+                $this->operatorPipelines[$type] = [$operator];
+
+                break;
+            }
+        }
+
+        return $this->operatorPipelines[$type];
+    }
+
+    /**
+     * The (key type, field variant, target, pass) rows the emitted table actually holds.
      *
      * @return string[]
      */
@@ -295,7 +667,7 @@ class ClassificationStoreRoundTripAuditTest extends Unit
     {
         $rows = [];
         foreach (explode("\n", $table) as $line) {
-            if (preg_match('/^\| (\S+) \| (\S+) \| (\S+) \| /u', $line, $matches) !== 1) {
+            if (preg_match('/^\| (\S+) \| (\S+) \| (\S+) \| (\S+) \| /u', $line, $matches) !== 1) {
                 continue;
             }
 
@@ -303,7 +675,7 @@ class ClassificationStoreRoundTripAuditTest extends Unit
                 continue;
             }
 
-            $rows[] = $matches[1] . ' / ' . $matches[2] . ' / ' . $matches[3];
+            $rows[] = $matches[1] . ' / ' . $matches[2] . ' / ' . $matches[3] . ' / ' . $matches[4];
         }
 
         sort($rows);
@@ -432,7 +804,7 @@ class ClassificationStoreRoundTripAuditTest extends Unit
     }
 
     /**
-     * @return array<string, array<string, array<string, array{verdict: string, note: string}>>>
+     * @return array<string, array<string, array<string, array<string, array{verdict: string, note: string}>>>>
      */
     private function runRoundTrips(): array
     {
@@ -441,7 +813,9 @@ class ClassificationStoreRoundTripAuditTest extends Unit
         foreach (array_keys($this->keyIds) as $type) {
             foreach (self::FIELD_VARIANTS as $field) {
                 foreach (self::TARGETS as $target) {
-                    $verdicts[$type][$field][$target] = $this->roundTrip($type, $field, $target);
+                    foreach ($this->passesOf($type) as $pass) {
+                        $verdicts[$type][$field][$target][$pass] = $this->roundTrip($type, $field, $target, $pass);
+                    }
                 }
             }
         }
@@ -454,8 +828,12 @@ class ClassificationStoreRoundTripAuditTest extends Unit
      *
      * @return array{verdict: string, note: string}
      */
-    private function roundTrip(string $type, string $field, string $target): array
-    {
+    private function roundTrip(
+        string $type,
+        string $field,
+        string $target,
+        string $pass = self::PASS_EMPTY_PIPELINE
+    ): array {
         $probe = self::PROBES[$type] ?? self::PROBE_DEFAULT;
 
         // an audit records a crash as a verdict rather than failing on it, which is why this
@@ -464,17 +842,12 @@ class ClassificationStoreRoundTripAuditTest extends Unit
             // unsaved, so that the save below is this object's only one: see
             // ClassificationStoreFixture::newObject() for why a second save cannot reach a verdict
             $element = (new ClassificationStoreFixture())->newObject(self::CLASS_NAME, uniqid('cs-audit-', false));
-            $mappingConfiguration = $this->mappingConfiguration($type, $field, $target);
+            $mappingConfiguration = $this->mappingConfiguration($type, $field, $target, $pass);
 
-            $value = $target === self::TARGET_BATCH
-                ? [$this->groupId . '-' . $this->keyIds[$type] => $probe]
-                : $probe;
-
-            foreach ($mappingConfiguration->getTransformationPipeline() as $operator) {
-                $value = $operator->process($value);
-            }
-
-            $mappingConfiguration->getDataTarget()->assignData($element, $value);
+            $mappingConfiguration->getDataTarget()->assignData(
+                $element,
+                $this->sourceValue($type, $target, $mappingConfiguration)
+            );
             $element->save();
 
             $reloaded = $this->reloadKeyValue($element, $field, $type);
@@ -492,24 +865,78 @@ class ClassificationStoreRoundTripAuditTest extends Unit
         return ['verdict' => self::VERDICT_DIFFERED, 'note' => 'read back as ' . $this->render($reloaded)];
     }
 
-    private function mappingConfiguration(string $type, string $field, string $target): MappingConfiguration
+    /**
+     * The value the target is handed: the probe through whatever pipeline the pass carries, and - for the
+     * batch target - under the key's own token, because what an operator produces in a batch entry is the
+     * VALUE of one key and not the entry's own array.
+     *
+     * @return mixed
+     */
+    private function sourceValue(string $type, string $target, MappingConfiguration $mappingConfiguration)
     {
+        $value = self::PROBES[$type] ?? self::PROBE_DEFAULT;
+
+        foreach ($mappingConfiguration->getTransformationPipeline() as $operator) {
+            $value = $operator->process($value);
+        }
+
+        return $target === self::TARGET_BATCH ? [$this->token($type) => $value] : $value;
+    }
+
+    /**
+     * @param array<string, mixed> $extraSettings write settings the pass puts on the mapping entry
+     */
+    private function mappingConfiguration(
+        string $type,
+        string $field,
+        string $target,
+        string $pass = self::PASS_EMPTY_PIPELINE,
+        array $extraSettings = []
+    ): MappingConfiguration {
         /** @var MappingConfigurationFactory $factory */
         $factory = $this->tester->grabService(MappingConfigurationFactory::class);
 
-        $settings = ['fieldName' => $field];
+        $settings = $extraSettings + ['fieldName' => $field];
         if ($field === ClassificationStoreFixture::FIELD_LOCALIZED) {
             $settings['language'] = $this->language;
         }
         if ($target === self::TARGET_SINGLE_KEY) {
-            $settings['keyId'] = $this->groupId . '-' . $this->keyIds[$type];
+            $settings['keyId'] = $this->token($type);
         }
 
         return $factory->loadMappingConfigurationItem('audit', [
             'label' => $type,
-            'transformationPipeline' => [],
+            'transformationPipeline' => $pass === self::PASS_OPERATOR ? ($this->operatorPipeline($type) ?? []) : [],
             'dataTarget' => ['type' => $target, 'settings' => $settings],
         ]);
+    }
+
+    private function token(string $type): string
+    {
+        return $this->groupId . '-' . $this->keyIds[$type];
+    }
+
+    private function storeOf(Concrete $element, string $field): ClassificationstoreModel
+    {
+        $getter = 'get' . ucfirst($field);
+        /** @var ClassificationstoreModel $classificationStore */
+        $classificationStore = $element->$getter();
+
+        return $classificationStore;
+    }
+
+    /**
+     * The value the key holds in the store the import wrote to, read off the item map rather than through
+     * the resolving getter, which runs the key's own `isEmpty()` over the value.
+     *
+     * @return mixed
+     */
+    private function heldKeyValue(Concrete $element, string $field, string $type)
+    {
+        $items = $this->storeOf($element, $field)->getItems();
+        $language = $field === ClassificationStoreFixture::FIELD_LOCALIZED ? $this->language : 'default';
+
+        return $items[$this->groupId][$this->keyIds[$type]][$language] ?? null;
     }
 
     /**
@@ -532,7 +959,7 @@ class ClassificationStoreRoundTripAuditTest extends Unit
     }
 
     /**
-     * @param array<string, array<string, array<string, array{verdict: string, note: string}>>> $verdicts
+     * @param array<string, array<string, array<string, array<string, array{verdict: string, note: string}>>>> $verdicts
      *
      * @return string the table as written
      */
@@ -541,24 +968,27 @@ class ClassificationStoreRoundTripAuditTest extends Unit
         $lines = [
             '# Classification store round trip verdicts',
             '',
-            'One row per (key type, field variant, target). Written by '
+            'One row per (key type, field variant, target, pass). Written by '
             . self::class . '; the audit document next to that test states what it is not evidence of.',
             '',
-            '| key type | field variant | target | verdict | note |',
-            '| --- | --- | --- | --- | --- |',
+            '| key type | field variant | target | pass | verdict | note |',
+            '| --- | --- | --- | --- | --- | --- |',
         ];
 
         foreach ($verdicts as $type => $fields) {
             foreach ($fields as $field => $targets) {
-                foreach ($targets as $target => $result) {
-                    $lines[] = sprintf(
-                        '| %s | %s | %s | %s | %s |',
-                        $type,
-                        $this->variantLabel($field),
-                        $target,
-                        $result['verdict'],
-                        str_replace(["\r", "\n", '|'], [' ', ' ', '\\|'], $result['note'])
-                    );
+                foreach ($targets as $target => $passes) {
+                    foreach ($passes as $pass => $result) {
+                        $lines[] = sprintf(
+                            '| %s | %s | %s | %s | %s | %s |',
+                            $type,
+                            $this->variantLabel($field),
+                            $target,
+                            $pass,
+                            $result['verdict'],
+                            str_replace(["\r", "\n", '|'], [' ', ' ', '\\|'], $result['note'])
+                        );
+                    }
                 }
             }
         }

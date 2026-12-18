@@ -95,6 +95,10 @@ Assigns the value to one key of a classification store field.
   segment in its own tokens.
 - **Language**: shown once a key is selected and the key is localized. The key's own flag decides; a key that states
   none uses the flag of the classification store field. For any other key the value is written without a language.
+- **Write If Target Is Not Empty**: enabled by default. Disable it to keep a value the key already holds. The value
+  that decides is the one in the slot the import would write to: the key's own language where the key is localized, and
+  the variant the entry names where it names one. A value held in another language, in another variant or in the
+  default bucket does not count; an inherited value does, where the object's class allows inheritance.
 - **Write If Source Is Empty**: enabled by default. Disable it to prevent an empty source value from clearing the key.
   The setting only takes effect once it has been saved for the mapping entry at least once — see
   [When the setting takes effect](#when-write-if-source-is-empty-takes-effect).
@@ -113,6 +117,8 @@ The result type must be `array`, `quantityValueArray`, `inputQuantityValueArray`
 - **Field Name**: the classification store field.
 - **Language**: shown when the field is localized or any key of its store is. The language applies to the keys of the
   entry that are localized, decided per key as for `Classification Store`; the other keys are written without a language.
+- **Write If Target Is Not Empty**: enabled by default, as for `Classification Store`, and decided per key of the
+  entry: a key that already holds a value is skipped while the other keys of the same entry are still written.
 - **Write If Source Is Empty**: **disabled** by default, unlike every other data target. Enable it to let an empty
   source value clear the key instead of being dropped. The setting only takes effect once it has been saved for the
   mapping entry at least once — see [When the setting takes effect](#when-write-if-source-is-empty-takes-effect).

@@ -10,9 +10,12 @@
 
 import {
   WRITE_IF_SOURCE_IS_EMPTY_CONFIGURED,
+  WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED,
   defaultWriteSettings,
   resolveWriteIfSourceIsEmpty,
-  withWriteIfSourceIsEmpty
+  resolveWriteIfTargetIsNotEmpty,
+  withWriteIfSourceIsEmpty,
+  withWriteIfTargetIsNotEmpty
 } from './classification-store-write-settings'
 
 describe('resolveWriteIfSourceIsEmpty', () => {
@@ -84,5 +87,38 @@ describe('defaultWriteSettings', () => {
     const marked = { [WRITE_IF_SOURCE_IS_EMPTY_CONFIGURED]: true, writeIfSourceIsEmpty: false }
 
     expect(defaultWriteSettings(marked, 'classificationstore')?.writeIfSourceIsEmpty).toBe(false)
+  })
+
+  it('decides nothing about the target option, whose value it carries across out of force', () => {
+    // the `false` of a Direct entry the target type was changed on stays stored and stays out of
+    // force: no control of either classification store target wrote it
+    const settings = defaultWriteSettings({ writeIfTargetIsNotEmpty: false }, 'classificationstore')
+
+    expect(settings?.[WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED]).toBeUndefined()
+    expect(resolveWriteIfTargetIsNotEmpty(settings)).toBe(true)
+  })
+})
+
+describe('resolveWriteIfTargetIsNotEmpty', () => {
+  it('shows what the target does while the marker is absent, not the stored value', () => {
+    expect(resolveWriteIfTargetIsNotEmpty({ writeIfTargetIsNotEmpty: false })).toBe(true)
+    expect(resolveWriteIfTargetIsNotEmpty({ fieldName: 'csField' })).toBe(true)
+  })
+
+  it('shows the stored value once the marker is present', () => {
+    const marked = { [WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED]: true, writeIfTargetIsNotEmpty: false }
+
+    expect(resolveWriteIfTargetIsNotEmpty(marked)).toBe(false)
+    expect(resolveWriteIfTargetIsNotEmpty({ [WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED]: true })).toBe(true)
+  })
+})
+
+describe('withWriteIfTargetIsNotEmpty', () => {
+  it('writes its own marker alongside the new value, and neither key of the other option', () => {
+    expect(withWriteIfTargetIsNotEmpty({ fieldName: 'csField' }, false)).toEqual({
+      fieldName: 'csField',
+      [WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED]: true,
+      writeIfTargetIsNotEmpty: false
+    })
   })
 })

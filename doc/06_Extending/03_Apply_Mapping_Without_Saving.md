@@ -78,7 +78,9 @@ you pass:
 - the **Direct** data target keeps a value when `writeIfTargetIsNotEmpty` is disabled and the field is not empty, and when
   `writeIfSourceIsEmpty` is disabled and the source is empty,
 - the **Many-to-Many Relation** data target in merge mode adds to the relations the element already has,
-- the classification store data targets add to the active groups the element already has.
+- the classification store data targets add to the active groups the element already has, and keep a key that already
+  holds a value when `writeIfTargetIsNotEmpty` is disabled — the value read is the one in the slot the write would
+  address, the key's own language and, where the entry names one, the named variant.
 
 Pass the element whose current state the result should build on. If other code in the same process must not see the
 changes, pass a copy you own, as in the example above: `getById()` returns the instance Pimcore keeps in its runtime

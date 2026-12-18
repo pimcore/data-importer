@@ -58,6 +58,45 @@ export const withWriteIfSourceIsEmpty = (
 })
 
 /**
+ * Marker telling the backend that `writeIfTargetIsNotEmpty` has been decided for this mapping entry
+ * and is therefore in force on these two targets. Without it they write whatever the key holds, as
+ * they did before the setting reached them.
+ *
+ * The stored value alone cannot stand for that decision: every mapping item is created carrying a
+ * `writeIfTargetIsNotEmpty` (`mapping-factory.ts`), `Direct`'s own switch writes `false` into it, and
+ * a change of the target type to either classification store target carries that `false` across
+ * (`getDefaultSettings()` below) - so an entry can hold a `false` no control of these two targets ever
+ * wrote.
+ */
+export const WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED = 'writeIfTargetIsNotEmptyConfigured'
+
+/**
+ * What the `Write If Target Is Not Empty` control shows: what the target actually does, which while
+ * the marker is absent is to write a held key whatever the stored value says.
+ */
+export const resolveWriteIfTargetIsNotEmpty = (settings: DataTargetSettings): boolean => {
+  if (settings?.[WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED] !== true) {
+    return true
+  }
+
+  return settings?.writeIfTargetIsNotEmpty ?? true
+}
+
+/**
+ * The settings a change of that control writes: that one key and its own marker, so that changing it
+ * takes effect on an entry authored before this version. In particular neither `writeIfSourceIsEmpty`
+ * nor its marker, which would put the entry under the other option with no control touched to say so.
+ */
+export const withWriteIfTargetIsNotEmpty = (
+  settings: DataTargetSettings,
+  writeIfTargetIsNotEmpty: boolean
+): DataTargetSettings => ({
+  ...settings,
+  [WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED]: true,
+  writeIfTargetIsNotEmpty
+})
+
+/**
  * The marker and the effective value a target-type change stores, so that selecting either
  * classification store target also puts the entry under the control.
  */

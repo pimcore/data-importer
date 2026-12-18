@@ -21,9 +21,29 @@ It is **not** evidence about anything else that reads or writes a classification
 - a verdict of *survived* therefore means "the importer wrote it and the importer read it back", not
   "the value is correct everywhere in Pimcore".
 
-The pipeline under audit is empty: each probe value is handed to the data target as the source
-carries it. That is deliberate — the question is what the **target** does, and an operator in front
-of it would answer a different one.
+Each triple is run twice, and the pass is a column of the verdict table:
+
+- **`empty-pipeline`** — the probe value is handed to the data target as the source carries it. The
+  question is what the **target** does with it, with nothing in front of it.
+- **`operator-produced`** — the probe value is handed to the data target by a factory operator this
+  bundle ships for a transformation result type the key's own type is named by
+  (`TransformationDataTypeService`, asked at runtime). A key type no shipped operator produces a value
+  for has no row for this pass. In a batch entry the operator produces the VALUE of the key, which the
+  entry then carries under the key's token — an operator does not produce the entry's own array.
+
+Both overwrite options are asserted on the operator-produced value, one test each:
+
+- `testEachOverwriteOptionDecidesTheSameWayForAnOperatorProducedValue()` — with the key holding what
+  the operator produced, `Write If Target Is Not Empty` off leaves that value and on writes over it.
+- `testEachOverwriteOptionDecidesTheSameWayForAnOperatorProducedEmptyValue()` — with the key holding
+  the same value and the source cell empty, `Write If Source Is Empty` off drops what the operator
+  produced out of that cell and on writes it over the key. A key type whose operator produces nothing
+  the targets count as empty cannot drive this option at all, and is named by the test rather than
+  counted.
+
+Both are run with each option's own marker set, since neither is in force on an entry that does not
+carry it. A pair whose second import would store the same value back is left out rather than counted as
+agreement, because it cannot tell a skipped write from a performed one.
 
 ## Key types under audit
 
@@ -99,13 +119,14 @@ do.
 ## Verdict table
 
 The table is written to `tests/_output/classification-store-round-trip-audit.md` on every run, with
-one row per (key type, field variant, target):
+one row per (key type, field variant, target, pass):
 
 | column | meaning |
 | --- | --- |
 | key type | the classification store key's own type, from the list above |
 | field variant | `non-localized` (`csField`, no `language` setting) or `localized` (`csLocalizedField`, with one) |
 | target | `classificationstore` (one key per mapping entry) or `classificationstoreBatch` (many keys per entry) |
+| pass | `empty-pipeline` or `operator-produced`, as described above |
 | verdict | `survived` — read back equal to the source value; `differed` — written and read back as something else; `not reachable` — the write or the save raised |
 | note | for `differed`, what it read back as; for `not reachable`, the exception |
 
@@ -130,8 +151,13 @@ advance:
 
 ## What counts as empty
 
-Both classification store targets use **one** empty test, and it is PHP falsiness — the set the
-batch target's own `array_filter()` has always dropped:
+This section is about the **source** value — what `Write If Source Is Empty` decides on. Whether the
+**target** already holds a value is a different question and is answered differently: the key's own
+field definition `isEmpty()`, as `Direct` asks it, with the falsiness test below as the fallback for a
+key no definition resolves for. See *Divergence from Direct*.
+
+For the source value both classification store targets use **one** empty test, and it is PHP
+falsiness — the set the batch target's own `array_filter()` has always dropped:
 
 | value | empty |
 | --- | --- |
@@ -169,8 +195,14 @@ This is recorded as a **found difference**, not fixed here: aligning the two mea
 either `Direct` or the classification store targets write for existing configurations, which is a
 behaviour change of its own. See *Items for the follow-up ticket*.
 
-A second, smaller divergence: `Direct` also offers `Write If Target Is Not Empty`, which the
-classification store targets do not. It would need a per-key read-back they do not do today.
+The second, smaller divergence this document used to record — that `Direct` offers `Write If Target Is
+Not Empty` and the classification store targets do not — **no longer holds.** Both targets now offer
+it, with `Direct`'s polarity and `Direct`'s label and tooltip: the write is skipped only where the
+setting is off and the key already holds a value, and an entry carrying no value for it writes as it
+always did. The per-key read-back it needed is the slot the write itself addresses — the key's own
+language, the named variant where the entry names one — and it asks the key's own field definition
+`isEmpty()`, which is `Direct`'s question and not the falsiness test above. Pinned by
+`ClassificationStoreTargetNotEmptyTest`.
 
 ## Two entries that look alike
 

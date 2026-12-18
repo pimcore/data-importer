@@ -8,18 +8,23 @@
  *  @license    Pimcore Open Core License (POCL)
  */
 
+/* eslint-disable max-lines */
 import { type ReactElement, isValidElement } from 'react'
 import { StepTargetClassificationstoreWriteSettings } from './step-target-classificationstore-write-settings'
 import { DataTargetClassificationstoreSettings } from './data-target-classificationstore-settings'
 import { DataTargetClassificationstoreBatchSettings } from './data-target-classificationstore-batch-settings'
 import {
   WRITE_IF_SOURCE_IS_EMPTY_CONFIGURED,
+  WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED,
   type ClassificationStoreTargetId
 } from './classification-store-write-settings'
 import { type DataTargetConfig } from '../../../types'
 
 const SWITCH_LABEL_KEY = 'data-importer.mapping.advanced-modal.write-if-source-empty'
 const SWITCH_TOOLTIP_KEY = 'data-importer.mapping.advanced-modal.step-target.write-if-source-empty.tooltip'
+const TARGET_SWITCH_LABEL_KEY = 'data-importer.mapping.advanced-modal.write-if-target-not-empty'
+const TARGET_SWITCH_TOOLTIP_KEY =
+  'data-importer.mapping.advanced-modal.step-target.write-if-target-not-empty.tooltip'
 
 // The studio UI bundle is a module federation remote that rsbuild aliases at build time and jest
 // cannot resolve, so the two components this tree takes from it stand in as named element types.
@@ -96,12 +101,23 @@ function translationKeys (node: unknown): string {
     .join(' ')
 }
 
+/** The switch carrying the given label, found by its label rather than by its position. */
+function switchLabelled (node: unknown, labelKey: string): Record<string, unknown> {
+  const found = elements(node)
+    .filter((element) => element.type === 'Switch')
+    .filter((element) => translationKeys((element.props as { labelRight?: unknown }).labelRight) === labelKey)
+
+  expect(found).toHaveLength(1)
+
+  return found[0].props as Record<string, unknown>
+}
+
 function theSwitch (node: unknown): Record<string, unknown> {
-  const switches = elements(node).filter((element) => element.type === 'Switch')
+  return switchLabelled(node, SWITCH_LABEL_KEY)
+}
 
-  expect(switches).toHaveLength(1)
-
-  return switches[0].props as Record<string, unknown>
+function theTargetSwitch (node: unknown): Record<string, unknown> {
+  return switchLabelled(node, TARGET_SWITCH_LABEL_KEY)
 }
 
 function control (
@@ -120,12 +136,77 @@ describe('StepTargetClassificationstoreWriteSettings', () => {
     expect(theSwitch(rendered).tooltip).toBe(SWITCH_TOOLTIP_KEY)
   })
 
-  it('offers neither of Direct\'s other two write options', () => {
+  it('renders the shipped Write If Target Is Not Empty label and tooltip', () => {
+    const rendered = control({ fieldName: 'csField' }, 'classificationstore')
+
+    expect(translationKeys(rendered)).toContain(TARGET_SWITCH_LABEL_KEY)
+    expect(theTargetSwitch(rendered).tooltip).toBe(TARGET_SWITCH_TOOLTIP_KEY)
+  })
+
+  it('offers both write switches and not Direct\'s overwrite mode', () => {
     const keys = translationKeys(control({ fieldName: 'csField' }, 'classificationstore'))
 
-    expect(keys).not.toContain('write-if-target-not-empty')
+    expect(keys).toContain(TARGET_SWITCH_LABEL_KEY)
+    expect(keys).toContain(SWITCH_LABEL_KEY)
     expect(keys).not.toContain('overwrite-mode')
     expect(elements(control({}, 'classificationstore')).filter((e) => e.type === 'Select')).toHaveLength(0)
+  })
+
+  it.each(['classificationstore', 'classificationstoreBatch'] as const)(
+    'shows the target switch on for a %s entry that stores no value for it',
+    (target) => {
+      // `true` is what both targets did before the setting reached them, which is what an entry with
+      // no decision recorded for it still does
+      expect(theTargetSwitch(control({ fieldName: 'csField' }, target)).checked).toBe(true)
+    }
+  )
+
+  it.each(['classificationstore', 'classificationstoreBatch'] as const)(
+    'shows a %s entry whose stored target value was never decided here as on',
+    (target) => {
+      // a `false` carried across from Direct by a target-type change is not in force on these two
+      // targets, so showing it would state the opposite of what the import does
+      expect(theTargetSwitch(control({ writeIfTargetIsNotEmpty: false }, target)).checked).toBe(true)
+    }
+  )
+
+  it.each(['classificationstore', 'classificationstoreBatch'] as const)(
+    'shows the stored target value of a %s entry once its marker is present',
+    (target) => {
+      const marked = { [WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED]: true, writeIfTargetIsNotEmpty: false }
+
+      expect(theTargetSwitch(control(marked, target)).checked).toBe(false)
+    }
+  )
+
+  it('writes writeIfTargetIsNotEmpty and its own marker when the target switch is changed', () => {
+    const onChange = jest.fn()
+    const onSwitchChange = theTargetSwitch(
+      control({ fieldName: 'csField' }, 'classificationstoreBatch', onChange)
+    ).onChange as (checked: boolean) => void
+
+    onSwitchChange(false)
+
+    // its own marker, so that the change takes effect; neither the source option nor the source
+    // marker, which on the batch target would start dropping empty values with no switch touched
+    expect(onChange).toHaveBeenCalledWith({
+      fieldName: 'csField',
+      [WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED]: true,
+      writeIfTargetIsNotEmpty: false
+    })
+  })
+
+  it('leaves the Write If Source Is Empty switch enabled while the target switch is off', () => {
+    // unlike Direct's panel, where the source switch is disabled by the target switch: on these
+    // targets the two options are independent
+    const rendered = control({
+      fieldName: 'csField',
+      [WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED]: true,
+      writeIfTargetIsNotEmpty: false
+    }, 'classificationstore')
+
+    expect(theSwitch(rendered).disabled).toBeUndefined()
+    expect(theSwitch(rendered).checked).toBe(true)
   })
 
   it('shows the effective legacy value of its target while the marker is absent', () => {

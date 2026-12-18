@@ -36,7 +36,8 @@ export const useStyles = createStyles(({ css, token }) => {
       padding: 0 ${token.paddingXS}px ${token.paddingXS}px ${token.paddingXS}px;
       flex: 1;
 
-      & > div {
+      /* every row, not only the ones that are a div: a switch row is a flex item too */
+      & > * {
         min-width: 0;
       }
     `,
@@ -53,6 +54,9 @@ export const useStyles = createStyles(({ css, token }) => {
 
     switchLabel: css`
       font-size: 12px;
+      /* the label wraps inside the column rather than pushing the row past its edge */
+      min-width: 0;
+      white-space: normal;
     `,
 
     selectFull: css`

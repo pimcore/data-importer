@@ -179,11 +179,22 @@ final class ClassificationStoreFixture
 
     /**
      * A class with one non-localized and one localized classification store field on the given store.
+     *
+     * @param bool $allowInherit whether an object of the class reads its parent's value for a key it
+     *                           holds none for, which is the question the overwrite check asks of it
      */
-    public function classDefinition(string $name, int $storeId): ClassDefinition
+    public function classDefinition(string $name, int $storeId, bool $allowInherit = false): ClassDefinition
     {
         $existing = ClassDefinition::getByName($name);
         if ($existing instanceof ClassDefinition) {
+            // a class of that name left over from an interrupted run, or built by an earlier case,
+            // carries THAT call's flag: returning it unchanged would let an inheritance assertion run
+            // against the opposite of what it names
+            if ($existing->getAllowInherit() !== $allowInherit) {
+                $existing->setAllowInherit($allowInherit);
+                $existing->save();
+            }
+
             return $existing;
         }
 
@@ -195,6 +206,7 @@ final class ClassificationStoreFixture
         $definition = new ClassDefinition();
         $definition->setName($name);
         $definition->setLayoutDefinitions($panel);
+        $definition->setAllowInherit($allowInherit);
         $definition->save();
 
         return $definition;
