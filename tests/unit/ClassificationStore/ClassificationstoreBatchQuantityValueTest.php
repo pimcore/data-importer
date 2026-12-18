@@ -218,9 +218,18 @@ class ClassificationstoreBatchQuantityValueTest extends Unit
 
     /**
      * A pair carrying neither a quantity nor a resolvable unit writes no value, rather than a
-     * quantity of zero. Asserted over a key that already holds a value, so that the blank pair is
-     * shown to clear it: without the guard the `(float)` cast turns `['', null]` into `0.0` and the
+     * quantity of zero. Asserted over a key that already holds a value, so that what the entry does
+     * to it is visible: without the guard the `(float)` cast turns `['', null]` into `0.0` and the
      * key reads back as a real zero nobody imported.
+     *
+     * Read on both sides of `writeIfSourceIsEmpty`, because a blank pair is an empty source value
+     * like any other now that the shared empty test looks inside an array
+     * ({@see \Pimcore\Bundle\DataImporterBundle\Mapping\DataTarget\WriteIfSourceIsEmptyTrait}): an
+     * entry that writes empty values clears the key, and does it with null rather than with a
+     * zero; an entry that does not write them leaves the stored value alone, exactly as it does
+     * for a blank scalar cell. Before the array branch of that test the pair passed the filter
+     * whatever the entry said, so a blank pair cleared the key even on an entry asking for the
+     * opposite.
      */
     public function testABlankPairWritesNoValueRatherThanZero(): void
     {
@@ -234,7 +243,10 @@ class ClassificationstoreBatchQuantityValueTest extends Unit
                 $label = $keyName . ', [' . var_export($pair[0], true) . ', ' . var_export($pair[1], true) . ']';
 
                 $element = $this->object();
-                $target = $this->target();
+                $target = $this->target([
+                    'writeIfSourceIsEmptyConfigured' => true,
+                    'writeIfSourceIsEmpty' => true,
+                ]);
 
                 $target->assignData($element, [$this->batchKey($keyName) => $preset]);
                 static::assertInstanceOf(
@@ -245,6 +257,17 @@ class ClassificationstoreBatchQuantityValueTest extends Unit
 
                 $target->assignData($element, [$this->batchKey($keyName) => $pair]);
                 static::assertNull($this->keyValue($element, $keyName), $label);
+
+                $element = $this->object();
+                $target = $this->target();
+
+                $target->assignData($element, [$this->batchKey($keyName) => $preset]);
+                $target->assignData($element, [$this->batchKey($keyName) => $pair]);
+                static::assertInstanceOf(
+                    AbstractQuantityValue::class,
+                    $this->keyValue($element, $keyName),
+                    'an entry that does not write empty values keeps the stored one, ' . $label
+                );
             }
         }
     }
@@ -430,14 +453,17 @@ class ClassificationstoreBatchQuantityValueTest extends Unit
         return $definition;
     }
 
-    private function target(): ClassificationstoreBatch
+    /**
+     * @param array<string, mixed> $settings the entry's own settings beside the field name
+     */
+    private function target(array $settings = []): ClassificationstoreBatch
     {
         $target = new ClassificationstoreBatch(
             $this->createMock(ApplicationLogger::class),
             (new ClassificationStoreFixture())->localizationResolver(),
             (new ClassificationStoreFixture())->engineSupport()
         );
-        $target->setSettings(['fieldName' => ClassificationStoreFixture::FIELD_NON_LOCALIZED]);
+        $target->setSettings($settings + ['fieldName' => ClassificationStoreFixture::FIELD_NON_LOCALIZED]);
 
         return $target;
     }
