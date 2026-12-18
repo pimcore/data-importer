@@ -63,6 +63,7 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
 
     private RunStoreInterface $runs;
 
+    private AdHocSearchIndexRefreshSpy $searchIndex;
 
     protected function _before(): void
     {
@@ -70,6 +71,7 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
         mkdir($this->storage);
         $this->files = AdHocCsvFiles::store($this->storage);
         $this->runs = AdHocRunFixtures::memoryStore();
+        $this->searchIndex = AdHocRunFixtures::searchIndexRefresh();
     }
 
     protected function _after(): void
@@ -116,7 +118,7 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
         }
 
         $events = new EventDispatcher();
-        $writer ??= new DirectRowWriter($events, new NullLogger());
+        $writer ??= new DirectRowWriter($events, new NullLogger(), AdHocRunFixtures::searchIndex());
 
         return new RunProcessor(
             $this->runs,
@@ -135,6 +137,7 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
             AdHocRunFixtures::runMessages(),
             new CurrentUser($users),
             new NullLogger(),
+            $this->searchIndex,
             $branchMerge
         );
     }
@@ -281,6 +284,7 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
         $run = $this->runs->find(AdHocRunFixtures::USER_ID, $fileId);
         $this->assertSame(1, $run->updated);
         $this->assertTrue($run->isRunning());
+        $this->assertSame([], $this->searchIndex->refreshed, 'a run under way is not complete yet');
         $this->assertSame(
             FileType::Csv,
             $this->files->findType(AdHocRunFixtures::USER_ID, $fileId),
@@ -292,6 +296,11 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
         $run = $this->runs->find(AdHocRunFixtures::USER_ID, $fileId);
         $this->assertSame(2, $run->updated);
         $this->assertSame([11, 12], $run->updatedIds, 'the objects saved, for the list of the import\'s objects');
+        $this->assertSame(
+            [['fileId' => $fileId, 'state' => RunRecord::RUNNING]],
+            $this->searchIndex->refreshed,
+            'the saved objects are findable before the run tells it is complete'
+        );
         $this->assertFalse($run->isRunning());
         $this->assertNotNull($run->finishedAt);
         $this->assertNull($this->files->findType(AdHocRunFixtures::USER_ID, $fileId), self::UPLOAD_DELETED);
@@ -899,7 +908,7 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
             $user,
             [['sku' => 'SKU-1']]
         );
-        $writer = new DirectRowWriter($events, new NullLogger());
+        $writer = new DirectRowWriter($events, new NullLogger(), AdHocRunFixtures::searchIndex());
 
         $this->processor($plan, $user, writer: $writer)
             ->processRow($this->queue($fileId), AdHocRunFixtures::USER_ID, $this->item(0));

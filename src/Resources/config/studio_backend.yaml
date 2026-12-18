@@ -108,6 +108,9 @@ services:
     Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunStoreInterface:
         class: Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\TmpStoreRunStore
 
+    Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\SearchIndexRefreshInterface:
+        class: Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\SearchIndexRefresh
+
     Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RowWriterInterface:
         class: Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\DirectRowWriter
 

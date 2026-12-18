@@ -32,6 +32,7 @@ use Pimcore\Model\DataObject\Concrete;
 use Pimcore\Model\User;
 use Symfony\Component\Lock\Key;
 use Symfony\Component\Lock\LockFactory;
+use Pimcore\Bundle\GenericDataIndexBundle\Service\SearchIndex\IndexQueue\SynchronousProcessingServiceInterface;
 use Symfony\Component\Lock\PersistingStoreInterface;
 use Symfony\Component\Lock\Store\InMemoryStore;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -338,5 +339,35 @@ final class AdHocRunFixtures
                 ));
             }
         };
+    }
+
+    /**
+     * The search index's switch to index on save, as a worker holds it.
+     */
+    public static function searchIndex(): SynchronousProcessingServiceInterface
+    {
+        return new class() implements SynchronousProcessingServiceInterface {
+            private bool $enabled = false;
+
+            public function enable(): void
+            {
+                $this->enabled = true;
+            }
+
+            public function disable(): void
+            {
+                $this->enabled = false;
+            }
+
+            public function isEnabled(): bool
+            {
+                return $this->enabled;
+            }
+        };
+    }
+
+    public static function searchIndexRefresh(): AdHocSearchIndexRefreshSpy
+    {
+        return new AdHocSearchIndexRefreshSpy();
     }
 }

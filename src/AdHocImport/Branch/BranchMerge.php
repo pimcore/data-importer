@@ -24,6 +24,7 @@ use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RowImporter;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunMessages;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunRecord;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunStoreInterface;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\SearchIndexRefreshInterface;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\WorkerMemory;
 use Pimcore\Bundle\DataImporterBundle\Event\DataObject\PostSaveEvent;
 use Pimcore\Bundle\StaticResolverBundle\Models\DataObject\ConcreteObjectResolverInterface;
@@ -76,6 +77,7 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
         private LockFactory $lockFactory,
         private LoggerInterface $logger,
         private WorkerMemory $memory,
+        private SearchIndexRefreshInterface $searchIndex,
         private ?BranchServiceInterface $branches = null,
     ) {
     }
@@ -412,6 +414,7 @@ final readonly class BranchMerge implements BranchMergeInterface // NOSONAR php:
         if ($failures !== []) {
             $this->storeFailures($run, $failures);
         }
+        $this->searchIndex->refresh($run);
         $run = $run->finished(time());
         $this->runs->save($run);
         $this->runs->forgetRecorded($run);
