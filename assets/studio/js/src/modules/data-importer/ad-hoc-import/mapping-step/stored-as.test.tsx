@@ -121,6 +121,17 @@ describe('what a column is stored as', () => {
     expect(screen.getByText('Cannot be converted').getAttribute('title')).toBe('Needs a transformation')
   })
 
+  it('marks a value a load does not find, without asking for another transformation', async () => {
+    // the first row is empty, the second holds the value shown
+    const results = [{ items: [], failed: false, notFound: false }, { items: [], failed: false, notFound: true }]
+    mockPreview.mockResolvedValue({ data: { items: [answer({ results })] } })
+    renderRow()
+    await settle()
+
+    expect(screen.getByText('Not found').className).toBe('value failed')
+    expect(screen.getByText('Not found').getAttribute('title')).toBe('Not found')
+  })
+
   // a name is no relation: what goes into an object field has to be loaded first
   it('says a value needs a transformation, and which one, when nothing of it reaches a relation field', async () => {
     const maker: MappingField = { ...price, key: 'maker', title: 'Manufacturer', transformationResultType: 'dataObject' }

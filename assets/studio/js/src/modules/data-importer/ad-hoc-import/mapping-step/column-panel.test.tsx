@@ -119,6 +119,14 @@ describe('the side panel of a column', () => {
     expect(screen.getByText('Name (DE): Cannot be converted').className).toBe('failed')
   })
 
+  it('shows a value a load does not find as failed, not as a result', async () => {
+    mockPreview.mockResolvedValue({ data: answer({ results: [{ items: [], failed: false, notFound: true }] }) })
+    renderPanel()
+    await settle()
+
+    expect(screen.getByText('Name (DE): Not found').className).toBe('failed')
+  })
+
   it('shows a step without a value for the first row as empty', async () => {
     mockPreview.mockResolvedValue({
       data: answer({ steps: [{ type: 'trim', resultType: 'default', error: null, values: [] }] })

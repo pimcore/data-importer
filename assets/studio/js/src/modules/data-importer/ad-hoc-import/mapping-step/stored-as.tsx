@@ -129,7 +129,8 @@ export const StoredAs = ({ row, field, preview: { answer, isLoading } }: StoredA
           // red: the value does not go into its field as it is
           <span
             className={ `${styles.value} ${styles.failed}` }
-            title={ t(NEEDS_TRANSFORMATION) }
+            // a value that fits but is not found or cannot be converted needs no other transformation
+            title={ stored === null || reachesNothing || !fits ? t(NEEDS_TRANSFORMATION) : stored.text }
           >
             { stored === null || reachesNothing ? t(NEEDS_TRANSFORMATION) : stored.text }
           </span>

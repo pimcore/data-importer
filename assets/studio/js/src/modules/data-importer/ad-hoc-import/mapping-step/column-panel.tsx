@@ -66,7 +66,7 @@ const ValueChain = ({ row, field, preview: { answer } }: ValueChainProps): React
       { field === undefined
         ? <span className={ styles.chipOpen }>{ t(`${PANEL}.choose-field`) }</span>
         : (
-          <span className={ result?.failed === true || answer?.fits === false ? styles.chipFailed : styles.chipResult }>
+          <span className={ result?.failed === true || result?.notFound === true || answer?.fits === false ? styles.chipFailed : styles.chipResult }>
             { result === undefined ? fieldName : `${fieldName}: ${cellText(t, result)}` }
           </span>
           ) }
