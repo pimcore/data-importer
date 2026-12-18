@@ -50,9 +50,10 @@ describe('the preview grid', () => {
 
   // Studio's grid as it is: only the tint of a row is the preview's own
   it('keeps the grid\'s own lines and only tints the rows that are skipped or incomplete', () => {
-    expect(styles.grid).not.toMatch(/ant-table/)
-    expect(styles.grid).toMatch(/tr:has\(\.ad-hoc-import-row-error\) > td \{/)
-    expect(styles.grid).toMatch(/tr:has\(\.ad-hoc-import-row-warning\) > td \{/)
+    expect(styles.grid).not.toMatch(/border/)
+    // the grid gives its cells a background of their own: the tint must be more specific
+    expect(styles.grid).toMatch(/\.ant-table-tbody > tr\.ant-table-row:has\(\.ad-hoc-import-row-error\) > td \{/)
+    expect(styles.grid).toMatch(/\.ant-table-tbody > tr\.ant-table-row:has\(\.ad-hoc-import-row-warning\) > td \{/)
   })
 
   it('shows a value on one line, cut off at its column, the whole of it on hover', () => {

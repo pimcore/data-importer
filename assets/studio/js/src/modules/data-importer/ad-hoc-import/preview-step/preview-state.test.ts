@@ -11,9 +11,11 @@
 import { type InspectedFile, type ObjectsSettings } from '../file-step/file-step-state'
 import { type ImportConfiguration } from '../mapping-step/configuration-state'
 import { type Mapping, type MappingRow } from '../mapping-step/mapping-state'
+import { type CheckSummary } from './check-state'
 import {
   cellText,
   dryRunParameters,
+  errorsText,
   hasErrors,
   isSkipped,
   rowTone,
@@ -237,5 +239,38 @@ describe('the rows of a check', () => {
     expect(cellText(invalidPrice, 0)).toBe('12,5,0')
     expect(cellText(invalidPrice, 1)).toBe('red → blue')
     expect(cellText(updated, 5)).toBe('')
+  })
+})
+
+describe('the card of the rows with errors', () => {
+  const summaryOf = (withErrors: number, skippedWithValues: number): CheckSummary => ({
+    matchColumn: 'SKU',
+    newObjectsFolder: '/Products',
+    fields: [],
+    rowCount: 10,
+    withErrors,
+    counts: {
+      skip: { updated: 5, created: 10 - withErrors - 5, imported: 10 - withErrors, skipped: withErrors },
+      values: { updated: 5, created: 5 - skippedWithValues, imported: 10 - skippedWithValues, skipped: skippedWithValues }
+    }
+  })
+  const prefix = 'data-importer.ad-hoc-import.preview.with-errors'
+
+  it('says the rows are skipped when they are', () => {
+    expect(errorsText(summaryOf(3, 3), 'skip')).toEqual({ key: `${prefix}.skip` })
+    expect(errorsText(summaryOf(1, 1), 'skip')).toEqual({ key: `${prefix}.skip-one` })
+  })
+
+  it('says the invalid values are left out when every row with errors is imported without them', () => {
+    expect(errorsText(summaryOf(3, 0), 'values')).toEqual({ key: `${prefix}.values` })
+    expect(errorsText(summaryOf(1, 0), 'values')).toEqual({ key: `${prefix}.values-one` })
+  })
+
+  it('names the rows a save refuses even without their invalid values apart', () => {
+    expect(errorsText(summaryOf(5, 2), 'values')).toEqual({ key: `${prefix}.values-partly`, values: { leftOut: 3, skipped: 2 } })
+  })
+
+  it('says they are skipped when no row with errors can be imported without its invalid values', () => {
+    expect(errorsText(summaryOf(2, 2), 'values')).toEqual({ key: `${prefix}.skip` })
   })
 })

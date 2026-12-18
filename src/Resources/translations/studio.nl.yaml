@@ -374,6 +374,7 @@ data-importer.ad-hoc-import.file.drop: Sleep een XLSX- of CSV-bestand van uw com
 data-importer.ad-hoc-import.file.remove: Bestand verwijderen
 data-importer.ad-hoc-import.file.cancel-upload: Upload annuleren
 data-importer.ad-hoc-import.file.summary: '{{rows}} rijen · {{columns}} kolommen · {{size}}'
+data-importer.ad-hoc-import.file.summary-one: '1 rij · {{columns}} kolommen · {{size}}'
 data-importer.ad-hoc-import.file.progress: '{{percent}} % · {{loaded}} van {{total}}'
 data-importer.ad-hoc-import.refused.too-many-cells-hint: Splits het bestand, of importeer het met een Data Importer-configuratie in de Data Hub.
 data-importer.ad-hoc-import.refused.too-many-cells: Dit blad is te groot voor een ad-hoc-import.
@@ -414,6 +415,7 @@ data-importer.ad-hoc-import.mapping.filter.all: 'Te importeren {{count}}'
 data-importer.ad-hoc-import.mapping.filter.mapped: 'Gemapt {{count}}'
 data-importer.ad-hoc-import.mapping.filter.open: 'Niet gemapt {{count}}'
 data-importer.ad-hoc-import.mapping.use-all-suggestions: 'Alle {{count}} suggesties gebruiken'
+data-importer.ad-hoc-import.mapping.use-suggestion-one: Suggestie gebruiken
 data-importer.ad-hoc-import.mapping.required: 'Verplichte velden:'
 data-importer.ad-hoc-import.mapping.columns: Kolommen van het bestand
 data-importer.ad-hoc-import.mapping.field-of: 'Veld voor {{column}}'
@@ -602,7 +604,11 @@ data-importer.ad-hoc-import.preview.updated: worden bijgewerkt
 data-importer.ad-hoc-import.preview.created: 'worden aangemaakt in {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'rijen met fouten: overgeslagen, achteraf te downloaden'
 data-importer.ad-hoc-import.preview.with-errors.values: 'rijen met fouten: ongeldige waarden weggelaten'
+data-importer.ad-hoc-import.preview.with-errors.values-partly: 'rijen met fouten: {{leftOut, number}} zonder de ongeldige waarden, {{skipped, number}} overgeslagen'
+data-importer.ad-hoc-import.preview.with-errors.values-one: 'rij met fouten: ongeldige waarden weggelaten'
+data-importer.ad-hoc-import.preview.with-errors.skip-one: 'rij met fouten: overgeslagen, achteraf te downloaden'
 data-importer.ad-hoc-import.preview.checked: 'Alle {{count, number}} rijen gecontroleerd'
+data-importer.ad-hoc-import.preview.checked-one: 1 rij gecontroleerd
 data-importer.ad-hoc-import.preview.errors-only: Alleen fouten
 data-importer.ad-hoc-import.preview.column.row: Rij
 data-importer.ad-hoc-import.preview.column.action: Actie
@@ -618,6 +624,7 @@ data-importer.ad-hoc-import.preview.rows-with-errors: Rijen met fouten
 data-importer.ad-hoc-import.preview.error-mode.skip: Overslaan
 data-importer.ad-hoc-import.preview.error-mode.values: Importeren zonder de ongeldige waarden
 data-importer.ad-hoc-import.preview.import: '{{count, number}} gegevensobjecten importeren'
+data-importer.ad-hoc-import.preview.import-one: 1 gegevensobject importeren
 data-importer.ad-hoc-import.preview.failed: Het bestand kon niet worden gecontroleerd.
 data-importer.ad-hoc-import.preview.check.running: 'Bestand wordt gecontroleerd…'
 data-importer.ad-hoc-import.preview.check.reading: 'Bestand wordt gelezen…'
@@ -636,6 +643,7 @@ data-importer.ad-hoc-import.preview.check.back-to-mapping: Terug naar mapping
 data-importer.ad-hoc-import.preview.check.file-gone: Het bestand staat niet meer op de server. Upload het opnieuw.
 data-importer.ad-hoc-import.preview.check.start-over: Opnieuw beginnen
 data-importer.ad-hoc-import.run.importing: '{{count, number}} gegevensobjecten worden geïmporteerd'
+data-importer.ad-hoc-import.run.importing-one: 1 gegevensobject wordt geïmporteerd
 data-importer.ad-hoc-import.run.count-of: '{{done, number}} van {{total, number}}'
 data-importer.ad-hoc-import.run.saving: Opslaan
 data-importer.ad-hoc-import.run.background: Draait op de achtergrond. Je kunt dit venster sluiten; Studio laat je weten wanneer de import klaar is.
@@ -651,6 +659,7 @@ data-importer.ad-hoc-import.run.save-failed: 'Opslaan mislukt: {{reason}}'
 data-importer.ad-hoc-import.run.save-failed-unknown: Opslaan mislukt; het toepassingslog bevat de details
 data-importer.ad-hoc-import.result.complete: Import voltooid
 data-importer.ad-hoc-import.result.objects-from: 'gegevensobjecten geïmporteerd uit {{file}}'
+data-importer.ad-hoc-import.result.objects-from-one: 'gegevensobject geïmporteerd uit {{file}}'
 data-importer.ad-hoc-import.result.saved-as: 'Opgeslagen als {{user}} · {{time}}'
 data-importer.ad-hoc-import.result.updated: Bijgewerkt
 data-importer.ad-hoc-import.result.created-in: 'Aangemaakt in {{folder}}'
@@ -684,6 +693,7 @@ data-importer.ad-hoc-import.saved-objects.path: 'Pad'
 data-importer.ad-hoc-import.saved-objects.gone: 'De gegevensobjecten van deze import kunnen niet meer worden getoond: de import is gesloten of meer dan een week geleden geëindigd.'
 data-importer.ad-hoc-import.run.branch.written: Naar een branch geschreven
 data-importer.ad-hoc-import.run.branch.objects: '{{count, number}} gegevensobjecten'
+data-importer.ad-hoc-import.run.branch.objects-one: 1 gegevensobject
 data-importer.ad-hoc-import.run.branch.checking: 'Controleren: rechten, sleutels, waarden'
 data-importer.ad-hoc-import.run.branch.merging: 'Samenvoegen als {{user}}'
 data-importer.ad-hoc-import.decision.cannot-be-saved_one: '{{count, number}} rij kan niet worden opgeslagen.'

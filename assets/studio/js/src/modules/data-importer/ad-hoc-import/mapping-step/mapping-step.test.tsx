@@ -384,8 +384,8 @@ describe('the mapping step', () => {
       renderStep()
 
       // the notice's one action, as compact as the filter buttons
-      expect(screen.getByRole('button', { name: 'Use all 1 suggestions' }).getAttribute('data-size')).toBe('small')
-      fireEvent.click(screen.getByRole('button', { name: 'Use all 1 suggestions' }))
+      expect(screen.getByRole('button', { name: 'Use the suggestion' }).getAttribute('data-size')).toBe('small')
+      fireEvent.click(screen.getByRole('button', { name: 'Use the suggestion' }))
 
       expect(within(rowOf('Preis')).getByRole('button', { name: 'Field for Preis' }).textContent).toContain('Price')
       expect(within(rowOf('Preis')).getByText('auto')).toBeTruthy()

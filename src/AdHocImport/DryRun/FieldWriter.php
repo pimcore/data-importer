@@ -41,6 +41,13 @@ interface FieldWriter
     public function fileValue(array $row): ?string;
 
     /**
+     * The value the transformations give the field, as text, where they give one; the file's value is shown otherwise.
+     *
+     * @param int $index the row's position among the file's rows
+     */
+    public function writtenValue(int $index, User $viewer): ?string;
+
+    /**
      * The writer for this user: a run keeps its plan while the user's rights can change between rows.
      */
     public function forUser(User $user): self;

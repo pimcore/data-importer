@@ -374,6 +374,7 @@ data-importer.ad-hoc-import.file.drop: Trascinare qui un file XLSX o CSV dal com
 data-importer.ad-hoc-import.file.remove: Rimuovi file
 data-importer.ad-hoc-import.file.cancel-upload: Annulla upload
 data-importer.ad-hoc-import.file.summary: '{{rows}} righe · {{columns}} colonne · {{size}}'
+data-importer.ad-hoc-import.file.summary-one: '1 riga · {{columns}} colonne · {{size}}'
 data-importer.ad-hoc-import.file.progress: '{{percent}} % · {{loaded}} di {{total}}'
 data-importer.ad-hoc-import.refused.too-many-cells-hint: Dividere il file oppure importarlo con una configurazione Data Importer nel Data Hub.
 data-importer.ad-hoc-import.refused.too-many-cells: Questo foglio è troppo esteso per un'importazione ad hoc.
@@ -414,6 +415,7 @@ data-importer.ad-hoc-import.mapping.filter.all: 'Da importare {{count}}'
 data-importer.ad-hoc-import.mapping.filter.mapped: 'Mappate {{count}}'
 data-importer.ad-hoc-import.mapping.filter.open: 'Non mappate {{count}}'
 data-importer.ad-hoc-import.mapping.use-all-suggestions: 'Usa tutti i {{count}} suggerimenti'
+data-importer.ad-hoc-import.mapping.use-suggestion-one: Usa il suggerimento
 data-importer.ad-hoc-import.mapping.required: 'Campi obbligatori:'
 data-importer.ad-hoc-import.mapping.columns: Colonne del file
 data-importer.ad-hoc-import.mapping.field-of: 'Campo per {{column}}'
@@ -602,7 +604,11 @@ data-importer.ad-hoc-import.preview.updated: verranno aggiornati
 data-importer.ad-hoc-import.preview.created: 'verranno creati in {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'righe con errori: saltate, scaricabili in seguito'
 data-importer.ad-hoc-import.preview.with-errors.values: 'righe con errori: valori non validi esclusi'
+data-importer.ad-hoc-import.preview.with-errors.values-partly: 'righe con errori: {{leftOut, number}} senza i valori non validi, {{skipped, number}} saltate'
+data-importer.ad-hoc-import.preview.with-errors.values-one: 'riga con errori: valori non validi esclusi'
+data-importer.ad-hoc-import.preview.with-errors.skip-one: 'riga con errori: saltata, scaricabile in seguito'
 data-importer.ad-hoc-import.preview.checked: 'Tutte le {{count, number}} righe controllate'
+data-importer.ad-hoc-import.preview.checked-one: 1 riga controllata
 data-importer.ad-hoc-import.preview.errors-only: Solo errori
 data-importer.ad-hoc-import.preview.column.row: Riga
 data-importer.ad-hoc-import.preview.column.action: Azione
@@ -618,6 +624,7 @@ data-importer.ad-hoc-import.preview.rows-with-errors: Righe con errori
 data-importer.ad-hoc-import.preview.error-mode.skip: Saltale
 data-importer.ad-hoc-import.preview.error-mode.values: Importale senza i valori non validi
 data-importer.ad-hoc-import.preview.import: 'Importa {{count, number}} oggetti dati'
+data-importer.ad-hoc-import.preview.import-one: Importa 1 oggetto dati
 data-importer.ad-hoc-import.preview.failed: Impossibile controllare il file.
 data-importer.ad-hoc-import.preview.check.running: 'Controllo del file…'
 data-importer.ad-hoc-import.preview.check.reading: 'Lettura del file…'
@@ -636,6 +643,7 @@ data-importer.ad-hoc-import.preview.check.back-to-mapping: Torna al mapping
 data-importer.ad-hoc-import.preview.check.file-gone: Il file non è più sul server. Caricarlo di nuovo.
 data-importer.ad-hoc-import.preview.check.start-over: Ricomincia
 data-importer.ad-hoc-import.run.importing: 'Importazione di {{count, number}} oggetti dati'
+data-importer.ad-hoc-import.run.importing-one: Importazione di 1 oggetto dati
 data-importer.ad-hoc-import.run.count-of: '{{done, number}} di {{total, number}}'
 data-importer.ad-hoc-import.run.saving: Salvataggio in corso
 data-importer.ad-hoc-import.run.background: Viene eseguita in background. È possibile chiudere questa finestra; Studio avvisa quando l'importazione è terminata.
@@ -651,6 +659,7 @@ data-importer.ad-hoc-import.run.save-failed: 'Salvataggio non riuscito: {{reason
 data-importer.ad-hoc-import.run.save-failed-unknown: Salvataggio non riuscito; i dettagli sono nell'Application Log
 data-importer.ad-hoc-import.result.complete: Importazione completata
 data-importer.ad-hoc-import.result.objects-from: 'oggetti dati importati da {{file}}'
+data-importer.ad-hoc-import.result.objects-from-one: 'oggetto dati importato da {{file}}'
 data-importer.ad-hoc-import.result.saved-as: 'Salvato come {{user}} · {{time}}'
 data-importer.ad-hoc-import.result.updated: Aggiornati
 data-importer.ad-hoc-import.result.created-in: 'Creati in {{folder}}'
@@ -684,6 +693,7 @@ data-importer.ad-hoc-import.saved-objects.path: 'Percorso'
 data-importer.ad-hoc-import.saved-objects.gone: 'Gli oggetti dati di questa importazione non possono più essere elencati: l''importazione è stata chiusa o è terminata più di una settimana fa.'
 data-importer.ad-hoc-import.run.branch.written: Scritto in un branch
 data-importer.ad-hoc-import.run.branch.objects: '{{count, number}} oggetti dati'
+data-importer.ad-hoc-import.run.branch.objects-one: 1 oggetto dati
 data-importer.ad-hoc-import.run.branch.checking: 'Controllo: permessi, chiavi, valori'
 data-importer.ad-hoc-import.run.branch.merging: 'Unione come {{user}}'
 data-importer.ad-hoc-import.decision.cannot-be-saved_one: '{{count, number}} riga non può essere salvata.'

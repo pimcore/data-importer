@@ -17,6 +17,7 @@ import { type InspectedFile, type ObjectsSettings } from '../file-step/file-step
 import { settingsOf } from '../file-step/file-settings'
 import { fileColumn, importObjects, type ImportConfiguration, type MapWith } from '../mapping-step/configuration-state'
 import { importedRows, type Mapping } from '../mapping-step/mapping-state'
+import { type CheckSummary } from './check-state'
 
 export type CheckRow = BundleDataImporterAdHocImportCheckRowsResponse['items'][number]
 export type DryRunParameters = BundleDataImporterAdHocImportDryRunParameters
@@ -128,4 +129,25 @@ export const rowTone = (row: CheckRow, mode: ErrorMode): RowTone => {
   }
 
   return isSkipped(row, mode) ? 'error' : 'warning'
+}
+
+export interface ErrorsText {
+  key: string
+  values?: { leftOut: number, skipped: number }
+}
+
+/**
+ * What the card of the rows with errors says: in the values mode a row with errors is imported only where a save takes
+ * it without its invalid values, the others are skipped there too.
+ */
+export const errorsText = (summary: CheckSummary, mode: ErrorMode): ErrorsText => {
+  const prefix = 'data-importer.ad-hoc-import.preview.with-errors'
+  const skipped = Math.min(summary.withErrors, summary.counts.values.skipped)
+  const leftOut = summary.withErrors - skipped
+  if (mode === 'values' && leftOut > 0 && skipped > 0) {
+    return { key: `${prefix}.values-partly`, values: { leftOut, skipped } }
+  }
+  const shown: ErrorMode = mode === 'values' && leftOut === 0 ? 'skip' : mode
+
+  return { key: `${prefix}.${shown}${summary.withErrors === 1 ? '-one' : ''}` }
 }

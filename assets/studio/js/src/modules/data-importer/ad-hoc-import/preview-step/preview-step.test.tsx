@@ -126,12 +126,12 @@ describe('the preview step', () => {
     expect(screen.getByText('rows with errors: skipped, downloadable afterwards').previousSibling?.textContent).toBe('2')
     expect(screen.getByText('All 4 rows checked')).toBeTruthy()
     expect(within(screen.getByRole('table')).getAllByRole('columnheader').map((cell) => cell.textContent))
-      .toEqual(['Row', 'SKU', 'Action', 'Price', 'Title (de)', 'Message'])
+      .toEqual(['Row', 'SKU', 'Action', 'Message', 'Price', 'Title (de)'])
     expect(cells()).toEqual([
-      ['2', 'NH-1001', 'update', '179.90 → 189.90', 'red', ''],
-      ['3', 'NH-1077', 'create', '129.00', 'green', ''],
-      ['4', 'NH-1003', 'skipped', '12,5,0', 'red', 'Price “12,5,0” is no number'],
-      ['5', 'NH-1002', 'skipped', '99.00', 'navy', 'SKU NH-1002 is in the file twice (row 3)']
+      ['2', 'NH-1001', 'update', '', '179.90 → 189.90', 'red'],
+      ['3', 'NH-1077', 'create', '', '129.00', 'green'],
+      ['4', 'NH-1003', 'skipped', 'Price “12,5,0” is no number', '12,5,0', 'red'],
+      ['5', 'NH-1002', 'skipped', 'SKU NH-1002 is in the file twice (row 3)', '99.00', 'navy']
     ])
   })
 
@@ -155,6 +155,24 @@ describe('the preview step', () => {
     expect(screen.getByText('All 20,000 rows checked')).toBeTruthy()
   })
 
+  it('counts a single row in the singular', () => {
+    render(<PreviewStep
+      errorMode="skip"
+      fileId="file-1"
+      summary={ summary({
+        rowCount: 1,
+        withErrors: 1,
+        counts: {
+          skip: { updated: 0, created: 0, imported: 0, skipped: 1 },
+          values: { updated: 0, created: 0, imported: 0, skipped: 1 }
+        }
+      }) }
+           />)
+
+    expect(screen.getByText('row with errors: skipped, downloadable afterwards').previousSibling?.textContent).toBe('1')
+    expect(screen.getByText('1 row checked')).toBeTruthy()
+  })
+
   it('imports a row without the values its fields cannot take when so chosen, and still skips one without an object', () => {
     render(<PreviewStep
       errorMode="values"
@@ -163,8 +181,8 @@ describe('the preview step', () => {
            />)
 
     expect(screen.getByText('will be updated').previousSibling?.textContent).toBe('2')
-    expect(screen.getByText('rows with errors: invalid values left out')).toBeTruthy()
-    expect(cells()[2]).toEqual(['4', 'NH-1003', 'update, without Price', '12,5,0', 'red', 'Price “12,5,0” → left unchanged'])
+    expect(screen.getByText('rows with errors: 1 without the invalid values, 1 skipped').previousSibling?.textContent).toBe('2')
+    expect(cells()[2]).toEqual(['4', 'NH-1003', 'update, without Price', 'Price “12,5,0” → left unchanged', '12,5,0', 'red'])
     expect(cells()[3][2]).toBe('skipped')
   })
 
@@ -183,7 +201,7 @@ describe('the preview step', () => {
            />)
 
     expect(cells()[0][2]).toBe('skipped')
-    expect(cells()[0][5]).toBe('Basics › height is required')
+    expect(cells()[0][3]).toBe('Basics › height is required')
   })
 
   it('sets the row number apart from the values', () => {
@@ -201,7 +219,7 @@ describe('the preview step', () => {
 
   it('marks the message of a skipped row as an error and of a row imported without values as a warning', () => {
     const tones = (): Array<string | null> => within(screen.getByRole('table')).getAllByRole('row').slice(1)
-      .map((tableRow) => within(tableRow).getAllByRole('cell')[5].querySelector('span span span')?.classList[0] ?? null)
+      .map((tableRow) => within(tableRow).getAllByRole('cell')[3].querySelector('span span span')?.classList[0] ?? null)
 
     render(<PreviewStep
       errorMode="skip"
@@ -222,7 +240,7 @@ describe('the preview step', () => {
   it('sets the mark the tint of a whole row hangs on, only on rows with a tone', () => {
     const marks = (): boolean[][] => within(screen.getByRole('table')).getAllByRole('row').slice(1)
       .map((tableRow) => {
-        const { classList } = within(tableRow).getAllByRole('cell')[5].querySelector('span span span')!
+        const { classList } = within(tableRow).getAllByRole('cell')[3].querySelector('span span span')!
 
         return [classList.contains('ad-hoc-import-row-error'), classList.contains('ad-hoc-import-row-warning')]
       })
@@ -236,7 +254,7 @@ describe('the preview step', () => {
     expect(marks()).toEqual([[false, false], [false, false], [false, true], [true, false]])
   })
 
-  it('shows every field in a column of its own and a row\'s message in the last', () => {
+  it('shows every field in a column of its own and a row\'s message beside its action', () => {
     const fields = [
       { key: 'price', language: null, label: 'Price' },
       { key: 'color', language: null, label: 'Color' },
@@ -257,11 +275,11 @@ describe('the preview step', () => {
            />)
 
     expect(within(screen.getByRole('table')).getAllByRole('columnheader').map((cell) => cell.textContent))
-      .toEqual(['Row', 'SKU', 'Action', 'Price', 'Color', 'Brand', 'Title (en)', 'Message'])
+      .toEqual(['Row', 'SKU', 'Action', 'Message', 'Price', 'Color', 'Brand', 'Title (en)'])
     expect(cells()).toEqual([
-      ['2', 'NH-1001', 'update', '99.00', 'blue → navy', 'Northhike', '— → Shell', ''],
-      ['3', 'NH-1001', 'update, without Color', '99.00', 'navy', 'Northhike', '— → Shell', 'Color “Türkis” → left unchanged'],
-      ['4', 'NH-1001', 'skipped', '99.00', 'navy', 'Northhike', 'Shell', '2 objects have SKU NH-1001']
+      ['2', 'NH-1001', 'update', '', '99.00', 'blue → navy', 'Northhike', '— → Shell'],
+      ['3', 'NH-1001', 'update, without Color', 'Color “Türkis” → left unchanged', '99.00', 'navy', 'Northhike', '— → Shell'],
+      ['4', 'NH-1001', 'skipped', '2 objects have SKU NH-1001', '99.00', 'navy', 'Northhike', 'Shell']
     ])
   })
 

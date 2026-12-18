@@ -374,6 +374,7 @@ data-importer.ad-hoc-import.file.drop: Ziehen Sie eine XLSX- oder CSV-Datei von 
 data-importer.ad-hoc-import.file.remove: Datei entfernen
 data-importer.ad-hoc-import.file.cancel-upload: Upload abbrechen
 data-importer.ad-hoc-import.file.summary: '{{rows}} Zeilen · {{columns}} Spalten · {{size}}'
+data-importer.ad-hoc-import.file.summary-one: '1 Zeile · {{columns}} Spalten · {{size}}'
 data-importer.ad-hoc-import.file.progress: '{{percent}} % · {{loaded}} von {{total}}'
 data-importer.ad-hoc-import.refused.too-many-cells-hint: Teilen Sie die Datei auf oder importieren Sie sie mit einer Data-Importer-Konfiguration im Data Hub.
 data-importer.ad-hoc-import.refused.too-many-cells: Dieses Tabellenblatt ist zu groß für einen Ad-hoc-Import.
@@ -414,6 +415,7 @@ data-importer.ad-hoc-import.mapping.filter.all: 'Zu importieren {{count}}'
 data-importer.ad-hoc-import.mapping.filter.mapped: 'Zugeordnet {{count}}'
 data-importer.ad-hoc-import.mapping.filter.open: 'Nicht zugeordnet {{count}}'
 data-importer.ad-hoc-import.mapping.use-all-suggestions: 'Alle {{count}} Vorschläge übernehmen'
+data-importer.ad-hoc-import.mapping.use-suggestion-one: Vorschlag übernehmen
 data-importer.ad-hoc-import.mapping.required: 'Pflichtfelder:'
 data-importer.ad-hoc-import.mapping.columns: Spalten der Datei
 data-importer.ad-hoc-import.mapping.field-of: 'Feld für {{column}}'
@@ -602,7 +604,11 @@ data-importer.ad-hoc-import.preview.updated: werden aktualisiert
 data-importer.ad-hoc-import.preview.created: 'werden in {{folder}} erstellt'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'Zeilen mit Fehlern: übersprungen, danach herunterladbar'
 data-importer.ad-hoc-import.preview.with-errors.values: 'Zeilen mit Fehlern: ungültige Werte ausgelassen'
+data-importer.ad-hoc-import.preview.with-errors.values-partly: 'Zeilen mit Fehlern: {{leftOut, number}} ohne die ungültigen Werte, {{skipped, number}} übersprungen'
+data-importer.ad-hoc-import.preview.with-errors.values-one: 'Zeile mit Fehlern: ungültige Werte ausgelassen'
+data-importer.ad-hoc-import.preview.with-errors.skip-one: 'Zeile mit Fehlern: übersprungen, danach herunterladbar'
 data-importer.ad-hoc-import.preview.checked: 'Alle {{count, number}} Zeilen geprüft'
+data-importer.ad-hoc-import.preview.checked-one: 1 Zeile geprüft
 data-importer.ad-hoc-import.preview.errors-only: Nur Fehler
 data-importer.ad-hoc-import.preview.column.row: Zeile
 data-importer.ad-hoc-import.preview.column.action: Aktion
@@ -618,6 +624,7 @@ data-importer.ad-hoc-import.preview.rows-with-errors: Zeilen mit Fehlern
 data-importer.ad-hoc-import.preview.error-mode.skip: Überspringen
 data-importer.ad-hoc-import.preview.error-mode.values: Ohne die ungültigen Werte importieren
 data-importer.ad-hoc-import.preview.import: '{{count, number}} Datenobjekte importieren'
+data-importer.ad-hoc-import.preview.import-one: 1 Datenobjekt importieren
 data-importer.ad-hoc-import.preview.failed: Die Datei konnte nicht geprüft werden.
 data-importer.ad-hoc-import.preview.check.running: 'Datei wird geprüft …'
 data-importer.ad-hoc-import.preview.check.reading: 'Datei wird gelesen …'
@@ -636,6 +643,7 @@ data-importer.ad-hoc-import.preview.check.back-to-mapping: Zurück zum Mapping
 data-importer.ad-hoc-import.preview.check.file-gone: Die Datei ist nicht mehr auf dem Server. Laden Sie sie erneut hoch.
 data-importer.ad-hoc-import.preview.check.start-over: Neu beginnen
 data-importer.ad-hoc-import.run.importing: '{{count, number}} Datenobjekte werden importiert'
+data-importer.ad-hoc-import.run.importing-one: 1 Datenobjekt wird importiert
 data-importer.ad-hoc-import.run.count-of: '{{done, number}} von {{total, number}}'
 data-importer.ad-hoc-import.run.saving: Speichert
 data-importer.ad-hoc-import.run.background: Läuft im Hintergrund. Sie können dieses Fenster schließen; Studio benachrichtigt Sie, wenn der Import abgeschlossen ist.
@@ -651,6 +659,7 @@ data-importer.ad-hoc-import.run.save-failed: 'Speichern fehlgeschlagen: {{reason
 data-importer.ad-hoc-import.run.save-failed-unknown: Speichern fehlgeschlagen; das Application Log enthält die Details
 data-importer.ad-hoc-import.result.complete: Import abgeschlossen
 data-importer.ad-hoc-import.result.objects-from: 'Datenobjekte aus {{file}} importiert'
+data-importer.ad-hoc-import.result.objects-from-one: 'Datenobjekt aus {{file}} importiert'
 data-importer.ad-hoc-import.result.saved-as: 'Gespeichert als {{user}} · {{time}}'
 data-importer.ad-hoc-import.result.updated: Aktualisiert
 data-importer.ad-hoc-import.result.created-in: 'Erstellt in {{folder}}'
@@ -684,6 +693,7 @@ data-importer.ad-hoc-import.saved-objects.path: 'Pfad'
 data-importer.ad-hoc-import.saved-objects.gone: 'Die Datenobjekte dieses Imports lassen sich nicht mehr auflisten: Der Import wurde geschlossen oder endete vor mehr als einer Woche.'
 data-importer.ad-hoc-import.run.branch.written: In einen Branch geschrieben
 data-importer.ad-hoc-import.run.branch.objects: '{{count, number}} Datenobjekte'
+data-importer.ad-hoc-import.run.branch.objects-one: 1 Datenobjekt
 data-importer.ad-hoc-import.run.branch.checking: 'Prüfung: Rechte, Schlüssel, Werte'
 data-importer.ad-hoc-import.run.branch.merging: 'Zusammenführen als {{user}}'
 data-importer.ad-hoc-import.decision.cannot-be-saved_one: '{{count, number}} Zeile kann nicht gespeichert werden.'

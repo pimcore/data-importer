@@ -109,6 +109,21 @@ final readonly class DryRunner // NOSONAR php:S1200 one row's whole check: match
     }
 
     /**
+     * A value the field refuses after its transformations is told as they made it, not as the file has it.
+     *
+     * @param array<int|string, mixed> $row
+     */
+    private function toldValue(
+        FieldWriter $writer,
+        ?ValueError $writeError,
+        int $index,
+        array $row,
+        User $user
+    ): ?string {
+        return ($writeError === null ? $writer->writtenValue($index, $user) : null) ?? $writer->fileValue($row);
+    }
+
+    /**
      * @param array<int, true> $finalWriters
      * @param array<int|string, mixed> $row
      */
@@ -157,11 +172,12 @@ final readonly class DryRunner // NOSONAR php:S1200 one row's whole check: match
             $field = $writer->field();
             $readable = $viewable->allows($field->language);
             $old = $this->shownValue($object, $field, $plan->user, $readable && !$isNew);
-            $error = $writer->write($object, $index, $row)
-                ?? (isset($finalWriters[$position]) ? $this->validate($object, $field) : null);
+            $writeError = $writer->write($object, $index, $row);
+            $error = $writeError ?? (isset($finalWriters[$position]) ? $this->validate($object, $field) : null);
+            $told = $this->toldValue($writer, $writeError, $index, $row, $plan->user);
             if ($error !== null) {
                 $leftOut[$position] = true;
-                $value = $writer->fileValue($row) ?? '';
+                $value = $told ?? '';
                 $invalid[] = [
                     'field' => $shownAt[$position] ?? null,
                     'label' => $field->label,
@@ -173,7 +189,7 @@ final readonly class DryRunner // NOSONAR php:S1200 one row's whole check: match
                 'old' => $old,
                 'new' => $error === null && $readable
                     ? $this->read($object, $field, $plan->user)
-                    : $writer->fileValue($row),
+                    : $told,
             ];
         }
 

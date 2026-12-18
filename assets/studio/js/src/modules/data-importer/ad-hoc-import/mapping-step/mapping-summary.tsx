@@ -131,7 +131,7 @@ export const MappingSummary = ({ filter, onFilter, counts, total, skipped, requi
               size="small"
               type="primary"
             >
-              { t(`${MAPPING}.use-all-suggestions`, { count: pending }) }
+              { pending === 1 ? t(`${MAPPING}.use-suggestion-one`) : t(`${MAPPING}.use-all-suggestions`, { count: pending }) }
             </Button>
           ) }
         </div>

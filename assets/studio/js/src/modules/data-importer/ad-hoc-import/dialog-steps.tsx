@@ -43,6 +43,13 @@ const useStyles = createStyles(({ token, css }) => ({
       font-size: ${token.fontSizeLG}px;
     }
 
+    /* a narrow tab names only the step it is at */
+    @container ad-hoc-import-tab (max-width: ${STEPS_WIDTH}px) {
+      .ant-steps.ant-steps-small .ant-steps-item:not(.ant-steps-item-process) .ant-steps-item-title {
+        display: none;
+      }
+    }
+
     .ant-steps.ant-steps-small .ant-steps-item-process .ant-steps-item-title {
       font-weight: ${BOLD};
     }

@@ -620,7 +620,7 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $this->assertSame(['colors', 'notes'], array_column($response->getFields(), 'key'));
         [$changed, $created] = $response->getRows();
         $this->assertSame(
-            ['colors “red,blue” is no option of colors', 'notes “far too long a note” does not fit the field'],
+            ['colors “red, blue” is no option of colors', 'notes “far too long a note” does not fit the field'],
             array_column($changed['invalid'], 'message')
         );
         $this->assertSame('create', $created['action']);
@@ -1827,6 +1827,36 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
             $rows[0]['invalid'],
             'only the multiselect with static options refuses a value it does not offer'
         );
+    }
+
+    // the value a field refuses is told as the transformations made it, not as the file has it
+    public function testAValueRefusedAfterItsTransformationsIsToldAsTheyMadeIt(): void
+    {
+        $class = ClassDefinition::getByName(self::OPTIONS_CLASS_NAME) ?? $this->createOptionsClass();
+        $fileId = $this->upload("sku;fixed\nSKU-1;M\n", 'products.csv');
+        $replace = [
+            ['type' => 'stringReplace', 'settings' => ['search' => 'M', 'replace' => 'XL']],
+            ['type' => 'explode', 'settings' => ['delimiter' => ',']],
+        ];
+
+        $rows = $this->service()->dryRun(
+            $fileId,
+            new AdHocImportDryRunParameters(
+                $this->folderId,
+                $class->getId(),
+                AdHocImportDryRunParameters::MATCH_BY_FIELD,
+                'sku',
+                'sku',
+                columns: [['column' => 'fixed', 'field' => 'fixed', 'transformationPipeline' => $replace]]
+            )
+        )->getRows();
+
+        $invalid = array_map(
+            static fn (array $entry): array => ['value' => $entry['value'], 'message' => $entry['message']],
+            $rows[0]['invalid']
+        );
+        $this->assertSame([['value' => 'XL', 'message' => 'fixed “XL” is no option of fixed']], $invalid);
+        $this->assertSame('XL', end($rows[0]['values'])['new']);
     }
 
     // a group deleted since an object activated it has no keys left to check

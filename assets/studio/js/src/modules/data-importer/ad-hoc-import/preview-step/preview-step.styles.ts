@@ -103,13 +103,14 @@ export const useStyles = createStyles(({ token, css }) => ({
     left: 0;
     pointer-events: none;
   `,
-  // Studio's grid takes no class per row, a row is tinted through what its cells hold
+  // Studio's grid takes no class per row, a row is tinted through what its cells hold;
+  // as specific as the grid's own cell background, plus the mark, so the tint wins
   grid: css`
-    tr:has(.${ROW_ERROR_MARK}) > td {
+    .ant-table-tbody > tr.ant-table-row:has(.${ROW_ERROR_MARK}) > td {
       background: ${token.colorErrorBg};
     }
 
-    tr:has(.${ROW_WARNING_MARK}) > td {
+    .ant-table-tbody > tr.ant-table-row:has(.${ROW_WARNING_MARK}) > td {
       background: ${token.colorWarningBg};
     }
   `,

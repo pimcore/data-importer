@@ -374,6 +374,7 @@ data-importer.ad-hoc-import.file.drop: Drag an XLSX or CSV file from your comput
 data-importer.ad-hoc-import.file.remove: Remove file
 data-importer.ad-hoc-import.file.cancel-upload: Cancel upload
 data-importer.ad-hoc-import.file.summary: '{{rows}} rows · {{columns}} columns · {{size}}'
+data-importer.ad-hoc-import.file.summary-one: '1 row · {{columns}} columns · {{size}}'
 data-importer.ad-hoc-import.file.progress: '{{percent}} % · {{loaded}} of {{total}}'
 data-importer.ad-hoc-import.refused.too-many-cells-hint: Split the file, or import it with a Data Importer configuration in the Data Hub.
 data-importer.ad-hoc-import.refused.too-many-cells: This sheet reaches too far for an ad hoc import.
@@ -414,6 +415,7 @@ data-importer.ad-hoc-import.mapping.filter.all: 'To import {{count}}'
 data-importer.ad-hoc-import.mapping.filter.mapped: 'Mapped {{count}}'
 data-importer.ad-hoc-import.mapping.filter.open: 'Not mapped {{count}}'
 data-importer.ad-hoc-import.mapping.use-all-suggestions: 'Use all {{count}} suggestions'
+data-importer.ad-hoc-import.mapping.use-suggestion-one: Use the suggestion
 data-importer.ad-hoc-import.mapping.required: 'Required fields:'
 data-importer.ad-hoc-import.mapping.columns: Columns of the file
 data-importer.ad-hoc-import.mapping.field-of: 'Field for {{column}}'
@@ -601,7 +603,11 @@ data-importer.ad-hoc-import.preview.updated: will be updated
 data-importer.ad-hoc-import.preview.created: 'will be created in {{folder}}'
 data-importer.ad-hoc-import.preview.with-errors.skip: 'rows with errors: skipped, downloadable afterwards'
 data-importer.ad-hoc-import.preview.with-errors.values: 'rows with errors: invalid values left out'
+data-importer.ad-hoc-import.preview.with-errors.values-partly: 'rows with errors: {{leftOut, number}} without the invalid values, {{skipped, number}} skipped'
+data-importer.ad-hoc-import.preview.with-errors.skip-one: 'row with errors: skipped, downloadable afterwards'
+data-importer.ad-hoc-import.preview.with-errors.values-one: 'row with errors: invalid values left out'
 data-importer.ad-hoc-import.preview.checked: 'All {{count, number}} rows checked'
+data-importer.ad-hoc-import.preview.checked-one: 1 row checked
 data-importer.ad-hoc-import.preview.errors-only: Errors only
 data-importer.ad-hoc-import.preview.column.row: Row
 data-importer.ad-hoc-import.preview.column.action: Action
@@ -617,6 +623,7 @@ data-importer.ad-hoc-import.preview.rows-with-errors: Rows with errors
 data-importer.ad-hoc-import.preview.error-mode.skip: Skip them
 data-importer.ad-hoc-import.preview.error-mode.values: Import them without the invalid values
 data-importer.ad-hoc-import.preview.import: 'Import {{count, number}} data objects'
+data-importer.ad-hoc-import.preview.import-one: Import 1 data object
 data-importer.ad-hoc-import.preview.failed: The file could not be checked.
 data-importer.ad-hoc-import.preview.check.running: 'Checking file…'
 data-importer.ad-hoc-import.preview.check.reading: 'Reading the file…'
@@ -635,6 +642,7 @@ data-importer.ad-hoc-import.preview.check.back-to-mapping: Back to mapping
 data-importer.ad-hoc-import.preview.check.file-gone: The file is no longer on the server. Upload it again.
 data-importer.ad-hoc-import.preview.check.start-over: Start over
 data-importer.ad-hoc-import.run.importing: 'Importing {{count, number}} data objects'
+data-importer.ad-hoc-import.run.importing-one: Importing 1 data object
 data-importer.ad-hoc-import.run.count-of: '{{done, number}} of {{total, number}}'
 data-importer.ad-hoc-import.run.saving: Saving
 data-importer.ad-hoc-import.run.background: 'Runs in the background. You can close this window; Studio tells you when the import is done.'
@@ -650,6 +658,7 @@ data-importer.ad-hoc-import.run.save-failed: 'Saving failed: {{reason}}'
 data-importer.ad-hoc-import.run.save-failed-unknown: Saving failed; the application log has the details
 data-importer.ad-hoc-import.result.complete: Import complete
 data-importer.ad-hoc-import.result.objects-from: 'data objects imported from {{file}}'
+data-importer.ad-hoc-import.result.objects-from-one: 'data object imported from {{file}}'
 data-importer.ad-hoc-import.result.saved-as: 'Saved as {{user}} · {{time}}'
 data-importer.ad-hoc-import.result.updated: Updated
 data-importer.ad-hoc-import.result.created-in: 'Created in {{folder}}'
@@ -683,6 +692,7 @@ data-importer.ad-hoc-import.saved-objects.path: Path
 data-importer.ad-hoc-import.saved-objects.gone: 'This import''s data objects can no longer be listed: the import was closed, or it ended more than a week ago.'
 data-importer.ad-hoc-import.run.branch.written: Written into a branch
 data-importer.ad-hoc-import.run.branch.objects: '{{count, number}} data objects'
+data-importer.ad-hoc-import.run.branch.objects-one: 1 data object
 data-importer.ad-hoc-import.run.branch.checking: 'Checking: rights, keys, values'
 data-importer.ad-hoc-import.run.branch.merging: 'Merging as {{user}}'
 data-importer.ad-hoc-import.decision.cannot-be-saved_one: '{{count, number}} row cannot be saved.'

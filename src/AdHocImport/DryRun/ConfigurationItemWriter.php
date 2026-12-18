@@ -77,6 +77,12 @@ final readonly class ConfigurationItemWriter implements FieldWriter
         return $values === [] ? null : implode(' · ', $values);
     }
 
+    public function writtenValue(int $index, User $viewer): ?string
+    {
+        // a configuration's item may read several columns and write what none of them holds alone
+        return null;
+    }
+
     public function forUser(User $user): self
     {
         return new self($this->field, $this->mapping, $this->columns, new UserReferenceVisibility($user));
