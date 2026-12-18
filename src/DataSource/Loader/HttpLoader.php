@@ -155,6 +155,10 @@ final class HttpLoader implements DataLoaderInterface
         if (empty($settings['schema'])) {
             throw new InvalidConfigurationException('Empty Schema.');
         }
+        // as written, like the proposal and preview checks: a schema those refuse is not one to store
+        if (!in_array($settings['schema'], UnapprovedLoaderTarget::HTTP_SCHEMES, true)) {
+            throw new InvalidConfigurationException('Invalid schema, only http:// and https:// are allowed.');
+        }
         $this->schema = $settings['schema'];
     }
 }

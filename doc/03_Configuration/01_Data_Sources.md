@@ -129,6 +129,9 @@ Some drivers need additional configuration.
 - **WHERE**: a valid SQL `WHERE` clause.
 - **GROUP BY**: a valid SQL `GROUP BY` clause.
 
+The four fields hold one clause each and must not contain a semicolon (`;`). Remove a trailing semicolon from an
+existing configuration, otherwise it is refused when it is saved or run.
+
 :::warning
 
 Select **SQL** as the file format as well. The SQL file format reads the query result of this data source.
