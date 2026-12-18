@@ -56,8 +56,8 @@ const useStyles = createStyles(({ token, css }) => ({
   // a line-high placeholder where a step's value comes
   valueLoading: css`
     &.ant-skeleton {
-      display: inline-block;
-      width: 96px;
+      display: block;
+      flex: 0 0 96px;
     }
 
     .ant-skeleton-title {
@@ -95,6 +95,7 @@ export const TransformationsEditor = ({ classId, field, steps, preview, onChange
 
   const { answer, isLoading } = preview
   const offered = answer?.offered ?? []
+  const offeredLoading = answer === null && isLoading
   // the values of the answer for these steps; while another is under way, those of the last are shown dimmed
   const current = isCurrent(preview, steps)
   // an answer for other operators tells nothing about these: not their values, errors or what may come next
@@ -153,6 +154,7 @@ export const TransformationsEditor = ({ classId, field, steps, preview, onChange
                       active
                       className={ styles.valueLoading }
                       paragraph={ false }
+                      title={ { width: '100%' } }
                     />
                   ) }
                   <Button
@@ -172,6 +174,7 @@ export const TransformationsEditor = ({ classId, field, steps, preview, onChange
                 />
                 { error !== null && error !== undefined && (
                   <Alert
+                    className={ dimmed }
                     message={ t(stepErrorKey(step)) }
                     showIcon
                     type="error"
@@ -183,27 +186,32 @@ export const TransformationsEditor = ({ classId, field, steps, preview, onChange
         }) }
       </Flex>
 
-      <Text strong>{ t(`${PREFIX}.add`) }</Text>
-      <div className={ styles.offered }>
-        { answer === null && isLoading && Array.from({ length: LOADING_OFFERS }, (_, index) => (
-          <Skeleton
-            active
-            className={ styles.offeredLoading }
-            key={ index }
-            paragraph={ false }
-            title={ { width: '100%' } }
-          />
-        )) }
-        { offered.map((type) => (
-          <Button
-            disabled={ !sameOperators }
-            key={ type }
-            onClick={ () => { add(type) } }
-          >
-            { `+ ${label(type)}` }
-          </Button>
-        )) }
-      </div>
+      { /* after a step whose values nothing can take, such as a loaded object, no heading stands over an empty list */ }
+      { (offeredLoading || offered.length > 0) && (
+        <>
+          <Text strong>{ t(`${PREFIX}.add`) }</Text>
+          <div className={ styles.offered }>
+            { offeredLoading && Array.from({ length: LOADING_OFFERS }, (_, index) => (
+              <Skeleton
+                active
+                className={ styles.offeredLoading }
+                key={ index }
+                paragraph={ false }
+                title={ { width: '100%' } }
+              />
+            )) }
+            { offered.map((type) => (
+              <Button
+                disabled={ !sameOperators }
+                key={ type }
+                onClick={ () => { add(type) } }
+              >
+                { `+ ${label(type)}` }
+              </Button>
+            )) }
+          </div>
+        </>
+      ) }
 
       { answer !== null && sameOperators && !answer.fits && (
         <Alert
