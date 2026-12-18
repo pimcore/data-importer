@@ -20,12 +20,16 @@ use Pimcore\Bundle\DataImporterBundle\Mapping\DataTarget\ClassificationstoreBatc
 use Pimcore\Bundle\DataImporterBundle\Mapping\DataTarget\DataTargetInterface;
 use Pimcore\Bundle\DataImporterBundle\Mapping\MappingConfigurationFactory;
 use Pimcore\Bundle\DataImporterBundle\Tests\Fixture\ClassificationStoreFixture;
+use Pimcore\Model\DataObject;
+use Pimcore\Model\DataObject\ClassDefinition\Data\ManyToManyObjectRelation as ManyToManyObjectRelationDefinition;
 use Pimcore\Model\DataObject\ClassDefinition\Data\MultiValue;
 use Pimcore\Model\DataObject\ClassDefinition\Data\QuantityValue as QuantityValueDefinition;
 use Pimcore\Model\DataObject\Classificationstore as ClassificationstoreModel;
+use Pimcore\Model\DataObject\Classificationstore\RelationDescriptor;
 use Pimcore\Model\DataObject\Concrete;
 use Pimcore\Model\DataObject\Data\QuantityValue;
 use Pimcore\Model\DataObject\Service as DataObjectService;
+use Pimcore\Model\Element\ElementInterface;
 use Pimcore\Tests\Support\Util\TestHelper;
 use Pimcore\Tool;
 
@@ -51,6 +55,8 @@ class ClassificationStoreTargetNotEmptyTest extends Unit
     private const KEY_QUANTITY = 'diTargetQuantity';
 
     private const KEY_VARIANT = 'diTargetVariant';
+
+    private const KEY_RELATION = 'diTargetRelation';
 
     private const TYPE_INPUT = 'input';
 
@@ -94,6 +100,8 @@ class ClassificationStoreTargetNotEmptyTest extends Unit
 
     private ?string $otherLanguage = null;
 
+    private ManyToManyObjectRelationDefinition $relationDefinition;
+
     protected function _before(): void
     {
         $fixture = new ClassificationStoreFixture();
@@ -109,11 +117,15 @@ class ClassificationStoreTargetNotEmptyTest extends Unit
         $quantity = new QuantityValueDefinition();
         $quantity->setName(self::KEY_QUANTITY);
 
+        $this->relationDefinition = new ManyToManyObjectRelationDefinition();
+        $this->relationDefinition->setName(self::KEY_RELATION);
+
         $keys = [
             self::KEY_INPUT => [self::TYPE_INPUT, null],
             self::KEY_OTHER => [self::TYPE_INPUT, null],
             self::KEY_QUANTITY => ['quantityValue', $quantity],
             self::KEY_VARIANT => ['multiValue', $variant],
+            self::KEY_RELATION => ['manyToManyObjectRelation', $this->relationDefinition],
         ];
 
         $sorter = 1;
@@ -458,6 +470,63 @@ class ClassificationStoreTargetNotEmptyTest extends Unit
     }
 
     /**
+     * The check reads with unpublished elements shown, so a relation key whose only target is
+     * unpublished counts as held and the write is skipped - and the save that follows the skip still
+     * holds that target.
+     *
+     * Both halves are asserted, and they fail for different reasons. The import runs here with
+     * unpublished elements HIDDEN, which is the visibility the guard is against: the store hands a
+     * relation value through the key type's own hook, and that hook filters the unpublished elements
+     * out of what it answers ({@see ManyToManyObjectRelationDefinition::preGetData()}), so without the
+     * guard the key would read as holding nothing and the entry would overwrite the target. With the
+     * ambient flag left as a unit test finds it - shown - the first half could not fail at all.
+     *
+     * The second half pins what the read LEAVES BEHIND rather than what it answers: resolving a stored
+     * descriptor replaces it in the store's items, and what it puts there is the whole resolved list
+     * and not the filtered answer, so the save after a skipped write writes back what the document
+     * already held.
+     *
+     * The key is preset as a LOAD leaves it rather than as an assignment does,
+     * {@see self::presetStoredRelation()}: a descriptor is the only shape the read resolves anything
+     * from, and the element can be given one only before its single save.
+     */
+    public function testARelationKeyHoldingOnlyAnUnpublishedTargetIsHeldAndSurvivesTheSave(): void
+    {
+        $fixture = new ClassificationStoreFixture();
+        $unpublished = $fixture->newObject(self::CLASS_NAME, uniqid('cs-target-hidden-', false));
+        $unpublished->setPublished(false);
+        $unpublished->save();
+        $imported = $fixture->object(self::CLASS_NAME, uniqid('cs-target-imported-', false));
+
+        $element = $this->element();
+        $this->presetStoredRelation($element, $unpublished);
+
+        $hideUnpublished = DataObject::getHideUnpublished();
+        DataObject::setHideUnpublished(true);
+
+        try {
+            $this->singleKeyTarget($this->decided(false), self::KEY_RELATION)
+                ->assignData($element, [$imported]);
+        } finally {
+            DataObject::setHideUnpublished($hideUnpublished);
+        }
+
+        static::assertSame(
+            [$unpublished->getId()],
+            $this->relationTargets($element),
+            'the unpublished target did not count as a value the entry must keep'
+        );
+
+        $element->save();
+
+        static::assertSame(
+            [$unpublished->getId()],
+            $this->relationTargets($this->reload($element)),
+            'the save after the skipped write did not persist the target the key already held'
+        );
+    }
+
+    /**
      * The settings of an entry the control has been decided for: the switch's position and the marker
      * that puts it in force. A stored value without the marker is not in force, which
      * {@see self::testAStoredSettingWithoutItsMarkerImportsAsBefore()} covers.
@@ -573,6 +642,56 @@ class ClassificationStoreTargetNotEmptyTest extends Unit
     ): void {
         $this->classificationStore($element, $field)
             ->setLocalizedKeyValue($this->groupId, $this->keyIds[$keyName], $value, $language);
+    }
+
+    /**
+     * The relation key as a LOAD leaves it: the descriptor the document holds, rather than the elements
+     * an assignment leaves in the items. Only a descriptor is resolved on the way out
+     * ({@see ClassificationstoreModel::getLocalizedKeyValue()}), so it is the only shape under which the
+     * check's read reaches an element at all - and the element has to carry it before its single save,
+     * which {@see ClassificationStoreFixture::newObject()} states the reason for.
+     *
+     * The descriptor's value comes out of the definition's own `normalize()` rather than being written
+     * by hand, so that the shape under test is the shape the store would have stored.
+     */
+    private function presetStoredRelation(Concrete $element, Concrete $target): void
+    {
+        $store = $this->classificationStore($element);
+        $store->setItems([
+            $this->groupId => [
+                $this->keyIds[self::KEY_RELATION] => [
+                    self::DEFAULT_LANGUAGE => new RelationDescriptor(
+                        $this->relationDefinition->normalize([$target])
+                    ),
+                ],
+            ],
+        ]);
+        $store->setActiveGroups([$this->groupId => true]);
+    }
+
+    /**
+     * The ids of the elements the relation key holds, read with unpublished ones shown: the visibility
+     * the check under test reads in, and the only one an unpublished target can be asserted from.
+     *
+     * @return array<int, mixed> the id of each target, and any member that is not an element as it is,
+     *                           so that a wrong shape fails the assertion rather than disappearing
+     */
+    private function relationTargets(Concrete $element): array
+    {
+        $hideUnpublished = DataObject::getHideUnpublished();
+        DataObject::setHideUnpublished(false);
+
+        try {
+            $value = $this->classificationStore($element)
+                ->getLocalizedKeyValue($this->groupId, $this->keyIds[self::KEY_RELATION]);
+        } finally {
+            DataObject::setHideUnpublished($hideUnpublished);
+        }
+
+        return array_map(
+            static fn (mixed $target): mixed => $target instanceof ElementInterface ? $target->getId() : $target,
+            is_array($value) ? array_values($value) : [$value]
+        );
     }
 
     private function reload(Concrete $element): Concrete

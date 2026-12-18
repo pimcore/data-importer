@@ -80,7 +80,8 @@ you pass:
 - the **Many-to-Many Relation** data target in merge mode adds to the relations the element already has,
 - the classification store data targets add to the active groups the element already has, and keep a key that already
   holds a value when `writeIfTargetIsNotEmpty` is disabled — the value read is the one in the slot the write would
-  address, the key's own language and, where the entry names one, the named variant.
+  address, the key's own language and, where the entry names one, the named variant. For a relation-typed key that
+  check resolves the key on the element you pass, the same way reading the key would.
 
 Pass the element whose current state the result should build on. If other code in the same process must not see the
 changes, pass a copy you own, as in the example above: `getById()` returns the instance Pimcore keeps in its runtime
