@@ -286,6 +286,38 @@ data-importer.mapping.advanced-modal.transformer.edit-source: Bronattributen bew
 data-importer.mapping.advanced-modal.transformer.group.data-manipulation: Gegevensmanipulatie
 data-importer.mapping.advanced-modal.transformer.group.data-types: Gegevenstypen
 data-importer.mapping.advanced-modal.transformer.group.load-import: Laden / importeren
+data-importer.mapping.advanced-modal.transformer.type.asArray: Als array
+data-importer.mapping.advanced-modal.transformer.type.asColor: Als kleur
+data-importer.mapping.advanced-modal.transformer.type.asCountries: Als landen
+data-importer.mapping.advanced-modal.transformer.type.asExternalImage: Als externe afbeelding
+data-importer.mapping.advanced-modal.transformer.type.asGeobounds: Als geografische begrenzing
+data-importer.mapping.advanced-modal.transformer.type.asGeopoint: Als geopunt
+data-importer.mapping.advanced-modal.transformer.type.asGeopolygon: Als geopolygoon
+data-importer.mapping.advanced-modal.transformer.type.asGeopolyline: Als geopolylijn
+data-importer.mapping.advanced-modal.transformer.type.asNumericRange: Als numeriek bereik
+data-importer.mapping.advanced-modal.transformer.type.boolean: Booleaanse waarde
+data-importer.mapping.advanced-modal.transformer.type.combine: Combineren
+data-importer.mapping.advanced-modal.transformer.type.conditionalConversion: Voorwaardelijke conversie
+data-importer.mapping.advanced-modal.transformer.type.date: Datum
+data-importer.mapping.advanced-modal.transformer.type.explode: Splitsen
+data-importer.mapping.advanced-modal.transformer.type.flattenArray: Array afvlakken
+data-importer.mapping.advanced-modal.transformer.type.gallery: Galerij
+data-importer.mapping.advanced-modal.transformer.type.htmlDecode: HTML decoderen
+data-importer.mapping.advanced-modal.transformer.type.imageAdvanced: Afbeelding (geavanceerd)
+data-importer.mapping.advanced-modal.transformer.type.importAsset: Asset importeren
+data-importer.mapping.advanced-modal.transformer.type.inputQuantityValue: Hoeveelheidswaarde (invoer)
+data-importer.mapping.advanced-modal.transformer.type.inputQuantityValueArray: Array van hoeveelheidswaarden (invoer)
+data-importer.mapping.advanced-modal.transformer.type.loadAsset: Asset laden
+data-importer.mapping.advanced-modal.transformer.type.loadDataObject: Data-object laden
+data-importer.mapping.advanced-modal.transformer.type.numeric: Numeriek
+data-importer.mapping.advanced-modal.transformer.type.objectField: Objectveld
+data-importer.mapping.advanced-modal.transformer.type.quantityValue: Hoeveelheidswaarde
+data-importer.mapping.advanced-modal.transformer.type.quantityValueArray: Array van hoeveelheidswaarden
+data-importer.mapping.advanced-modal.transformer.type.quantityValueRange: Bereik van hoeveelheidswaarden
+data-importer.mapping.advanced-modal.transformer.type.reduceArrayKeyValuePairs: Array reduceren tot sleutel-waardeparen
+data-importer.mapping.advanced-modal.transformer.type.staticText: Statische tekst
+data-importer.mapping.advanced-modal.transformer.type.stringReplace: Tekenreeks vervangen
+data-importer.mapping.advanced-modal.transformer.type.trim: Bijsnijden
 data-importer.mapping.advanced-modal.recalculate-result-type: Transformatieresultaattype opnieuw berekenen
 data-importer.mapping.advanced-modal.step-source.label: Bronattribuut/-attributen
 data-importer.mapping.advanced-modal.step-source.description: Kies uit de lijst of voeg een nieuwe bron toe

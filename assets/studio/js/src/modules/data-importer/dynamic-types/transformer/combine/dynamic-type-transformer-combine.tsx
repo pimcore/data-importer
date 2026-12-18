@@ -16,7 +16,7 @@ import { CombineTransformerForm } from './combine-transformer-form'
 @injectable()
 export class DynamicTypeTransformerCombine extends DynamicTypeTransformerAbstract {
   readonly id = 'combine'
-  readonly label = 'Combine'
+  readonly label = 'data-importer.mapping.advanced-modal.transformer.type.combine'
   readonly group = 'dataManipulation' as const
 
   renderSettings (

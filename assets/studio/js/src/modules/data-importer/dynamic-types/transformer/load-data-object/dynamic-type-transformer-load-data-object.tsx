@@ -16,7 +16,7 @@ import { LoadDataObjectTransformerForm } from './load-data-object-transformer-fo
 @injectable()
 export class DynamicTypeTransformerLoadDataObject extends DynamicTypeTransformerAbstract {
   readonly id = 'loadDataObject'
-  readonly label = 'Load Data Object'
+  readonly label = 'data-importer.mapping.advanced-modal.transformer.type.loadDataObject'
   readonly group = 'loadImport' as const
 
   renderSettings (

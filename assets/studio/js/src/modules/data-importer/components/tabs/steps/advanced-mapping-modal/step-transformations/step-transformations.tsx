@@ -109,15 +109,15 @@ export const StepTransformations = ({
   const transformerDropdownItems = useMemo((): Array<{ key: string, label: string, children: Array<{ key: string, label: string }> }> => {
     const allTypes = transformerRegistry.getDynamicTypes()
     const byGroup = (group: string): Array<{ key: string, label: string }> => allTypes
-      .filter(t => t.group === group)
-      .map(t => ({ key: t.id, label: t.label }))
+      .filter(type => type.group === group)
+      .map(type => ({ key: type.id, label: t(type.label) }))
 
     return [
       { key: 'dataManipulation', label: t('data-importer.mapping.advanced-modal.transformer.group.data-manipulation'), children: byGroup('dataManipulation') },
       { key: 'dataTypes', label: t('data-importer.mapping.advanced-modal.transformer.group.data-types'), children: byGroup('dataTypes') },
       { key: 'loadImport', label: t('data-importer.mapping.advanced-modal.transformer.group.load-import'), children: byGroup('loadImport') }
     ]
-  }, [transformerRegistry])
+  }, [transformerRegistry, t])
 
   const addTransformer = (type: string): void => {
     const newItem = enrichWithId({ type, settings: {} })
