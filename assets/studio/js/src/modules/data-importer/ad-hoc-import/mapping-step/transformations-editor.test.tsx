@@ -205,6 +205,43 @@ describe('the transformations of a column', () => {
     expect(addButton('Trim').disabled).toBe(false)
   })
 
+  it('keeps what may be added and the step\'s last value while only a setting changes', async () => {
+    mockPreview.mockResolvedValue({
+      data: answer({
+        offered: ['trim'],
+        steps: [{ type: 'stringReplace', resultType: 'default', error: null, values: [cell('Chair'), cell(), cell('x')] }]
+      })
+    })
+    renderEditor({ transformations: [{ type: 'stringReplace', settings: { search: '', replace: '' } }] })
+    await settle()
+
+    fireEvent.change(screen.getByLabelText('Find'), { target: { value: ',' } })
+
+    expect(addButton('Trim').disabled).toBe(false)
+    expect(screen.getByText('→ Chair')).toBeTruthy()
+    expect(document.querySelectorAll('[aria-busy="true"]')).toHaveLength(0)
+  })
+
+  it('holds the place of a new step\'s value until its answer comes', async () => {
+    mockPreview.mockResolvedValue({ data: answer({ offered: ['trim'] }) })
+    renderEditor()
+    await settle()
+
+    mockPreview.mockResolvedValue({
+      data: answer({
+        offered: ['trim'],
+        steps: [{ type: 'trim', resultType: 'default', error: null, values: [cell('Chair'), cell(), cell('x')] }]
+      })
+    })
+    addStep('Trim')
+    expect(document.querySelectorAll('[aria-busy="true"]')).toHaveLength(1)
+    expect(screen.queryByText(/^→/)).toBeNull()
+
+    await settle()
+    expect(document.querySelectorAll('[aria-busy="true"]')).toHaveLength(0)
+    expect(screen.getByText('→ Chair')).toBeTruthy()
+  })
+
   it('runs the values again once typing pauses', async () => {
     renderEditor({ transformations: [{ type: 'stringReplace', settings: { search: '', replace: '' } }] })
     await settle()
@@ -287,6 +324,27 @@ describe('the transformations of a column', () => {
       'The values cannot go into Name <en> yet. Add a transformation that leads there, or choose another field.'
     ])
     expect(screen.queryByRole('button', { name: /^\+ / })).toBeNull()
+  })
+
+  it('keeps what the last answer said in its place while the one for an added step is under way', async () => {
+    mockPreview.mockResolvedValue({
+      data: answer({
+        steps: [{ type: 'loadAsset', resultType: 'asset', error: 'Not found', values: [cell()] }],
+        fits: false,
+        resultType: null,
+        results: [],
+        offered: ['trim']
+      })
+    })
+    renderEditor({ transformations: [{ type: 'loadAsset', settings: { loadStrategy: 'path' } }] })
+    await settle()
+    const said = screen.getAllByRole('alert').map((alert) => alert.textContent)
+    expect(said).toHaveLength(2)
+
+    addStep('Trim')
+
+    // the panel keeps its height: nothing goes before the new answer says so
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual(said)
   })
 
   it('says when the lists of map values differ in length', async () => {

@@ -41,7 +41,7 @@ export interface LoadObjectSettingsProps {
 
 export const LoadObjectSettings = ({ settings, id, target, onChange }: LoadObjectSettingsProps): React.JSX.Element => {
   const { t } = useTranslation()
-  const { data } = useBundleDataImporterAdHocImportLoadByFieldOptionsQuery(
+  const { data, isFetching } = useBundleDataImporterAdHocImportLoadByFieldOptionsQuery(
     target ?? { classId: '', field: '' },
     { skip: target === undefined }
   )
@@ -77,7 +77,10 @@ export const LoadObjectSettings = ({ settings, id, target, onChange }: LoadObjec
     >
       <Select
         aria-label={ t(`${PREFIX}.${name}`) }
+        // the classes and fields of another target are under way: none to choose until they came
+        disabled={ isFetching }
         id={ `${id}-${name}` }
+        loading={ isFetching }
         onChange={ change }
         options={ options }
         style={ { width: SELECT_WIDTH } }
