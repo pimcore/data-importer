@@ -14,7 +14,7 @@ import { Alert, Button, Card, Flex, Skeleton, Text } from '@pimcore/studio-ui-bu
 import { type MappingField, type TransformationStep } from './mapping-state'
 import { DEFAULT_SETTINGS, stepErrorKey, TransformationSettings } from './transformation-settings'
 import { cellText } from './cell-text'
-import { firstValueRow, hasSameOperators, isCurrent, type TransformationPreview } from './transformation-preview'
+import { firstValueRow, hasSameOperators, isCurrent, isPending, type TransformationPreview } from './transformation-preview'
 
 // the column's preview, as the other parts of the mapping step take it from here
 export * from './transformation-preview'
@@ -99,6 +99,7 @@ export const TransformationsEditor = ({ classId, field, steps, preview, onChange
   const current = isCurrent(preview, steps)
   // an answer for other operators tells nothing about these: not their values, errors or what may come next
   const sameOperators = hasSameOperators(preview, steps)
+  const pending = isPending(preview, steps)
   const dimmed = current ? undefined : styles.pending
 
   return (
@@ -147,7 +148,7 @@ export const TransformationsEditor = ({ classId, field, steps, preview, onChange
                       { `→ ${cellText(t, value)}` }
                     </Text>
                   ) }
-                  { value === undefined && !current && isLoading && (
+                  { value === undefined && pending && (
                     <Skeleton
                       active
                       className={ styles.valueLoading }

@@ -17,7 +17,7 @@ import { type Mapping, type MappingField, type MappingRow, type TransformationSt
 import {
   firstValueRow,
   hasSameOperators,
-  isCurrent,
+  isPending,
   type TransformationCell,
   type TransformationPreview,
   TransformationsEditor,
@@ -45,8 +45,7 @@ const ValueChain = ({ row, field, steps, preview }: ValueChainProps): React.JSX.
   const { styles } = useStyles()
   // one chip per step as it stands; an answer for other operators has no value for them
   const answer = hasSameOperators(preview, steps) ? preview.answer : null
-  const current = isCurrent(preview, steps)
-  const loading = !current && preview.isLoading
+  const loading = isPending(preview, steps)
   // what was shown before, dimmed while the value for the changed steps is under way
   const pending = (className: string): string => loading ? `${className} ${styles.pending}` : className
   const valueRow = firstValueRow(answer)

@@ -125,10 +125,17 @@ export const useTransformationPreview = (
 // the operators in order: what they lead to and what may come next depends on them, not on their settings
 const typesOf = (steps: TransformationStep[]): string => steps.map(({ type }) => type).join(' ')
 
+// by their values: the same steps may come as another list
+const sameSteps = (answered: TransformationStep[] | undefined, steps: TransformationStep[]): boolean =>
+  JSON.stringify(answered) === JSON.stringify(steps)
+
 // whether the answer is for these steps: until then what it says is about other ones
 export const isCurrent = ({ answer, isLoading, answeredSteps }: TransformationPreview, steps: TransformationStep[]): boolean =>
-  // by their values: the same steps may come as another list
-  !isLoading && answer !== null && JSON.stringify(answeredSteps) === JSON.stringify(steps)
+  !isLoading && answer !== null && sameSteps(answeredSteps, steps)
+
+// whether an answer for these steps is under way, or about to be asked for in the render after their change
+export const isPending = ({ isLoading, answeredSteps }: TransformationPreview, steps: TransformationStep[]): boolean =>
+  isLoading || !sameSteps(answeredSteps, steps)
 
 // whether the answer is for steps of the same operators: what they lead to and offer next is still true
 export const hasSameOperators = ({ answer, answeredSteps }: TransformationPreview, steps: TransformationStep[]): boolean =>
