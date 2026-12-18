@@ -60,7 +60,8 @@ const useStyles = createStyles(({ token, css }) => ({
       flex: 0 0 96px;
     }
 
-    .ant-skeleton-section {
+    // antd names this cell content or section, by version: either fills the placeholder
+    .ant-skeleton-section, .ant-skeleton-content {
       display: block;
       width: 100%;
     }
