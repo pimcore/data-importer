@@ -56,11 +56,11 @@ final readonly class SearchIndexRefresh implements SearchIndexRefreshInterface
                 $this->indexChunk($chunk);
             }
             $this->searchIndex->refreshIndex($this->aliases->getDataObjectAliasName());
-        } catch (\Throwable $throwable) { // NOSONAR php:S2221 the rows are saved: the queue still indexes them
+        } catch (\Exception $exception) { // NOSONAR php:S2221 the rows are saved: the queue still indexes them
             $this->logger->warning(sprintf(
                 'Ad hoc import of %s, its objects could not be written to the search index: %s',
                 $run->fileId,
-                $throwable->getMessage()
+                $exception->getMessage()
             ));
         }
     }
