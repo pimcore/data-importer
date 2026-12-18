@@ -40,6 +40,7 @@ class LoaderHardeningTest extends Unit
             'ftp' => ['ftp://'],
             'data' => ['data://'],
             'without slashes' => ['https:'],
+            'upper case, which the proposal and preview checks refuse too' => ['HTTPS://'],
             'not a string' => [['https://']],
         ];
     }
@@ -63,7 +64,6 @@ class LoaderHardeningTest extends Unit
         return [
             'http' => ['http://'],
             'https' => ['https://'],
-            'upper case, as lines before it accepted' => ['HTTPS://'],
         ];
     }
 
