@@ -98,10 +98,12 @@ Assigns the value to one key of a classification store field.
 - **Write If Target Is Not Empty**: enabled by default. Disable it to keep a value the key already holds. The value
   that decides is the one in the slot the import would write to: the key's own language where the key is localized, and
   the variant the entry names where it names one. A value held in another language, in another variant or in the
-  default bucket does not count; an inherited value does, where the object's class allows inheritance.
+  default bucket does not count; an inherited value does, where the object's class allows inheritance. The setting only
+  takes effect once it has been saved for the mapping entry at least once — see
+  [When the setting takes effect](#when-the-write-settings-take-effect).
 - **Write If Source Is Empty**: enabled by default. Disable it to prevent an empty source value from clearing the key.
   The setting only takes effect once it has been saved for the mapping entry at least once — see
-  [When the setting takes effect](#when-write-if-source-is-empty-takes-effect).
+  [When the setting takes effect](#when-the-write-settings-take-effect).
 
 ## Classification Store Batch
 
@@ -118,10 +120,12 @@ The result type must be `array`, `quantityValueArray`, `inputQuantityValueArray`
 - **Language**: shown when the field is localized or any key of its store is. The language applies to the keys of the
   entry that are localized, decided per key as for `Classification Store`; the other keys are written without a language.
 - **Write If Target Is Not Empty**: enabled by default, as for `Classification Store`, and decided per key of the
-  entry: a key that already holds a value is skipped while the other keys of the same entry are still written.
+  entry: a key that already holds a value is skipped while the other keys of the same entry are still written. The
+  setting only takes effect once it has been saved for the mapping entry at least once — see
+  [When the setting takes effect](#when-the-write-settings-take-effect).
 - **Write If Source Is Empty**: **disabled** by default, unlike every other data target. Enable it to let an empty
   source value clear the key instead of being dropped. The setting only takes effect once it has been saved for the
-  mapping entry at least once — see [When the setting takes effect](#when-write-if-source-is-empty-takes-effect).
+  mapping entry at least once — see [When the setting takes effect](#when-the-write-settings-take-effect).
 
 <div class="image-as-lightbox"></div>
 
@@ -141,16 +145,20 @@ ordered list has no spelling on either target.
 If the engine of the store cannot hold a variant, the key is written to the default variant and a warning in the import
 log names the key and says that the engine of the store has to be changed.
 
-### When Write If Source Is Empty Takes Effect
+### When the Write Settings Take Effect
 
-On the two classification store targets the setting is only in force on a mapping entry for which it has been decided,
-which the editor records the first time the control is changed or the target type is selected. Until then the entry
-keeps the behaviour it had before the setting reached these targets, whatever its stored value says: the
-`Classification Store` target writes every value including empty ones, and `Classification Store Batch` drops every
-empty value before writing and does not activate the group of an entry whose values are all empty. Two entries with
-identical-looking settings therefore import differently depending on whether that decision has been recorded.
+On the two classification store targets each of the two write settings is only in force on a mapping entry for which it
+has been decided, and that decision is recorded per setting: for **Write If Source Is Empty** the first time its control
+is changed or the target type is selected, for **Write If Target Is Not Empty** the first time its own control is
+changed. Until then the entry keeps the behaviour it had before the setting reached these targets, whatever its stored
+value says: both targets write a key that already holds a value, the `Classification Store` target writes every value
+including empty ones, and `Classification Store Batch` drops every empty value before writing and does not activate the
+group of an entry whose values are all empty. Two entries with identical-looking settings therefore import differently
+depending on whether that decision has been recorded.
 
 Open the mapping entry, set the control to what the import should do and save the configuration to put it in force.
 
-A value counts as empty when PHP counts it as empty: `null`, `false`, `0`, `0.0`, `"0"`, `""` and `[]`. Note that `0`
-is among them.
+For **Write If Source Is Empty** a source value counts as empty when PHP counts it as empty: `null`, `false`, `0`,
+`0.0`, `"0"`, `""` and `[]`. Note that `0` is among them. For **Write If Target Is Not Empty** the key's own field
+definition decides whether the value the slot holds counts as one, as it does for a class attribute on `Direct`; where
+the key has no definition to ask, the same emptiness test is used.

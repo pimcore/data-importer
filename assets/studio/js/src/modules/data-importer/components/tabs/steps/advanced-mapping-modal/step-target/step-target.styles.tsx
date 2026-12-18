@@ -36,8 +36,7 @@ export const useStyles = createStyles(({ css, token }) => {
       padding: 0 ${token.paddingXS}px ${token.paddingXS}px ${token.paddingXS}px;
       flex: 1;
 
-      /* every row, not only the ones that are a div: a switch row is a flex item too */
-      & > * {
+      & > div {
         min-width: 0;
       }
     `,
@@ -54,9 +53,6 @@ export const useStyles = createStyles(({ css, token }) => {
 
     switchLabel: css`
       font-size: 12px;
-      /* the label wraps inside the column rather than pushing the row past its edge */
-      min-width: 0;
-      white-space: normal;
     `,
 
     selectFull: css`
@@ -76,6 +72,24 @@ export const useStyles = createStyles(({ css, token }) => {
 
     classificationStoreKeyInput: css`
       flex: 1;
+    `,
+
+    classificationStoreWriteSettings: css`
+      /* one row of the fields container holding the switch rows, whose own gap it keeps */
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+
+      & > * {
+        min-width: 0;
+      }
+    `,
+
+    classificationStoreSwitchLabel: css`
+      font-size: 12px;
+      /* the label wraps inside the column rather than pushing its row past the column edge */
+      min-width: 0;
+      white-space: normal;
     `,
 
     rightColumn: css`
