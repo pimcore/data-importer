@@ -60,6 +60,11 @@ const useStyles = createStyles(({ token, css }) => ({
       flex: 0 0 96px;
     }
 
+    .ant-skeleton-section {
+      display: block;
+      width: 100%;
+    }
+
     .ant-skeleton-title {
       height: ${Math.round(token.fontSize * token.lineHeight)}px;
       margin: 0;
