@@ -919,10 +919,8 @@ class ClassificationStoreRoundTripAuditTest extends Unit
     private function storeOf(Concrete $element, string $field): ClassificationstoreModel
     {
         $getter = 'get' . ucfirst($field);
-        /** @var ClassificationstoreModel $classificationStore */
-        $classificationStore = $element->$getter();
 
-        return $classificationStore;
+        return $element->$getter();
     }
 
     /**

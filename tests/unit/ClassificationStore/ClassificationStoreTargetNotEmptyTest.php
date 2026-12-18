@@ -359,7 +359,12 @@ class ClassificationStoreTargetNotEmptyTest extends Unit
         static::assertSame(self::IMPORTED, $this->keyValue($element), 'the default bucket is written');
         static::assertSame(
             self::PRESET,
-            $this->keyValue($element, self::KEY_INPUT, ClassificationStoreFixture::FIELD_NON_LOCALIZED, $this->language),
+            $this->keyValue(
+                $element,
+                self::KEY_INPUT,
+                ClassificationStoreFixture::FIELD_NON_LOCALIZED,
+                $this->language
+            ),
             'the language keeps its own value'
         );
     }
@@ -388,7 +393,8 @@ class ClassificationStoreTargetNotEmptyTest extends Unit
     public function testAVariantHoldingNothingCountsAsHoldingNothing(): void
     {
         $element = $this->element();
-        $entry = $this->singleKeyTarget($this->decided(false), self::KEY_VARIANT, null, null, '#' . self::VARIANT_METRIC);
+        $entry = $this
+            ->singleKeyTarget($this->decided(false), self::KEY_VARIANT, null, null, '#' . self::VARIANT_METRIC);
 
         $entry->assignData($element, self::IMPORTED);
         static::assertSame([self::IMPORTED], $this->variantValues(self::VARIANT_METRIC, $element), 'written');
@@ -422,7 +428,8 @@ class ClassificationStoreTargetNotEmptyTest extends Unit
             );
             static::assertSame(
                 $read,
-                $this->classificationStore($child)->getLocalizedKeyValue($this->groupId, $this->keyIds[self::KEY_INPUT]),
+                $this->classificationStore($child)
+                    ->getLocalizedKeyValue($this->groupId, $this->keyIds[self::KEY_INPUT]),
                 'what the child reads for the key, writeIfTargetIsNotEmpty ' . var_export($write, true)
             );
         }

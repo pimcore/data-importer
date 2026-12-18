@@ -446,9 +446,9 @@ trait ClassificationstoreKeyTrait
 
     /**
      * The value the unqualified slot holds: the one the write addresses, with the fallback language and
-     * the default language both suppressed, as {@see \Pimcore\Bundle\DataImporterBundle\AdHocImport\FieldAccess::read()}
-     * reads a store key. Inheritance is the read context {@see self::keyHoldsAValue()} pins, not this
-     * getter's own business.
+     * the default language both suppressed, as
+     * {@see \Pimcore\Bundle\DataImporterBundle\AdHocImport\FieldAccess::read()} reads a store key.
+     * Inheritance is the read context {@see self::keyHoldsAValue()} pins, not this getter's own business.
      *
      * One getter answers it for both an inheriting and a non-inheriting class: reading the items of a
      * non-inheriting class instead would answer a different question of the same stored value, because
