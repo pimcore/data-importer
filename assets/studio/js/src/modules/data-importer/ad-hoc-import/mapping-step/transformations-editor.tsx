@@ -8,25 +8,16 @@
  *  @license    Pimcore Open Core License (POCL)
  */
 
-import React, { useEffect, useRef, useState } from 'react'
+import React from 'react'
 import { createStyles, useTranslation } from '@pimcore/studio-ui-bundle/app'
 import { Alert, Button, Card, Flex, Skeleton, Text } from '@pimcore/studio-ui-bundle/components'
-import { ApiError, trackError } from '@pimcore/studio-ui-bundle/modules/app'
-import { useBundleDataImporterAdHocImportPreviewTransformationsMutation } from '../../data-importer-api-slice-enhanced'
-import {
-  type BundleDataImporterAdHocImportFileSettings,
-  type BundleDataImporterAdHocImportTransformationCell,
-  type BundleDataImporterAdHocImportTransformationResponse
-} from '../../data-importer-api-slice.gen'
-import { settingsOf } from '../file-step/file-settings'
-import { type FilePhase } from '../file-step/file-step-state'
-import { type MappingField, type MappingRow, type TransformationStep } from './mapping-state'
+import { type MappingField, type TransformationStep } from './mapping-state'
 import { DEFAULT_SETTINGS, stepErrorKey, TransformationSettings } from './transformation-settings'
 import { cellText } from './cell-text'
-import { inPreviewTurn } from './preview-turn'
+import { firstValueRow, hasSameOperators, isCurrent, type TransformationPreview } from './transformation-preview'
 
-// a pause in typing before the values are run again
-const PREVIEW_DELAY = 300
+// the column's preview, as the other parts of the mapping step take it from here
+export * from './transformation-preview'
 
 const PREFIX = 'data-importer.ad-hoc-import.transformations'
 // about as many as most fields are offered
@@ -56,104 +47,25 @@ const useStyles = createStyles(({ token, css }) => ({
       height: ${token.controlHeight}px;
       margin: 0;
     }
+  `,
+  // a value still shown while the one for the changed steps is under way
+  pending: css`
+    opacity: 0.45;
+    transition: opacity ${token.motionDurationMid};
+  `,
+  // a line-high placeholder where a step's value comes
+  valueLoading: css`
+    &.ant-skeleton {
+      display: inline-block;
+      width: 96px;
+    }
+
+    .ant-skeleton-title {
+      height: ${Math.round(token.fontSize * token.lineHeight)}px;
+      margin: 0;
+    }
   `
 }))
-
-// what the transformations run on: the stored file under its settings, and the class imported into
-export interface TransformationSource {
-  fileId: string
-  classId: string
-  settings: BundleDataImporterAdHocImportFileSettings
-}
-
-// a column's transformations run on the stored file as it is read now
-export const transformationSourceOf = (phase: FilePhase, classId: string | undefined): TransformationSource | null => {
-  if (phase.kind !== 'inspected' || phase.inspected.fileId === undefined || phase.inspected.fileId === null ||
-    classId === undefined) {
-    return null
-  }
-
-  return { fileId: phase.inspected.fileId, classId, settings: settingsOf(phase.inspected) }
-}
-
-export type TransformationAnswer = BundleDataImporterAdHocImportTransformationResponse
-export type TransformationCell = BundleDataImporterAdHocImportTransformationCell
-
-// what the server is asked for one column's steps
-export const transformationRequest = (
-  source: TransformationSource,
-  column: string,
-  field: string,
-  steps: TransformationStep[]
-): Parameters<ReturnType<typeof useBundleDataImporterAdHocImportPreviewTransformationsMutation>[0]>[0] => ({
-  fileId: source.fileId,
-  bundleDataImporterAdHocImportTransformationParameters: {
-    ...source.settings,
-    classId: source.classId,
-    column,
-    field,
-    transformationPipeline: steps
-  }
-})
-
-// the row whose value is shown: the first that holds one, as the column's sample is
-export const firstValueRow = (answer: TransformationAnswer | null): number =>
-  Math.max(0, answer?.values.findIndex(({ items }) => items.length > 0) ?? 0)
-
-export interface TransformationPreview {
-  answer: TransformationAnswer | null
-  isLoading: boolean
-}
-
-// the server runs the column's first values through its steps, each time they change and typing has paused
-export const useTransformationPreview = (
-  { row, field, source, steps }: { row: MappingRow, field: MappingField | undefined, source: TransformationSource | null, steps: TransformationStep[] }
-): TransformationPreview => {
-  const [answer, setAnswer] = useState<TransformationAnswer | null>(null)
-  const [isLoading, setIsLoading] = useState(field !== undefined && source !== null)
-  const [preview] = useBundleDataImporterAdHocImportPreviewTransformationsMutation()
-  // only the answer to the steps asked for last counts
-  const latest = useRef(0)
-  const settingsKey = JSON.stringify(source?.settings)
-
-  useEffect(() => {
-    if (field === undefined || source === null) {
-      latest.current += 1
-      setAnswer(null)
-      setIsLoading(false)
-      return
-    }
-
-    const request = ++latest.current
-    setIsLoading(true)
-
-    const timer = setTimeout(() => {
-      const wanted = (): boolean => request === latest.current
-      void inPreviewTurn(wanted, async () => await preview(transformationRequest(source, row.column, field.key, steps))).then((result) => {
-        if (result === null || !wanted()) {
-          return
-        }
-        setIsLoading(false)
-
-        if ('error' in result && result.error !== undefined) {
-          trackError(new ApiError(result.error))
-          setAnswer(null)
-          return
-        }
-        setAnswer(result.data)
-      })
-    }, PREVIEW_DELAY)
-
-    return () => {
-      clearTimeout(timer)
-      // an unmounted row or changed steps no longer want the answer, so a queued request is not sent
-      latest.current += 1
-    }
-    // the settings by their values: another object with the same ones asks nothing new
-  }, [steps, source?.fileId, source?.classId, settingsKey, row.column, field?.key, preview])
-
-  return { answer, isLoading }
-}
 
 export interface TransformationsEditorProps {
   // the class imported into, whose field the load steps find objects for
@@ -164,7 +76,7 @@ export interface TransformationsEditorProps {
   onChange: (steps: TransformationStep[]) => void
 }
 
-export const TransformationsEditor = ({ classId, field, steps, preview: { answer, isLoading }, onChange }: TransformationsEditorProps): React.JSX.Element => {
+export const TransformationsEditor = ({ classId, field, steps, preview, onChange }: TransformationsEditorProps): React.JSX.Element => {
   const { t } = useTranslation()
   const { styles } = useStyles()
   const label = (type: string): string => t(`${PREFIX}.type.${type}`)
@@ -181,9 +93,13 @@ export const TransformationsEditor = ({ classId, field, steps, preview: { answer
     onChange(steps.filter((_, index) => index !== position))
   }
 
+  const { answer, isLoading } = preview
   const offered = answer?.offered ?? []
-  // an answer that came for other steps tells nothing about these
-  const settled = !isLoading && answer !== null
+  // the values of the answer for these steps; while another is under way, those of the last are shown dimmed
+  const current = isCurrent(preview, steps)
+  // an answer for other operators tells nothing about these: not their values, errors or what may come next
+  const sameOperators = hasSameOperators(preview, steps)
+  const dimmed = current ? undefined : styles.pending
 
   return (
     <Flex
@@ -199,8 +115,8 @@ export const TransformationsEditor = ({ classId, field, steps, preview: { answer
         vertical
       >
         { steps.map((step, position) => {
-          const error = answer?.steps[position]?.error
-          const value = answer?.steps[position]?.values[firstValueRow(answer)]
+          const error = sameOperators ? answer?.steps[position]?.error : undefined
+          const value = sameOperators ? answer?.steps[position]?.values[firstValueRow(answer)] : undefined
 
           return (
             <Card
@@ -223,7 +139,21 @@ export const TransformationsEditor = ({ classId, field, steps, preview: { answer
                   >
                     { `${position + 1}. ${label(step.type)}` }
                   </Text>
-                  { value !== undefined && <Text type="secondary">{ `→ ${cellText(t, value)}` }</Text> }
+                  { value !== undefined && (
+                    <Text
+                      className={ dimmed }
+                      type="secondary"
+                    >
+                      { `→ ${cellText(t, value)}` }
+                    </Text>
+                  ) }
+                  { value === undefined && !current && isLoading && (
+                    <Skeleton
+                      active
+                      className={ styles.valueLoading }
+                      paragraph={ false }
+                    />
+                  ) }
                   <Button
                     aria-label={ t(`${PREFIX}.remove`, { step: label(step.type) }) }
                     danger
@@ -265,7 +195,7 @@ export const TransformationsEditor = ({ classId, field, steps, preview: { answer
         )) }
         { offered.map((type) => (
           <Button
-            disabled={ !settled }
+            disabled={ !sameOperators }
             key={ type }
             onClick={ () => { add(type) } }
           >
@@ -274,15 +204,19 @@ export const TransformationsEditor = ({ classId, field, steps, preview: { answer
         )) }
       </div>
 
-      { answer !== null && !answer.fits && (
+      { answer !== null && sameOperators && !answer.fits && (
         <Alert
+          className={ dimmed }
           message={ t(`${PREFIX}.does-not-fit`, { field: field.title, interpolation: { escapeValue: false } }) }
           showIcon
           type="warning"
         />
       ) }
-      { answer?.conversion !== null && answer?.conversion !== undefined && (
-        <Text type="secondary">{ t(`${PREFIX}.conversion.${answer.conversion}`) }</Text>
+      { sameOperators && answer?.conversion !== null && answer?.conversion !== undefined && (
+        <Text
+          className={ dimmed }
+          type="secondary"
+        >{ t(`${PREFIX}.conversion.${answer.conversion}`) }</Text>
       ) }
     </Flex>
   )

@@ -205,6 +205,43 @@ describe('the transformations of a column', () => {
     expect(addButton('Trim').disabled).toBe(false)
   })
 
+  it('keeps what may be added and the step\'s last value while only a setting changes', async () => {
+    mockPreview.mockResolvedValue({
+      data: answer({
+        offered: ['trim'],
+        steps: [{ type: 'stringReplace', resultType: 'default', error: null, values: [cell('Chair'), cell(), cell('x')] }]
+      })
+    })
+    renderEditor({ transformations: [{ type: 'stringReplace', settings: { search: '', replace: '' } }] })
+    await settle()
+
+    fireEvent.change(screen.getByLabelText('Find'), { target: { value: ',' } })
+
+    expect(addButton('Trim').disabled).toBe(false)
+    expect(screen.getByText('→ Chair')).toBeTruthy()
+    expect(document.querySelectorAll('[aria-busy="true"]')).toHaveLength(0)
+  })
+
+  it('holds the place of a new step\'s value until its answer comes', async () => {
+    mockPreview.mockResolvedValue({ data: answer({ offered: ['trim'] }) })
+    renderEditor()
+    await settle()
+
+    mockPreview.mockResolvedValue({
+      data: answer({
+        offered: ['trim'],
+        steps: [{ type: 'trim', resultType: 'default', error: null, values: [cell('Chair'), cell(), cell('x')] }]
+      })
+    })
+    addStep('Trim')
+    expect(document.querySelectorAll('[aria-busy="true"]')).toHaveLength(1)
+    expect(screen.queryByText(/^→/)).toBeNull()
+
+    await settle()
+    expect(document.querySelectorAll('[aria-busy="true"]')).toHaveLength(0)
+    expect(screen.getByText('→ Chair')).toBeTruthy()
+  })
+
   it('runs the values again once typing pauses', async () => {
     renderEditor({ transformations: [{ type: 'stringReplace', settings: { search: '', replace: '' } }] })
     await settle()

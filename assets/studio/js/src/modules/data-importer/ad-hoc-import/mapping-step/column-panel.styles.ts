@@ -65,6 +65,24 @@ export const useStyles = createStyles(({ token, css }) => ({
     background: ${token.colorPrimary};
     color: ${token.colorTextLightSolid};
   `,
+  // the chip of a step whose value is under way: as wide as a short value, pulsing
+  chipLoading: css`
+    display: inline-block;
+    width: 64px;
+    height: 1.2em;
+    border-radius: ${token.borderRadiusSM}px;
+    background: ${token.colorFillSecondary};
+    animation: ad-hoc-import-chip-pulse 1.2s ease-in-out infinite;
+
+    @keyframes ad-hoc-import-chip-pulse {
+      50% { opacity: 0.4; }
+    }
+  `,
+  // what was shown before, while the value for the changed steps is under way
+  pending: css`
+    opacity: 0.45;
+    transition: opacity ${token.motionDurationMid};
+  `,
   chipConversion: css`
     padding: 0 6px;
     border: 1px dashed ${token.colorBorder};
