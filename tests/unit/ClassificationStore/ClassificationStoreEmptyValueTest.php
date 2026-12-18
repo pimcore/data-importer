@@ -55,6 +55,10 @@ class ClassificationStoreEmptyValueTest extends Unit
 
     private const IMPORTED = 'imported';
 
+    private const SINGLE_TARGET = 'single key target';
+
+    private const BATCH_TARGET = 'batch target';
+
     /**
      * The seven values the shared empty test treats as empty. `0` among them is the known wart,
      * accepted as the migration-safe choice.
@@ -99,12 +103,12 @@ class ClassificationStoreEmptyValueTest extends Unit
             $single = $this->singleKeyTarget([self::MARKER => true, 'writeIfSourceIsEmpty' => false]);
             $element = $this->objectWithPresetValue();
             $single->assignData($element, $value);
-            static::assertSame(self::PRESET, $this->keyValue($element), 'single key target, ' . $label);
+            static::assertSame(self::PRESET, $this->keyValue($element), self::SINGLE_TARGET . ', ' . $label);
 
             $batch = $this->batchTarget([self::MARKER => true, 'writeIfSourceIsEmpty' => false]);
             $element = $this->objectWithPresetValue();
             $batch->assignData($element, [$this->batchKey() => $value]);
-            static::assertSame(self::PRESET, $this->keyValue($element), 'batch target, ' . $label);
+            static::assertSame(self::PRESET, $this->keyValue($element), self::BATCH_TARGET . ', ' . $label);
         }
     }
 
@@ -114,12 +118,12 @@ class ClassificationStoreEmptyValueTest extends Unit
             $single = $this->singleKeyTarget([self::MARKER => true]);
             $element = $this->objectWithPresetValue();
             $single->assignData($element, $value);
-            static::assertNotSame(self::PRESET, $this->keyValue($element), 'single key target, ' . $label);
+            static::assertNotSame(self::PRESET, $this->keyValue($element), self::SINGLE_TARGET . ', ' . $label);
 
             $batch = $this->batchTarget([self::MARKER => true]);
             $element = $this->objectWithPresetValue();
             $batch->assignData($element, [$this->batchKey() => $value]);
-            static::assertNotSame(self::PRESET, $this->keyValue($element), 'batch target, ' . $label);
+            static::assertNotSame(self::PRESET, $this->keyValue($element), self::BATCH_TARGET . ', ' . $label);
         }
     }
 
@@ -134,12 +138,12 @@ class ClassificationStoreEmptyValueTest extends Unit
             $single = $this->singleKeyTarget([self::MARKER => true, 'writeIfSourceIsEmpty' => false]);
             $element = $this->objectWithPresetValue();
             $single->assignData($element, $make());
-            static::assertSame(self::PRESET, $this->keyValue($element), 'single key target, ' . $label);
+            static::assertSame(self::PRESET, $this->keyValue($element), self::SINGLE_TARGET . ', ' . $label);
 
             $batch = $this->batchTarget([self::MARKER => true, 'writeIfSourceIsEmpty' => false]);
             $element = $this->objectWithPresetValue();
             $batch->assignData($element, [$this->batchKey() => $make()]);
-            static::assertSame(self::PRESET, $this->keyValue($element), 'batch target, ' . $label);
+            static::assertSame(self::PRESET, $this->keyValue($element), self::BATCH_TARGET . ', ' . $label);
         }
     }
 
@@ -154,12 +158,12 @@ class ClassificationStoreEmptyValueTest extends Unit
             $single = $this->singleKeyTarget([self::MARKER => true, 'writeIfSourceIsEmpty' => false]);
             $element = $this->objectWithPresetValue();
             $single->assignData($element, $make());
-            static::assertNotSame(self::PRESET, $this->keyValue($element), 'single key target, ' . $label);
+            static::assertNotSame(self::PRESET, $this->keyValue($element), self::SINGLE_TARGET . ', ' . $label);
 
             $batch = $this->batchTarget([self::MARKER => true, 'writeIfSourceIsEmpty' => false]);
             $element = $this->objectWithPresetValue();
             $batch->assignData($element, [$this->batchKey() => $make()]);
-            static::assertNotSame(self::PRESET, $this->keyValue($element), 'batch target, ' . $label);
+            static::assertNotSame(self::PRESET, $this->keyValue($element), self::BATCH_TARGET . ', ' . $label);
         }
     }
 
@@ -174,12 +178,12 @@ class ClassificationStoreEmptyValueTest extends Unit
         $single = $this->singleKeyTarget([self::MARKER => true, 'writeIfSourceIsEmpty' => false]);
         $element = $this->objectWithPresetValue();
         $single->assignData($element, ['', '']);
-        static::assertSame(self::PRESET, $this->keyValue($element), 'single key target');
+        static::assertSame(self::PRESET, $this->keyValue($element), self::SINGLE_TARGET);
 
         $batch = $this->batchTarget([self::MARKER => true, 'writeIfSourceIsEmpty' => false]);
         $element = $this->objectWithPresetValue();
         $batch->assignData($element, [$this->batchKey() => ['', '']]);
-        static::assertSame(self::PRESET, $this->keyValue($element), 'batch target');
+        static::assertSame(self::PRESET, $this->keyValue($element), self::BATCH_TARGET);
     }
 
     /**
@@ -191,12 +195,12 @@ class ClassificationStoreEmptyValueTest extends Unit
         $single = $this->singleKeyTarget([self::MARKER => true, 'writeIfSourceIsEmpty' => false]);
         $element = $this->objectWithPresetValue();
         $single->assignData($element, ['a', '']);
-        static::assertSame(['a', ''], $this->keyValue($element), 'single key target');
+        static::assertSame(['a', ''], $this->keyValue($element), self::SINGLE_TARGET);
 
         $batch = $this->batchTarget([self::MARKER => true, 'writeIfSourceIsEmpty' => false]);
         $element = $this->objectWithPresetValue();
         $batch->assignData($element, [$this->batchKey() => ['a', '']]);
-        static::assertSame(['a', ''], $this->keyValue($element), 'batch target');
+        static::assertSame(['a', ''], $this->keyValue($element), self::BATCH_TARGET);
     }
 
     public function testMarkedEntryWritesANonEmptyValueWhateverTheSettingSays(): void
