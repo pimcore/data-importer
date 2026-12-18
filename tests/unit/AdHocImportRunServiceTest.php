@@ -150,7 +150,11 @@ class AdHocImportRunServiceTest extends Unit
             $this->runs,
             $this->files,
             $failingQueue ?? $queue,
-            $writer ?? new DirectRowWriter(new EventDispatcher(), new NullLogger()),
+            $writer ?? new DirectRowWriter(
+                new EventDispatcher(),
+                new NullLogger(),
+                AdHocDirectRowWriterTest::searchIndex()
+            ),
             AdHocRunFixtures::dryRunMessages(),
             $this->locks,
             $branchMerge

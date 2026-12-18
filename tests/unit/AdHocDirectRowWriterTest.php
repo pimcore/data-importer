@@ -17,6 +17,7 @@ use Codeception\Test\Unit;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\DirectRowWriter;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RowWrite;
 use Pimcore\Bundle\DataImporterBundle\Event\DataObject\PostSaveEvent;
+use Pimcore\Bundle\GenericDataIndexBundle\Service\SearchIndex\IndexQueue\SynchronousProcessingServiceInterface;
 use Pimcore\Model\DataObject\Concrete;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -46,7 +47,7 @@ class AdHocDirectRowWriterTest extends Unit
             $seen = $event;
         });
 
-        (new DirectRowWriter($events, new NullLogger()))->write(
+        (new DirectRowWriter($events, new NullLogger(), self::searchIndex()))->write(
             new RowWrite($object, ['sku' => 'SKU-1'], false, AdHocRunFixtures::user())
         );
 
@@ -62,7 +63,7 @@ class AdHocDirectRowWriterTest extends Unit
         $object->expects($this->once())->method('setUserOwner')->with(AdHocRunFixtures::USER_ID)->willReturnSelf();
         $object->method('setUserModification')->willReturnSelf();
 
-        (new DirectRowWriter(new EventDispatcher(), new NullLogger()))
+        (new DirectRowWriter(new EventDispatcher(), new NullLogger(), self::searchIndex()))
             ->write(new RowWrite($object, [], true, AdHocRunFixtures::user()));
     }
 
@@ -79,7 +80,7 @@ class AdHocDirectRowWriterTest extends Unit
         $write = new RowWrite($object, [], false, AdHocRunFixtures::user());
 
         $this->expectException(\RuntimeException::class);
-        (new DirectRowWriter($events, new NullLogger()))->write($write);
+        (new DirectRowWriter($events, new NullLogger(), self::searchIndex()))->write($write);
     }
 
     public function testAListenerFailingAfterTheSaveLeavesTheRowSavedAndIsLogged(): void
@@ -98,12 +99,13 @@ class AdHocDirectRowWriterTest extends Unit
             $this->stringContains('search index is down')
         ));
 
-        (new DirectRowWriter($events, $logger))->write(new RowWrite($object, [], false, AdHocRunFixtures::user()));
+        (new DirectRowWriter($events, $logger, self::searchIndex()))
+            ->write(new RowWrite($object, [], false, AdHocRunFixtures::user()));
     }
 
     public function testADirectRunHasNothingToOpenOrToFindOutAtTheEnd(): void
     {
-        $writer = new DirectRowWriter(new EventDispatcher(), new NullLogger());
+        $writer = new DirectRowWriter(new EventDispatcher(), new NullLogger(), self::searchIndex());
 
         $run = AdHocRunFixtures::run();
 
@@ -114,5 +116,65 @@ class AdHocDirectRowWriterTest extends Unit
         );
 
         $this->assertSame([], $writer->close(AdHocRunFixtures::run()));
+    }
+
+    public function testAnObjectIsInTheSearchIndexOnceSavedAndTheWorkerKeepsItsWayAfterwards(): void
+    {
+        $searchIndex = self::searchIndex();
+        $object = $this->createStub(Concrete::class);
+        $object->method('setUserModification')->willReturnSelf();
+        $indexedWhenSaved = null;
+        $object->method('save')->willReturnCallback(static function () use (&$indexedWhenSaved, $searchIndex, $object) {
+            $indexedWhenSaved = $searchIndex->isEnabled();
+
+            return $object;
+        });
+        $writer = new DirectRowWriter(new EventDispatcher(), new NullLogger(), $searchIndex);
+
+        $writer->write(new RowWrite($object, [], false, AdHocRunFixtures::user()));
+        $this->assertTrue($indexedWhenSaved, 'the save updates the index itself, not through the queue');
+        $this->assertFalse($searchIndex->isEnabled(), 'later messages of the worker queue their index updates again');
+
+        $searchIndex->enable();
+        $writer->write(new RowWrite($object, [], false, AdHocRunFixtures::user()));
+        $this->assertTrue($searchIndex->isEnabled(), 'a caller that indexes at once still does');
+    }
+
+    public function testAFailedSaveLeavesTheIndexingAsItWas(): void
+    {
+        $searchIndex = self::searchIndex();
+        $object = $this->createStub(Concrete::class);
+        $object->method('setUserModification')->willReturnSelf();
+        $object->method('save')->willThrowException(new \RuntimeException('no'));
+
+        try {
+            (new DirectRowWriter(new EventDispatcher(), new NullLogger(), $searchIndex))
+                ->write(new RowWrite($object, [], false, AdHocRunFixtures::user()));
+            $this->fail('the save failed');
+        } catch (\RuntimeException) {
+            $this->assertFalse($searchIndex->isEnabled());
+        }
+    }
+
+    public static function searchIndex(): SynchronousProcessingServiceInterface
+    {
+        return new class() implements SynchronousProcessingServiceInterface {
+            private bool $enabled = false;
+
+            public function enable(): void
+            {
+                $this->enabled = true;
+            }
+
+            public function disable(): void
+            {
+                $this->enabled = false;
+            }
+
+            public function isEnabled(): bool
+            {
+                return $this->enabled;
+            }
+        };
     }
 }
