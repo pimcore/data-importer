@@ -1257,6 +1257,63 @@ class AdHocImportDryRunTest extends Unit // NOSONAR php:S1200 one fixture for th
         $this->assertStringNotContainsString('hidden', (string) json_encode($rows));
     }
 
+    public function testARelationIsFoundByAFieldOfTheObject(): void
+    {
+        $lamp = $this->createObject(self::TARGET, 'SKU-2', 'Lamp');
+        $this->createObject(self::TARGET, 'SKU-1');
+        $fileId = $this->upload("sku;reference\nSKU-1;Lamp\n", 'products.csv');
+
+        $mapping = $this->mappedHere(['reference' => [
+            'field' => 'related',
+            'transformationPipeline' => [$this->loadByField('name')],
+        ]]);
+        $rows = $this->service()->dryRun($fileId, $mapping)->getRows();
+
+        $this->assertSame([['old' => null, 'new' => $lamp->getRealFullPath()]], $rows[0]['values']);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function loadsByAFieldThatAreRefused(): iterable
+    {
+        yield 'no field chosen' => ['related', '', 'choose the field to find the object by'];
+        yield 'a field that takes no objects' => ['name', 'name', 'only a relation to data objects'];
+        yield 'a field of a number' => ['related', 'price', 'is no field to find an object by'];
+        yield 'a field of a relation' => ['related', 'related', 'is no field to find an object by'];
+    }
+
+    /**
+     * @dataProvider loadsByAFieldThatAreRefused
+     */
+    public function testALoadByAFieldIsCheckedBeforeTheDryRun(string $into, string $by, string $reason): void
+    {
+        $fileId = $this->upload("sku;reference\nSKU-1;Lamp\n", 'products.csv');
+
+        $mapping = $this->mappedHere(['reference' => [
+            'field' => $into,
+            'transformationPipeline' => [$this->loadByField($by)],
+        ]]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageMatches('/^Transformation 1: .*' . preg_quote($reason, '/') . '/');
+
+        $this->service()->dryRun($fileId, $mapping);
+    }
+
+    /**
+     * @return array{type: string, settings: array<string, string>}
+     */
+    private function loadByField(string $field): array
+    {
+        return ['type' => 'loadDataObject', 'settings' => [
+            'loadStrategy' => 'attribute',
+            'attributeDataObjectClassId' => (string) $this->class->getId(),
+            'attributeName' => $field,
+            'attributeLanguage' => '',
+        ]];
+    }
+
     public function testAFieldAConfigurationWritesTwiceIsCheckedOnItsLastValue(): void
     {
         $class = ClassDefinition::getByName(self::MANDATORY_CLASS_NAME) ?? $this->createMandatoryClass();

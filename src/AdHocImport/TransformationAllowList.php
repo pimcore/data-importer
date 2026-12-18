@@ -40,8 +40,10 @@ final class TransformationAllowList
 
     private const string LOAD_STRATEGY = 'loadStrategy';
 
-    // a reference is given by ID or full path only
+    // a reference is given by ID or full path; an object also by a field of it, which LoadByField checks
     private const array LOAD_STRATEGIES = ['id', 'path'];
+
+    private const array OBJECT_LOAD_STRATEGIES = [...self::LOAD_STRATEGIES, LoadByField::STRATEGY];
 
     /**
      * Per operator its settings: a list of the values allowed, or null for any text.
@@ -53,7 +55,13 @@ final class TransformationAllowList
         self::REPLACE => ['search' => null, 'replace' => null],
         self::MAP_VALUES => ['original' => null, 'converted' => null],
         self::SPLIT => ['delimiter' => null],
-        self::LOAD_OBJECT => [self::LOAD_STRATEGY => self::LOAD_STRATEGIES],
+        // exact matches of published objects only: no partialMatch, no loadUnpublished
+        self::LOAD_OBJECT => [
+            self::LOAD_STRATEGY => self::OBJECT_LOAD_STRATEGIES,
+            LoadByField::CLASS_ID => null,
+            LoadByField::FIELD => null,
+            LoadByField::LANGUAGE => null,
+        ],
         self::LOAD_ASSET => [self::LOAD_STRATEGY => self::LOAD_STRATEGIES],
     ];
 

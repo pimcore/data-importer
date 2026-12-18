@@ -28,6 +28,8 @@ use Pimcore\Model\User;
  */
 class AdHocTransformationLoadTest extends Unit
 {
+    private const string NO_SUCH_ID = '999999999';
+
     // a 1×1 transparent PNG
     private const string PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAAS'
         . 'UVORK5CYII=';
@@ -67,7 +69,7 @@ class AdHocTransformationLoadTest extends Unit
             $this->results(
                 TransformationAllowList::LOAD_OBJECT,
                 'id',
-                [(string) $this->object->getId(), '999999999', '']
+                [(string) $this->object->getId(), self::NO_SUCH_ID, '']
             )
         );
         $this->assertSame(
@@ -79,11 +81,9 @@ class AdHocTransformationLoadTest extends Unit
     public function testAnAssetIsLoadedByItsIdAndByItsFullPath(): void
     {
         $path = $this->image->getRealFullPath();
+        $ids = [(string) $this->image->getId(), self::NO_SUCH_ID];
 
-        $this->assertSame(
-            [[$path], []],
-            $this->results(TransformationAllowList::LOAD_ASSET, 'id', [(string) $this->image->getId(), '999999999'])
-        );
+        $this->assertSame([[$path], []], $this->results(TransformationAllowList::LOAD_ASSET, 'id', $ids));
         $this->assertSame(
             [[$path], []],
             $this->results(TransformationAllowList::LOAD_ASSET, 'path', [$path, '/no/such/image.png'])
@@ -115,6 +115,25 @@ class AdHocTransformationLoadTest extends Unit
             [[$this->object->getRealFullPath()], [], []],
             array_map(static fn (AdHocImportTransformationCell $cell): array => $cell->getItems(), $cells)
         );
+    }
+
+    public function testAValueThatFindsNothingIsToldAsNotFoundAndAnEmptyOneIsNot(): void
+    {
+        $chain = $this->tester->grabService(TransformationChain::class);
+        $this->assertInstanceOf(TransformationChain::class, $chain);
+        $admin = new User();
+        $admin->setAdmin(true);
+
+        $result = $chain->run(
+            [(string) $this->object->getId(), self::NO_SUCH_ID, ''],
+            [TransformationAllowList::step(['type' => TransformationAllowList::LOAD_OBJECT], 1)],
+            [Types::DATA_OBJECT],
+            $admin
+        );
+
+        $notFound = static fn (AdHocImportTransformationCell $cell): bool => $cell->getNotFound();
+        $this->assertSame([false, true, false], array_map($notFound, $result->getSteps()[0]['values']));
+        $this->assertSame([false, true, false], array_map($notFound, $result->getResults()));
     }
 
     /**

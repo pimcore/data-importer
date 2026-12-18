@@ -27,7 +27,8 @@ jest.mock('@pimcore/studio-ui-bundle/modules/app', () => ({
   trackError: (...args: unknown[]) => mockTrackError(...args)
 }))
 jest.mock('../../data-importer-api-slice-enhanced', () => ({
-  useBundleDataImporterAdHocImportPreviewTransformationsMutation: () => [mockPreview]
+  useBundleDataImporterAdHocImportPreviewTransformationsMutation: () => [mockPreview],
+  useBundleDataImporterAdHocImportLoadByFieldOptionsQuery: () => ({ data: undefined })
 }))
 
 const mockTrackError = jest.fn()
@@ -35,7 +36,7 @@ const mockPreview = jest.fn()
 
 type Answer = BundleDataImporterAdHocImportTransformationResponse
 
-const cell = (...items: string[]): Answer['values'][number] => ({ items, failed: false })
+const cell = (...items: string[]): Answer['values'][number] => ({ items, failed: false, notFound: false })
 
 const answer = (given: Partial<Answer> = {}): Answer => ({
   values: [cell(' Chair '), cell(), cell('x')],
@@ -68,6 +69,7 @@ const Harness = ({ given, withField }: { given: Partial<MappingRow>, withField: 
 
   return (
     <TransformationsEditor
+      classId="PROD"
       field={ withField }
       onChange={ setSteps }
       preview={ preview }
@@ -138,7 +140,7 @@ describe('the transformations of a column', () => {
     mockPreview.mockResolvedValue({
       data: answer({
         steps: [{ type: 'trim', resultType: 'default', error: null, values: [cell('Chair'), cell(), cell('x')] }],
-        results: [cell('Chair'), cell(), { items: [], failed: true }],
+        results: [cell('Chair'), cell(), { items: [], failed: true, notFound: false }],
         conversion: 'numeric'
       })
     })

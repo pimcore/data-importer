@@ -552,6 +552,12 @@ data-importer.ad-hoc-import.transformations.split.delimiter: Separator
 data-importer.ad-hoc-import.transformations.load.strategy: Find by
 data-importer.ad-hoc-import.transformations.load.strategy.id: ID
 data-importer.ad-hoc-import.transformations.load.strategy.path: Full path
+data-importer.ad-hoc-import.transformations.load.strategy.attribute: By field
+data-importer.ad-hoc-import.transformations.load.class: Class
+data-importer.ad-hoc-import.transformations.load.field: Field
+data-importer.ad-hoc-import.transformations.load.field.key: Key
+data-importer.ad-hoc-import.transformations.load.language: Language
+data-importer.ad-hoc-import.transformations.load.field-missing: Choose the field to find the objects by.
 data-importer.ad-hoc-import.transformations.step-error: This transformation cannot take the values of the one before it.
 data-importer.ad-hoc-import.transformations.does-not-fit: 'The values cannot go into {{field}} yet. Add a transformation that leads there, or choose another field.'
 data-importer.ad-hoc-import.transformations.conversion.numeric: Converted to a number for the field.
@@ -566,6 +572,8 @@ data-importer.ad-hoc-import.transformations.conversion-short.gallery: gallery
 data-importer.ad-hoc-import.transformations.conversion-short.boolean: yes / no
 data-importer.ad-hoc-import.transformations.empty: (empty)
 data-importer.ad-hoc-import.transformations.failed: Cannot be converted
+data-importer.ad-hoc-import.transformations.not-found: Not found
+data-importer.ad-hoc-import.transformations.not-all-found: '(not all found)'
 data-importer.ad-hoc-import.check.object-id: Data object ID
 data-importer.ad-hoc-import.check.key: Key
 data-importer.ad-hoc-import.check.column.row: Row

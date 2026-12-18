@@ -13,11 +13,11 @@ import { createStyles, useTranslation } from '@pimcore/studio-ui-bundle/app'
 import { Skeleton } from '@pimcore/studio-ui-bundle/components'
 import { fitsField, type MappingField, type MappingRow } from './mapping-state'
 import {
-  cellText,
   firstValueRow,
   type TransformationAnswer,
   type TransformationPreview
 } from './transformations-editor'
+import { cellText } from './cell-text'
 
 const CONVERSION = 'data-importer.ad-hoc-import.transformations.conversion-short'
 const NEEDS_TRANSFORMATION = 'data-importer.ad-hoc-import.mapping.needs-transformation'
@@ -70,9 +70,28 @@ export const storedValueOf = (t: ReturnType<typeof useTranslation>['t'], answer:
 
   return {
     text: cellText(t, result),
-    failed: !answer.fits || (result?.failed ?? false),
+    failed: !answer.fits || (result?.failed ?? false) || (result?.notFound ?? false),
     conversion: answer.conversion
   }
+}
+
+interface ShownValue {
+  text: string
+  title?: string
+  // red: the value does not go into its field as it is
+  failed: boolean
+}
+
+const shownValue = (t: ReturnType<typeof useTranslation>['t'], stored: StoredValue | null, reachesNothing: boolean, fits: boolean): ShownValue => {
+  if (stored === null || reachesNothing) {
+    return { text: t(NEEDS_TRANSFORMATION), title: t(NEEDS_TRANSFORMATION), failed: true }
+  }
+  if (!stored.failed) {
+    return { text: stored.text, failed: false }
+  }
+
+  // a value that fits but is not found or cannot be converted needs no other transformation
+  return { text: stored.text, title: fits ? stored.text : t(NEEDS_TRANSFORMATION), failed: true }
 }
 
 export interface StoredAsProps {
@@ -121,20 +140,16 @@ export const StoredAs = ({ row, field, preview: { answer, isLoading } }: StoredA
   if (stored === null && fits) {
     return null
   }
+  const value = shownValue(t, stored, reachesNothing, fits)
 
   return (
     <span className={ styles.cell }>
-      { stored === null || reachesNothing || stored.failed
-        ? (
-          // red: the value does not go into its field as it is
-          <span
-            className={ `${styles.value} ${styles.failed}` }
-            title={ t(NEEDS_TRANSFORMATION) }
-          >
-            { stored === null || reachesNothing ? t(NEEDS_TRANSFORMATION) : stored.text }
-          </span>
-          )
-        : <span className={ styles.value }>{ stored.text }</span> }
+      <span
+        className={ value.failed ? `${styles.value} ${styles.failed}` : styles.value }
+        title={ value.title }
+      >
+        { value.text }
+      </span>
       { step !== undefined && (
         <span className={ styles.conversion }>
           { t(NEEDS_STEP, { step: t(`data-importer.ad-hoc-import.transformations.type.${step}`), interpolation: { escapeValue: false } }) }

@@ -119,6 +119,10 @@ const enhancedApi = baseApi.enhanceEndpoints({
     bundleDataImporterAdHocImportLoadClassificationStoreKeys: {
       providesTags: []
     },
+    // what a relation field can find objects by changes with the classes only
+    bundleDataImporterAdHocImportLoadByFieldOptions: {
+      providesTags: []
+    },
     // a saved configuration changes what the list says about it
     bundleDataImporterAdHocImportListConfigurations: {
       providesTags: ['DataHubConfigs']
@@ -196,6 +200,7 @@ export const {
   useBundleDataImporterAdHocImportLoadMatchFieldsQuery,
   useBundleDataImporterAdHocImportLoadMappingMutation,
   useBundleDataImporterAdHocImportLoadClassificationStoreKeysQuery,
+  useBundleDataImporterAdHocImportLoadByFieldOptionsQuery,
   useBundleDataImporterAdHocImportListConfigurationsQuery,
   useBundleDataImporterAdHocImportPreviewTransformationsMutation,
   useBundleDataImporterAdHocImportPreviewStoredValuesMutation,

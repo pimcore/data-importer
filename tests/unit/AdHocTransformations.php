@@ -15,6 +15,7 @@ namespace Pimcore\Bundle\DataImporterBundle\Tests\unit;
 
 use Pimcore\Bundle\ApplicationLoggerBundle\ApplicationLogger;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\TransformationChain;
+use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\MappingApplicationScope;
 use Pimcore\Bundle\DataImporterBundle\Mapping\MappingConfiguration;
 use Pimcore\Bundle\DataImporterBundle\Mapping\MappingConfigurationFactory;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Operator\Factory\AsArray;
@@ -72,11 +73,19 @@ final class AdHocTransformations
             'boolean' => new Boolean($logger),
         ], array_flip($without));
         $operators = [...$operators, ...$replacing];
+        // the container hands its operators the scope the chain runs them in
+        $scope = new MappingApplicationScope();
+        foreach ($operators as $operator) {
+            if (method_exists($operator, 'setMappingApplicationScope')) {
+                $operator->setMappingApplicationScope($scope);
+            }
+        }
 
         return new TransformationChain(
             new MappingConfigurationFactory(new MappingConfiguration(), $operators, []),
             $types,
-            self::dataTypes()
+            self::dataTypes(),
+            $scope
         );
     }
 }
