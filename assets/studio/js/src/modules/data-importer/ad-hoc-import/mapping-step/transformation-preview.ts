@@ -86,7 +86,8 @@ export const useTransformationPreview = (
   useEffect(() => {
     if (field === undefined || source === null) {
       latest.current += 1
-      setAnswered({ answer: null, steps })
+      // the same state again, else each render would set a new one and render once more
+      setAnswered((last) => last.answer === null && sameSteps(last.steps, steps) ? last : { answer: null, steps })
       setIsLoading(false)
       return
     }
