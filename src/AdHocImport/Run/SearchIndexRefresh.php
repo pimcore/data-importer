@@ -13,39 +13,71 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\AdHocImport\Run;
 
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\WorkerMemory;
+use Pimcore\Bundle\GenericDataIndexBundle\SearchIndexAdapter\BulkOperationServiceInterface;
 use Pimcore\Bundle\GenericDataIndexBundle\SearchIndexAdapter\SearchIndexServiceInterface;
 use Pimcore\Bundle\GenericDataIndexBundle\Service\SearchIndex\GlobalIndexAliasServiceInterface;
+use Pimcore\Bundle\GenericDataIndexBundle\Service\SearchIndex\IndexService\IndexServiceInterface;
+use Pimcore\Bundle\StaticResolverBundle\Models\DataObject\ConcreteObjectResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The search index shows a saved object only after its next refresh: a folder opened right when the run ends
- * would list part of the rows. One refresh of every data object index, classes and folders, ends that wait.
+ * A save inside a transaction, as a Change Control merge does it, leaves the search index to its queue, which a busy
+ * worker may reach many seconds later: a folder opened when the run ends would list part of the rows. So the run's
+ * objects are written to the index here, those already there skipped by their checksum, and the index is refreshed.
  *
  * @internal
  */
 final readonly class SearchIndexRefresh implements SearchIndexRefreshInterface
 {
+    // objects loaded and sent to the index at a time: a large run must fit a worker's memory
+    private const int OBJECTS_PER_BULK = 200;
+
     public function __construct(
+        private IndexServiceInterface $index,
+        private BulkOperationServiceInterface $bulk,
         private SearchIndexServiceInterface $searchIndex,
         private GlobalIndexAliasServiceInterface $aliases,
+        private ConcreteObjectResolverInterface $objects,
+        private WorkerMemory $memory,
         private LoggerInterface $logger,
     ) {
     }
 
     public function refresh(RunRecord $run): void
     {
-        if ($run->updated + $run->created === 0) {
+        $ids = [...$run->updatedIds, ...$run->createdIds];
+        if ($ids === []) {
             return;
         }
 
         try {
+            foreach (array_chunk($ids, self::OBJECTS_PER_BULK) as $chunk) {
+                $this->indexChunk($chunk);
+            }
             $this->searchIndex->refreshIndex($this->aliases->getDataObjectAliasName());
-        } catch (\Throwable $throwable) { // NOSONAR php:S2221 the rows are saved: the index shows them a moment later
+        } catch (\Throwable $throwable) { // NOSONAR php:S2221 the rows are saved: the queue still indexes them
             $this->logger->warning(sprintf(
-                'Ad hoc import of %s, the search index could not be refreshed: %s',
+                'Ad hoc import of %s, its objects could not be written to the search index: %s',
                 $run->fileId,
                 $throwable->getMessage()
             ));
         }
+    }
+
+    /**
+     * @param list<int> $ids
+     */
+    private function indexChunk(array $ids): void
+    {
+        foreach ($ids as $id) {
+            // one deleted meanwhile is the queue's to take out
+            $object = $this->objects->getById($id, ['force' => true]);
+            if ($object !== null) {
+                $this->index->updateIndexData($object);
+            }
+        }
+        $this->bulk->commit();
+        $this->memory->release();
     }
 }

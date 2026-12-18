@@ -14,9 +14,18 @@ declare(strict_types=1);
 namespace Pimcore\Bundle\DataImporterBundle\Tests\unit;
 
 use Codeception\Test\Unit;
+use Doctrine\Persistence\ConnectionRegistry;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RunRecord;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\SearchIndexRefresh;
+use Pimcore\Bundle\DataImporterBundle\AdHocImport\WorkerMemory;
+use Pimcore\Bundle\GenericDataIndexBundle\SearchIndexAdapter\BulkOperationServiceInterface;
 use Pimcore\Bundle\GenericDataIndexBundle\SearchIndexAdapter\SearchIndexServiceInterface;
 use Pimcore\Bundle\GenericDataIndexBundle\Service\SearchIndex\GlobalIndexAliasServiceInterface;
+use Pimcore\Bundle\GenericDataIndexBundle\Service\SearchIndex\IndexService\IndexService;
+use Pimcore\Bundle\GenericDataIndexBundle\Service\SearchIndex\IndexService\IndexServiceInterface;
+use Pimcore\Bundle\StaticResolverBundle\Models\DataObject\ConcreteObjectResolverInterface;
+use Pimcore\Helper\LongRunningHelper;
+use Pimcore\Model\DataObject\Concrete;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
@@ -24,40 +33,114 @@ class AdHocSearchIndexRefreshTest extends Unit
 {
     private const string DATA_OBJECTS = 'pimcore_data-object';
 
-    public function testEveryDataObjectIndexIsRefreshedOnceForARunThatSavedObjects(): void
-    {
-        $searchIndex = $this->createMock(SearchIndexServiceInterface::class);
-        $searchIndex->expects($this->once())->method('refreshIndex')->with(self::DATA_OBJECTS)->willReturn([]);
+    private const string REFRESHED = 'refresh ' . self::DATA_OBJECTS;
 
-        (new SearchIndexRefresh($searchIndex, $this->aliases(), new NullLogger()))
-            ->refresh(AdHocRunFixtures::run(['updated' => 1, 'created' => 2]));
+    /** @var list<string> what reached the index, in order */
+    private array $calls = [];
+
+    public function testTheRunsObjectsAreWrittenToTheIndexThenItIsRefreshed(): void
+    {
+        $this->refresher()->refresh(self::run([11, 12], [77]));
+
+        $this->assertSame(['index 11', 'index 12', 'index 77', 'commit', self::REFRESHED], $this->calls);
+    }
+
+    public function testALargeRunIsSentInParts(): void
+    {
+        $this->refresher()->refresh(self::run(range(1, 450), []));
+
+        $this->assertCount(3, array_keys($this->calls, 'commit', true), 'two hundred objects at a time');
+        $this->assertSame(self::REFRESHED, $this->calls[array_key_last($this->calls)]);
+    }
+
+    public function testAnObjectDeletedMeanwhileIsLeftOut(): void
+    {
+        $this->refresher(gone: [12])->refresh(self::run([11, 12], []));
+
+        $this->assertSame(['index 11', 'commit', self::REFRESHED], $this->calls);
     }
 
     public function testARunThatSavedNothingLeavesTheIndexAlone(): void
     {
-        $searchIndex = $this->createMock(SearchIndexServiceInterface::class);
-        $searchIndex->expects($this->never())->method('refreshIndex');
+        $this->refresher()->refresh(self::run([], []));
 
-        (new SearchIndexRefresh($searchIndex, $this->aliases(), new NullLogger()))
-            ->refresh(AdHocRunFixtures::run(['failed' => 3]));
+        $this->assertSame([], $this->calls);
     }
 
-    public function testAnIndexThatCannotBeRefreshedLeavesTheRunToEndAndIsLogged(): void
+    public function testAnIndexThatCannotBeReachedLeavesTheRunToEndAndIsLogged(): void
     {
-        $searchIndex = $this->createStub(SearchIndexServiceInterface::class);
-        $searchIndex->method('refreshIndex')->willThrowException(new \RuntimeException('cluster unreachable'));
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects($this->once())->method('warning')->with($this->stringContains('cluster unreachable'));
 
-        (new SearchIndexRefresh($searchIndex, $this->aliases(), $logger))
-            ->refresh(AdHocRunFixtures::run(['updated' => 1]));
+        $this->refresher(logger: $logger, failing: true)->refresh(self::run([11], []));
     }
 
-    private function aliases(): GlobalIndexAliasServiceInterface
-    {
+    /**
+     * @param list<int> $gone
+     */
+    private function refresher(
+        array $gone = [],
+        ?LoggerInterface $logger = null,
+        bool $failing = false
+    ): SearchIndexRefresh {
+        $calls = &$this->calls;
+
+        $index = $this->createStub(IndexServiceInterface::class);
+        $index->method('updateIndexData')->willReturnCallback(
+            static function (Concrete $object) use (&$calls, $failing): IndexService {
+                if ($failing) {
+                    throw new \RuntimeException('cluster unreachable');
+                }
+                $calls[] = 'index ' . $object->getId();
+
+                // final, and only returned for chaining
+                return (new \ReflectionClass(IndexService::class))->newInstanceWithoutConstructor();
+            }
+        );
+        $bulk = $this->createStub(BulkOperationServiceInterface::class);
+        $bulk->method('commit')->willReturnCallback(static function () use (&$calls): void {
+            $calls[] = 'commit';
+        });
+        $searchIndex = $this->createStub(SearchIndexServiceInterface::class);
+        $searchIndex->method('refreshIndex')->willReturnCallback(static function (string $name) use (&$calls): array {
+            $calls[] = 'refresh ' . $name;
+
+            return [];
+        });
         $aliases = $this->createStub(GlobalIndexAliasServiceInterface::class);
         $aliases->method('getDataObjectAliasName')->willReturn(self::DATA_OBJECTS);
 
-        return $aliases;
+        $objects = $this->createStub(ConcreteObjectResolverInterface::class);
+        $objects->method('getById')->willReturnCallback(function (int $id) use ($gone): ?Concrete {
+            if (in_array($id, $gone, true)) {
+                return null;
+            }
+            $object = $this->createStub(Concrete::class);
+            $object->method('getId')->willReturn($id);
+
+            return $object;
+        });
+
+        $helper = new LongRunningHelper($this->createStub(ConnectionRegistry::class));
+        $helper->setLogger(new NullLogger());
+
+        return new SearchIndexRefresh(
+            $index,
+            $bulk,
+            $searchIndex,
+            $aliases,
+            $objects,
+            new WorkerMemory($helper),
+            $logger ?? new NullLogger()
+        );
+    }
+
+    /**
+     * @param list<int> $updated
+     * @param list<int> $created
+     */
+    private static function run(array $updated, array $created): RunRecord
+    {
+        return AdHocRunFixtures::run()->withObjects($updated, $created);
     }
 }
