@@ -70,32 +70,59 @@ describe('withWriteIfSourceIsEmpty', () => {
 
 describe('defaultWriteSettings', () => {
   // What `getDefaultSettings()` of both classification store dynamic types spreads on a
-  // target-type change, so selecting either target also puts the entry under the control.
+  // target-type change, so selecting either target also puts the entry under both controls.
   it('keeps the effective legacy value of the target it switches to', () => {
     expect(defaultWriteSettings({}, 'classificationstoreBatch')).toEqual({
       [WRITE_IF_SOURCE_IS_EMPTY_CONFIGURED]: true,
-      writeIfSourceIsEmpty: false
+      writeIfSourceIsEmpty: false,
+      [WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED]: true,
+      writeIfTargetIsNotEmpty: true
     })
 
     expect(defaultWriteSettings({}, 'classificationstore')).toEqual({
       [WRITE_IF_SOURCE_IS_EMPTY_CONFIGURED]: true,
-      writeIfSourceIsEmpty: true
+      writeIfSourceIsEmpty: true,
+      [WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED]: true,
+      writeIfTargetIsNotEmpty: true
     })
   })
 
   it('keeps a value already decided for the entry', () => {
-    const marked = { [WRITE_IF_SOURCE_IS_EMPTY_CONFIGURED]: true, writeIfSourceIsEmpty: false }
+    const marked = {
+      [WRITE_IF_SOURCE_IS_EMPTY_CONFIGURED]: true,
+      writeIfSourceIsEmpty: false,
+      [WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED]: true,
+      writeIfTargetIsNotEmpty: false
+    }
+    const settings = defaultWriteSettings(marked, 'classificationstore')
 
-    expect(defaultWriteSettings(marked, 'classificationstore')?.writeIfSourceIsEmpty).toBe(false)
+    expect(settings?.writeIfSourceIsEmpty).toBe(false)
+    expect(settings?.writeIfTargetIsNotEmpty).toBe(false)
   })
 
-  it('decides nothing about the target option, whose value it carries across out of force', () => {
-    // the `false` of a Direct entry the target type was changed on stays stored and stays out of
-    // force: no control of either classification store target wrote it
+  it('pins the target option the way it pins the source one, at the value the panel shows', () => {
+    // the `false` of a Direct entry the target type was changed on was never decided on either of
+    // these panels, so it is stored as the `true` the panel shows and the import performs
     const settings = defaultWriteSettings({ writeIfTargetIsNotEmpty: false }, 'classificationstore')
 
-    expect(settings?.[WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED]).toBeUndefined()
+    expect(settings?.[WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED]).toBe(true)
+    expect(settings?.writeIfTargetIsNotEmpty).toBe(true)
     expect(resolveWriteIfTargetIsNotEmpty(settings)).toBe(true)
+  })
+
+  it('leaves no option carried across unmarked, on either target', () => {
+    // nothing stays stored out of force: the backend reads a marker for each option, and an entry
+    // authored from here on carries both
+    const carried = { fieldName: 'csField', writeIfSourceIsEmpty: true, writeIfTargetIsNotEmpty: false }
+
+    for (const target of ['classificationstore', 'classificationstoreBatch'] as const) {
+      const settings = defaultWriteSettings(carried, target)
+
+      expect(settings?.[WRITE_IF_SOURCE_IS_EMPTY_CONFIGURED]).toBe(true)
+      expect(settings?.[WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED]).toBe(true)
+      expect(settings?.writeIfTargetIsNotEmpty).toBe(true)
+      expect(settings?.writeIfSourceIsEmpty).toBe(resolveWriteIfSourceIsEmpty(carried, target))
+    }
   })
 })
 

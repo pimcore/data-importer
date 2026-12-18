@@ -148,13 +148,13 @@ log names the key and says that the engine of the store has to be changed.
 ### When the Write Settings Take Effect
 
 On the two classification store targets each of the two write settings is only in force on a mapping entry for which it
-has been decided, and that decision is recorded per setting: for **Write If Source Is Empty** the first time its control
-is changed or the target type is selected, for **Write If Target Is Not Empty** the first time its own control is
-changed. Until then the entry keeps the behaviour it had before the setting reached these targets, whatever its stored
-value says: both targets write a key that already holds a value, the `Classification Store` target writes every value
-including empty ones, and `Classification Store Batch` drops every empty value before writing and does not activate the
-group of an entry whose values are all empty. Two entries with identical-looking settings therefore import differently
-depending on whether that decision has been recorded.
+has been decided, and that decision is recorded per setting, the first time the setting's own control is changed or one
+of the two targets is selected as the target type. An entry stored before either setting reached these targets therefore
+carries no decision, and keeps the behaviour it had then whatever its stored value says: both targets write a key that
+already holds a value, the `Classification Store` target writes every value including empty ones, and
+`Classification Store Batch` drops every empty value before writing and does not activate the group of an entry whose
+values are all empty. Two entries with identical-looking settings therefore import differently depending on whether that
+decision has been recorded.
 
 Open the mapping entry, set the control to what the import should do and save the configuration to put it in force.
 

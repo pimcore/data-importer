@@ -22,10 +22,12 @@ namespace Pimcore\Bundle\DataImporterBundle\Mapping\DataTarget;
  * whatever the key holds, which is what they did before the setting reached them.
  *
  * The stored value alone cannot stand for that decision: every mapping item is created carrying a
- * `writeIfTargetIsNotEmpty`, `Direct`'s own switch writes `false` into it, and a change of the target
- * type to either classification store target carries that `false` across unchanged. So an entry can
- * hold a `false` that no control of these two targets ever wrote, and honouring it would silently stop
- * such an entry from writing keys that already hold a value.
+ * `writeIfTargetIsNotEmpty`, `Direct`'s own switch writes `false` into it, and before the setting
+ * reached these targets a change of the target type carried that `false` across unchanged. So an entry
+ * stored then can hold a `false` that no control of these two targets ever wrote, and honouring it
+ * would silently stop such an entry from writing keys that already hold a value. Selecting either
+ * target now stores the marker and the effective value together, so the marker guards only those
+ * already-stored entries.
  *
  * @internal
  */

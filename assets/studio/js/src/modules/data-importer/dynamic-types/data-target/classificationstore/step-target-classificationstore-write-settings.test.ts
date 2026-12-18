@@ -164,8 +164,8 @@ describe('StepTargetClassificationstoreWriteSettings', () => {
   it.each(['classificationstore', 'classificationstoreBatch'] as const)(
     'shows a %s entry whose stored target value was never decided here as on',
     (target) => {
-      // a `false` carried across from Direct by a target-type change is not in force on these two
-      // targets, so showing it would state the opposite of what the import does
+      // a `false` an entry stored before this version carries from Direct is not in force on these
+      // two targets, so showing it would state the opposite of what the import does
       expect(theTargetSwitch(control({ writeIfTargetIsNotEmpty: false }, target)).checked).toBe(true)
     }
   )
