@@ -15,6 +15,7 @@ import { type MappingField, type TransformationStep } from './mapping-state'
 import { DEFAULT_SETTINGS, stepErrorKey, TransformationSettings } from './transformation-settings'
 import { cellText } from './cell-text'
 import { firstValueRow, hasSameOperators, isCurrent, isPending, type TransformationPreview } from './transformation-preview'
+import { useSteadyLoading } from './use-steady-loading'
 
 // the column's preview, as the other parts of the mapping step take it from here
 export * from './transformation-preview'
@@ -107,7 +108,9 @@ export const TransformationsEditor = ({ classId, field, steps, preview, onChange
   // an answer for other operators tells nothing about these: not their values, errors or what may come next
   const sameOperators = hasSameOperators(preview, steps)
   const pending = isPending(preview, steps)
-  const dimmed = current ? undefined : styles.pending
+  const dimmed = useSteadyLoading(!current) ? styles.pending : undefined
+  // while the answer for changed steps is under way, what the last one said stays in its place: the panel keeps its height
+  const lastSaid = sameOperators || pending
 
   return (
     <Flex
@@ -123,7 +126,9 @@ export const TransformationsEditor = ({ classId, field, steps, preview, onChange
         vertical
       >
         { steps.map((step, position) => {
-          const error = sameOperators ? answer?.steps[position]?.error : undefined
+          // the same step at its place keeps what the last answer said of it until the new one comes
+          const sameStep = sameOperators || (pending && preview.answeredSteps?.[position]?.type === step.type)
+          const error = sameStep ? answer?.steps[position]?.error : undefined
           const value = sameOperators ? answer?.steps[position]?.values[firstValueRow(answer)] : undefined
 
           return (
@@ -219,7 +224,7 @@ export const TransformationsEditor = ({ classId, field, steps, preview, onChange
         </>
       ) }
 
-      { answer !== null && sameOperators && !answer.fits && (
+      { answer !== null && lastSaid && !answer.fits && (
         <Alert
           className={ dimmed }
           message={ t(`${PREFIX}.does-not-fit`, { field: field.title, interpolation: { escapeValue: false } }) }
@@ -227,7 +232,7 @@ export const TransformationsEditor = ({ classId, field, steps, preview, onChange
           type="warning"
         />
       ) }
-      { sameOperators && answer?.conversion !== null && answer?.conversion !== undefined && (
+      { lastSaid && answer?.conversion !== null && answer?.conversion !== undefined && (
         <Text
           className={ dimmed }
           type="secondary"

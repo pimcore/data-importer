@@ -24,6 +24,7 @@ import {
   type TransformationSource,
   useTransformationPreview
 } from './transformations-editor'
+import { useSteadyLoading } from './use-steady-loading'
 import { cellText } from './cell-text'
 
 const PANEL = 'data-importer.ad-hoc-import.mapping.panel'
@@ -46,8 +47,9 @@ const ValueChain = ({ row, field, steps, preview }: ValueChainProps): React.JSX.
   // one chip per step as it stands; an answer for other operators has no value for them
   const answer = hasSameOperators(preview, steps) ? preview.answer : null
   const loading = isPending(preview, steps)
+  const dimmed = useSteadyLoading(loading)
   // what was shown before, dimmed while the value for the changed steps is under way
-  const pending = (className: string): string => loading ? `${className} ${styles.pending}` : className
+  const pending = (className: string): string => dimmed ? `${className} ${styles.pending}` : className
   const valueRow = firstValueRow(answer)
   const result = answer?.results[valueRow]
   const chip = (cell: TransformationCell | undefined): React.JSX.Element => {

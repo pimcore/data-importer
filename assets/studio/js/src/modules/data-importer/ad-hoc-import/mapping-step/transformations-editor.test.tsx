@@ -326,6 +326,27 @@ describe('the transformations of a column', () => {
     expect(screen.queryByRole('button', { name: /^\+ / })).toBeNull()
   })
 
+  it('keeps what the last answer said in its place while the one for an added step is under way', async () => {
+    mockPreview.mockResolvedValue({
+      data: answer({
+        steps: [{ type: 'loadAsset', resultType: 'asset', error: 'Not found', values: [cell()] }],
+        fits: false,
+        resultType: null,
+        results: [],
+        offered: ['trim']
+      })
+    })
+    renderEditor({ transformations: [{ type: 'loadAsset', settings: { loadStrategy: 'path' } }] })
+    await settle()
+    const said = screen.getAllByRole('alert').map((alert) => alert.textContent)
+    expect(said).toHaveLength(2)
+
+    addStep('Trim')
+
+    // the panel keeps its height: nothing goes before the new answer says so
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual(said)
+  })
+
   it('says when the lists of map values differ in length', async () => {
     mockPreview.mockResolvedValue({
       data: answer({
