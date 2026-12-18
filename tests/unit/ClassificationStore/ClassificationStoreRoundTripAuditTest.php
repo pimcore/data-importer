@@ -92,13 +92,31 @@ class ClassificationStoreRoundTripAuditTest extends Unit
      * covered by the mapping it lands in and not by an edit here. Where a key type is named by more than
      * one result type, the first of these wins, so that one triple carries one operator pass.
      *
+     * The two quantity value operators carry the `static` unit source, which is the only one a source of
+     * ONE column can carry at all: `QuantityValue::evaluateReturnType()` refuses every input type but
+     * `array` unless the unit source is static, and a single source column is `default`
+     * (`ImportProcessingService::evaluateTransformationResultDataType()`). It is also the only one that
+     * reads a one-column probe: `id` and `abbr` take the pair out of an array, and
+     * `QuantityValueUnitSourceTrait::extractValueAndUnitId()` answers `[null, null]` for a scalar -
+     * out of which `Operator\Factory\InputQuantityValue::process()` still builds an `InputQuantityValue`
+     * that holds nothing, where its sibling returns null (`Operator\Factory\QuantityValue.php:35-38`).
+     * A key holding that object holds no value by `AbstractQuantityValue::isEmpty()`, the rule `Direct`
+     * and both targets ask, so the overwrite assertions below would hold an object against the empty key
+     * the import leaves. See item 7 of the audit document.
+     *
      * @var array<string, array{type: string, settings: array<string, mixed>}>
      */
     private const OPERATORS_BY_RESULT_TYPE = [
         TransformationDataTypeService::NUMERIC => ['type' => 'numeric', 'settings' => []],
         TransformationDataTypeService::DATE => ['type' => 'date', 'settings' => ['format' => 'Y-m-d']],
-        TransformationDataTypeService::QUANTITY_VALUE => ['type' => 'quantityValue', 'settings' => []],
-        TransformationDataTypeService::INPUT_QUANTITY_VALUE => ['type' => 'inputQuantityValue', 'settings' => []],
+        TransformationDataTypeService::QUANTITY_VALUE => [
+            'type' => 'quantityValue',
+            'settings' => ['unitSourceSelect' => 'static'],
+        ],
+        TransformationDataTypeService::INPUT_QUANTITY_VALUE => [
+            'type' => 'inputQuantityValue',
+            'settings' => ['unitSourceSelect' => 'static'],
+        ],
         TransformationDataTypeService::RGBA_COLOR => ['type' => 'asColor', 'settings' => []],
         TransformationDataTypeService::COUNTRY_ARRAY => ['type' => 'asCountries', 'settings' => []],
         TransformationDataTypeService::DEFAULT_ARRAY => ['type' => 'asArray', 'settings' => []],
@@ -270,7 +288,7 @@ class ClassificationStoreRoundTripAuditTest extends Unit
             static fn (string $item): bool => preg_match('/^\d+\. /', $item) === 1
         ));
 
-        static::assertCount(4, $items, 'the follow-up list is items 3 to 6');
+        static::assertCount(5, $items, 'the follow-up list is items 3 to 7');
         foreach ($items as $item) {
             static::assertMatchesRegularExpression(
                 '/\*\*(Resolved here|Not fixed here):\*\*/',

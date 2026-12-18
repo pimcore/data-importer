@@ -29,7 +29,10 @@ Each triple is run twice, and the pass is a column of the verdict table:
   bundle ships for a transformation result type the key's own type is named by
   (`TransformationDataTypeService`, asked at runtime). A key type no shipped operator produces a value
   for has no row for this pass. In a batch entry the operator produces the VALUE of the key, which the
-  entry then carries under the key's token — an operator does not produce the entry's own array.
+  entry then carries under the key's token — an operator does not produce the entry's own array. Each
+  operator is configured the way a source of **one column** can configure it: the two quantity value
+  operators therefore carry the `static` unit source, because `evaluateReturnType()` of both refuses
+  every input type but `array` otherwise, and one source column is `default`. See item 7.
 
 Both overwrite options are asserted on the operator-produced value, one test each:
 
@@ -409,3 +412,24 @@ variant with a warning, and asking them here would drop that value instead. Asse
    offered for what its delegate produces — without it a `multiValue` key is offered for no
    transformation result type at all, because `multiValue` is no transformation target type's field
    type. Both are pinned by `ClassificationStoreKeyListTest`.
+7. *`Operator\Factory\InputQuantityValue` builds a quantity value out of an input it read as nothing,
+   where `Operator\Factory\QuantityValue` returns null.* With a non-static unit source both operators
+   read the `[value, unit]` pair out of an array, and
+   `QuantityValueUnitSourceTrait::extractValueAndUnitId()` answers `[null, null]` for anything that is
+   not one (`src/Mapping/Operator/Factory/QuantityValueUnitSourceTrait.php:64-66`).
+   `QuantityValue::process()` then returns null for a pair carrying neither a quantity nor a unit
+   (`src/Mapping/Operator/Factory/QuantityValue.php:35-38`) — the rule
+   `ClassificationstoreBatch::buildKeyValue()` applies to the same pair shape inside an entry — while
+   `InputQuantityValue::process()` has no such test and answers `new InputQuantityValue(null, null)`.
+   That object is a value to every caller that tests for null and no value at all to
+   `AbstractQuantityValue::isEmpty()` — `empty($data->getValue()) && empty($data->getUnitId())`
+   (`models/DataObject/ClassDefinition/Data/AbstractQuantityValue.php:305-312`) — which is the rule
+   `Direct` and both classification store targets ask of a key before skipping a write. A key holding
+   one is therefore judged to hold nothing and is written over with `Write If Target Is Not Empty`
+   off, which is the correct answer to the question as asked. It is what this audit's operator pass
+   held for an `inputQuantityValue` key until the pass was configured with the `static` unit source a
+   one-column probe can carry.
+   **Not fixed here:** returning null there changes what every import through that operator writes,
+   `Direct` entries included, and no stored mapping can reach the case — a single source column is
+   `default` and `InputQuantityValue::evaluateReturnType()` refuses that input type unless the unit
+   source is static, where the scalar IS read. The asymmetry is recorded, not shipped.
