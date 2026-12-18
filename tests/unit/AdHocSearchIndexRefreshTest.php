@@ -40,14 +40,14 @@ class AdHocSearchIndexRefreshTest extends Unit
 
     public function testTheRunsObjectsAreWrittenToTheIndexThenItIsRefreshed(): void
     {
-        $this->refresher()->refresh(self::run([11, 12], [77]));
+        $this->refresher()->refresh(self::runWith([11, 12], [77]));
 
         $this->assertSame(['index 11', 'index 12', 'index 77', 'commit', self::REFRESHED], $this->calls);
     }
 
     public function testALargeRunIsSentInParts(): void
     {
-        $this->refresher()->refresh(self::run(range(1, 450), []));
+        $this->refresher()->refresh(self::runWith(range(1, 450), []));
 
         $this->assertCount(3, array_keys($this->calls, 'commit', true), 'two hundred objects at a time');
         $this->assertSame(self::REFRESHED, $this->calls[array_key_last($this->calls)]);
@@ -55,14 +55,14 @@ class AdHocSearchIndexRefreshTest extends Unit
 
     public function testAnObjectDeletedMeanwhileIsLeftOut(): void
     {
-        $this->refresher(gone: [12])->refresh(self::run([11, 12], []));
+        $this->refresher(gone: [12])->refresh(self::runWith([11, 12], []));
 
         $this->assertSame(['index 11', 'commit', self::REFRESHED], $this->calls);
     }
 
     public function testARunThatSavedNothingLeavesTheIndexAlone(): void
     {
-        $this->refresher()->refresh(self::run([], []));
+        $this->refresher()->refresh(self::runWith([], []));
 
         $this->assertSame([], $this->calls);
     }
@@ -72,7 +72,7 @@ class AdHocSearchIndexRefreshTest extends Unit
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects($this->once())->method('warning')->with($this->stringContains('cluster unreachable'));
 
-        $this->refresher(logger: $logger, failing: true)->refresh(self::run([11], []));
+        $this->refresher(logger: $logger, failing: true)->refresh(self::runWith([11], []));
     }
 
     /**
@@ -89,7 +89,7 @@ class AdHocSearchIndexRefreshTest extends Unit
         $index->method('updateIndexData')->willReturnCallback(
             static function (Concrete $object) use (&$calls, $failing): IndexService {
                 if ($failing) {
-                    throw new \RuntimeException('cluster unreachable');
+                    throw new \UnexpectedValueException('cluster unreachable');
                 }
                 $calls[] = 'index ' . $object->getId();
 
@@ -139,7 +139,7 @@ class AdHocSearchIndexRefreshTest extends Unit
      * @param list<int> $updated
      * @param list<int> $created
      */
-    private static function run(array $updated, array $created): RunRecord
+    private static function runWith(array $updated, array $created): RunRecord
     {
         return AdHocRunFixtures::run()->withObjects($updated, $created);
     }
