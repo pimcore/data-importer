@@ -17,7 +17,6 @@ use Codeception\Test\Unit;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\DirectRowWriter;
 use Pimcore\Bundle\DataImporterBundle\AdHocImport\Run\RowWrite;
 use Pimcore\Bundle\DataImporterBundle\Event\DataObject\PostSaveEvent;
-use Pimcore\Bundle\GenericDataIndexBundle\Service\SearchIndex\IndexQueue\SynchronousProcessingServiceInterface;
 use Pimcore\Model\DataObject\Concrete;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -47,7 +46,7 @@ class AdHocDirectRowWriterTest extends Unit
             $seen = $event;
         });
 
-        (new DirectRowWriter($events, new NullLogger(), self::searchIndex()))->write(
+        (new DirectRowWriter($events, new NullLogger(), AdHocRunFixtures::searchIndex()))->write(
             new RowWrite($object, ['sku' => 'SKU-1'], false, AdHocRunFixtures::user())
         );
 
@@ -63,7 +62,7 @@ class AdHocDirectRowWriterTest extends Unit
         $object->expects($this->once())->method('setUserOwner')->with(AdHocRunFixtures::USER_ID)->willReturnSelf();
         $object->method('setUserModification')->willReturnSelf();
 
-        (new DirectRowWriter(new EventDispatcher(), new NullLogger(), self::searchIndex()))
+        (new DirectRowWriter(new EventDispatcher(), new NullLogger(), AdHocRunFixtures::searchIndex()))
             ->write(new RowWrite($object, [], true, AdHocRunFixtures::user()));
     }
 
@@ -80,7 +79,7 @@ class AdHocDirectRowWriterTest extends Unit
         $write = new RowWrite($object, [], false, AdHocRunFixtures::user());
 
         $this->expectException(\RuntimeException::class);
-        (new DirectRowWriter($events, new NullLogger(), self::searchIndex()))->write($write);
+        (new DirectRowWriter($events, new NullLogger(), AdHocRunFixtures::searchIndex()))->write($write);
     }
 
     public function testAListenerFailingAfterTheSaveLeavesTheRowSavedAndIsLogged(): void
@@ -99,13 +98,13 @@ class AdHocDirectRowWriterTest extends Unit
             $this->stringContains('search index is down')
         ));
 
-        (new DirectRowWriter($events, $logger, self::searchIndex()))
+        (new DirectRowWriter($events, $logger, AdHocRunFixtures::searchIndex()))
             ->write(new RowWrite($object, [], false, AdHocRunFixtures::user()));
     }
 
     public function testADirectRunHasNothingToOpenOrToFindOutAtTheEnd(): void
     {
-        $writer = new DirectRowWriter(new EventDispatcher(), new NullLogger(), self::searchIndex());
+        $writer = new DirectRowWriter(new EventDispatcher(), new NullLogger(), AdHocRunFixtures::searchIndex());
 
         $run = AdHocRunFixtures::run();
 
@@ -120,7 +119,7 @@ class AdHocDirectRowWriterTest extends Unit
 
     public function testAnObjectIsInTheSearchIndexOnceSavedAndTheWorkerKeepsItsWayAfterwards(): void
     {
-        $searchIndex = self::searchIndex();
+        $searchIndex = AdHocRunFixtures::searchIndex();
         $object = $this->createStub(Concrete::class);
         $object->method('setUserModification')->willReturnSelf();
         $indexedWhenSaved = null;
@@ -142,7 +141,7 @@ class AdHocDirectRowWriterTest extends Unit
 
     public function testAFailedSaveLeavesTheIndexingAsItWas(): void
     {
-        $searchIndex = self::searchIndex();
+        $searchIndex = AdHocRunFixtures::searchIndex();
         $object = $this->createStub(Concrete::class);
         $object->method('setUserModification')->willReturnSelf();
         $object->method('save')->willThrowException(new \RuntimeException('no'));
@@ -154,27 +153,5 @@ class AdHocDirectRowWriterTest extends Unit
         } catch (\RuntimeException) {
             $this->assertFalse($searchIndex->isEnabled());
         }
-    }
-
-    public static function searchIndex(): SynchronousProcessingServiceInterface
-    {
-        return new class() implements SynchronousProcessingServiceInterface {
-            private bool $enabled = false;
-
-            public function enable(): void
-            {
-                $this->enabled = true;
-            }
-
-            public function disable(): void
-            {
-                $this->enabled = false;
-            }
-
-            public function isEnabled(): bool
-            {
-                return $this->enabled;
-            }
-        };
     }
 }

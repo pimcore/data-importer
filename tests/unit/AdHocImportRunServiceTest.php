@@ -153,7 +153,7 @@ class AdHocImportRunServiceTest extends Unit
             $writer ?? new DirectRowWriter(
                 new EventDispatcher(),
                 new NullLogger(),
-                AdHocDirectRowWriterTest::searchIndex()
+                AdHocRunFixtures::searchIndex()
             ),
             AdHocRunFixtures::dryRunMessages(),
             $this->locks,

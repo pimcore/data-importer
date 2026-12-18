@@ -98,7 +98,7 @@ class AdHocBranchMergeTest extends Unit // NOSONAR php:S1200 a fake for every co
         $this->runs = AdHocRunFixtures::memoryStore();
         $this->branches = new AdHocFakeBranches();
         $this->locks = new LockFactory(new InMemoryStore());
-        $this->searchIndex = new AdHocSearchIndexRefreshSpy();
+        $this->searchIndex = AdHocRunFixtures::searchIndexRefresh();
 
         $source = tempnam(sys_get_temp_dir(), 'ad-hoc-branch');
         file_put_contents($source, "sku;name\nSKU-1;Chair\n");

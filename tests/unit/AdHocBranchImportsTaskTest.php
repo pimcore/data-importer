@@ -232,7 +232,7 @@ class AdHocBranchImportsTaskTest extends Unit
 
     public function testRowsGoIntoABranchOnlyWhenChangeControlIsInstalled(): void
     {
-        $direct = new DirectRowWriter(new EventDispatcher(), new NullLogger(), AdHocDirectRowWriterTest::searchIndex());
+        $direct = new DirectRowWriter(new EventDispatcher(), new NullLogger(), AdHocRunFixtures::searchIndex());
         $way = fn (?AdHocFakeBranches $branches): WriteWay => new WriteWay(
             $direct,
             new ObjectChanges(),

@@ -71,7 +71,7 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
         mkdir($this->storage);
         $this->files = AdHocCsvFiles::store($this->storage);
         $this->runs = AdHocRunFixtures::memoryStore();
-        $this->searchIndex = new AdHocSearchIndexRefreshSpy();
+        $this->searchIndex = AdHocRunFixtures::searchIndexRefresh();
     }
 
     protected function _after(): void
@@ -118,7 +118,7 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
         }
 
         $events = new EventDispatcher();
-        $writer ??= new DirectRowWriter($events, new NullLogger(), AdHocDirectRowWriterTest::searchIndex());
+        $writer ??= new DirectRowWriter($events, new NullLogger(), AdHocRunFixtures::searchIndex());
 
         return new RunProcessor(
             $this->runs,
@@ -908,7 +908,7 @@ class AdHocRunProcessorTest extends Unit // NOSONAR php:S1200 a fake for every c
             $user,
             [['sku' => 'SKU-1']]
         );
-        $writer = new DirectRowWriter($events, new NullLogger(), AdHocDirectRowWriterTest::searchIndex());
+        $writer = new DirectRowWriter($events, new NullLogger(), AdHocRunFixtures::searchIndex());
 
         $this->processor($plan, $user, writer: $writer)
             ->processRow($this->queue($fileId), AdHocRunFixtures::USER_ID, $this->item(0));
