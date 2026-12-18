@@ -77,7 +77,7 @@ const ValueChain = ({ row, field, steps, preview }: ValueChainProps): React.JSX.
       { answer?.conversion !== null && answer?.conversion !== undefined && field !== undefined && (
         <>
           <span aria-hidden>→</span>
-          <span className={ styles.chipConversion }>{ t(`data-importer.ad-hoc-import.transformations.conversion-short.${answer.conversion}`) }</span>
+          <span className={ pending(styles.chipConversion) }>{ t(`data-importer.ad-hoc-import.transformations.conversion-short.${answer.conversion}`) }</span>
         </>
       ) }
       <span aria-hidden>→</span>

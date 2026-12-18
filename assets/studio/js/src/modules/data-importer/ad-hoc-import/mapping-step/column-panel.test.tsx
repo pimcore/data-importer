@@ -16,7 +16,7 @@ import { type TransformationAnswer, type TransformationSource } from './transfor
 
 jest.mock('@pimcore/studio-ui-bundle/app', () => ({
   ...jest.requireActual<object>('../../../../../test/support/ad-hoc-import'),
-  createStyles: () => () => ({ styles: { chipFailed: 'failed', chipResult: 'result' } })
+  createStyles: () => () => ({ styles: { chipFailed: 'failed', chipResult: 'result', chipConversion: 'conversion', pending: 'pending' } })
 }))
 jest.mock('@pimcore/studio-ui-bundle/components', () => jest.requireActual<{ components: object }>('../../../../../test/support/ad-hoc-import').components)
 jest.mock('@pimcore/studio-ui-bundle/modules/app', () => ({
@@ -247,6 +247,21 @@ describe('the side panel of a column', () => {
       .map(({ textContent }) => textContent)
     expect(chips.indexOf('number')).toBeGreaterThan(chips.indexOf('Jacke'))
     expect(chips.indexOf('number')).toBeLessThan(chips.indexOf('Name (DE): 12.5'))
+  })
+
+  it('dims the conversion with the rest of the last answer while a slow one for changed settings is under way', async () => {
+    mockPreview.mockResolvedValueOnce({ data: answer({ conversion: 'numeric', results: [{ items: ['12.5'], failed: false, notFound: false }] }) })
+    const container = document.body.appendChild(document.createElement('div'))
+    renderPanel({}, container)
+    await settle()
+    expect(screen.getByText('number').className).toBe('conversion')
+
+    mockPreview.mockReturnValueOnce(new Promise(() => {}))
+    renderPanel({ row: { ...row, transformations: [{ type: 'trim', settings: { mode: 'left' } }] } }, container)
+    await settle()
+
+    expect(screen.getByText('number').className).toBe('conversion pending')
+    expect(screen.getByText('Name (DE): 12.5').className).toBe('result pending')
   })
 
   it('names no conversion when the value fits the field as it is', async () => {
