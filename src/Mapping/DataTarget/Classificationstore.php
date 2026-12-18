@@ -23,6 +23,7 @@ final class Classificationstore implements DataTargetInterface, ConfigNameAwareI
 {
     use ClassificationstoreKeyTrait;
     use WriteIfSourceIsEmptyTrait;
+    use WriteIfTargetIsNotEmptyTrait;
 
     /**
      * Without the opt-in marker this target writes every value, empty ones included.
@@ -51,6 +52,7 @@ final class Classificationstore implements DataTargetInterface, ConfigNameAwareI
         $this->keyReference = $keyReference;
         $this->language = $settings['language'] ?? null;
         $this->setWriteIfSourceIsEmptySettings($settings, self::WRITES_EMPTY_VALUES_WITHOUT_MARKER);
+        $this->setWriteIfTargetIsNotEmptySettings($settings);
     }
 
     /**
@@ -84,18 +86,21 @@ final class Classificationstore implements DataTargetInterface, ConfigNameAwareI
                 $keyId = (int) $this->keyReference->key;
             }
 
-            $this->writeKeyValue(
-                $classificationStore,
-                new ClassificationstoreKeySlot(
-                    $this->keyReference->token,
-                    $groupId,
-                    $keyId,
-                    $this->keyReference->variant,
-                    $this->resolveDefinition($relation)
-                ),
-                $data,
-                $this->resolveLanguage($element, $this->fieldName, $keyId, $this->language)
+            $slot = new ClassificationstoreKeySlot(
+                $this->keyReference->token,
+                $groupId,
+                $keyId,
+                $this->keyReference->variant,
+                $this->resolveDefinition($relation)
             );
+            $language = $this->resolveLanguage($element, $this->fieldName, $keyId, $this->language);
+
+            if (!$this->writeIfTargetIsNotEmpty
+                && $this->keyHoldsAValue($element, $classificationStore, $slot, $language)) {
+                return;
+            }
+
+            $this->writeKeyValue($classificationStore, $slot, $data, $language);
             $classificationStore->setActiveGroups($classificationStore->getActiveGroups() + [$groupId => true]);
         } else {
             throw new InvalidConfigurationException('Field ' . $this->fieldName . ' is not a classification store.');

@@ -10,9 +10,12 @@
 
 import {
   WRITE_IF_SOURCE_IS_EMPTY_CONFIGURED,
+  WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED,
   defaultWriteSettings,
   resolveWriteIfSourceIsEmpty,
-  withWriteIfSourceIsEmpty
+  resolveWriteIfTargetIsNotEmpty,
+  withWriteIfSourceIsEmpty,
+  withWriteIfTargetIsNotEmpty
 } from './classification-store-write-settings'
 
 describe('resolveWriteIfSourceIsEmpty', () => {
@@ -67,22 +70,82 @@ describe('withWriteIfSourceIsEmpty', () => {
 
 describe('defaultWriteSettings', () => {
   // What `getDefaultSettings()` of both classification store dynamic types spreads on a
-  // target-type change, so selecting either target also puts the entry under the control.
+  // target-type change, so selecting either target also puts the entry under both controls.
   it('keeps the effective legacy value of the target it switches to', () => {
     expect(defaultWriteSettings({}, 'classificationstoreBatch')).toEqual({
       [WRITE_IF_SOURCE_IS_EMPTY_CONFIGURED]: true,
-      writeIfSourceIsEmpty: false
+      writeIfSourceIsEmpty: false,
+      [WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED]: true,
+      writeIfTargetIsNotEmpty: true
     })
 
     expect(defaultWriteSettings({}, 'classificationstore')).toEqual({
       [WRITE_IF_SOURCE_IS_EMPTY_CONFIGURED]: true,
-      writeIfSourceIsEmpty: true
+      writeIfSourceIsEmpty: true,
+      [WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED]: true,
+      writeIfTargetIsNotEmpty: true
     })
   })
 
   it('keeps a value already decided for the entry', () => {
-    const marked = { [WRITE_IF_SOURCE_IS_EMPTY_CONFIGURED]: true, writeIfSourceIsEmpty: false }
+    const marked = {
+      [WRITE_IF_SOURCE_IS_EMPTY_CONFIGURED]: true,
+      writeIfSourceIsEmpty: false,
+      [WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED]: true,
+      writeIfTargetIsNotEmpty: false
+    }
+    const settings = defaultWriteSettings(marked, 'classificationstore')
 
-    expect(defaultWriteSettings(marked, 'classificationstore')?.writeIfSourceIsEmpty).toBe(false)
+    expect(settings?.writeIfSourceIsEmpty).toBe(false)
+    expect(settings?.writeIfTargetIsNotEmpty).toBe(false)
+  })
+
+  it('pins the target option the way it pins the source one, at the value the panel shows', () => {
+    // the `false` of a Direct entry the target type was changed on was never decided on either of
+    // these panels, so it is stored as the `true` the panel shows and the import performs
+    const settings = defaultWriteSettings({ writeIfTargetIsNotEmpty: false }, 'classificationstore')
+
+    expect(settings?.[WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED]).toBe(true)
+    expect(settings?.writeIfTargetIsNotEmpty).toBe(true)
+    expect(resolveWriteIfTargetIsNotEmpty(settings)).toBe(true)
+  })
+
+  it('leaves no option carried across unmarked, on either target', () => {
+    // nothing stays stored out of force: the backend reads a marker for each option, and an entry
+    // authored from here on carries both
+    const carried = { fieldName: 'csField', writeIfSourceIsEmpty: true, writeIfTargetIsNotEmpty: false }
+
+    for (const target of ['classificationstore', 'classificationstoreBatch'] as const) {
+      const settings = defaultWriteSettings(carried, target)
+
+      expect(settings?.[WRITE_IF_SOURCE_IS_EMPTY_CONFIGURED]).toBe(true)
+      expect(settings?.[WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED]).toBe(true)
+      expect(settings?.writeIfTargetIsNotEmpty).toBe(true)
+      expect(settings?.writeIfSourceIsEmpty).toBe(resolveWriteIfSourceIsEmpty(carried, target))
+    }
+  })
+})
+
+describe('resolveWriteIfTargetIsNotEmpty', () => {
+  it('shows what the target does while the marker is absent, not the stored value', () => {
+    expect(resolveWriteIfTargetIsNotEmpty({ writeIfTargetIsNotEmpty: false })).toBe(true)
+    expect(resolveWriteIfTargetIsNotEmpty({ fieldName: 'csField' })).toBe(true)
+  })
+
+  it('shows the stored value once the marker is present', () => {
+    const marked = { [WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED]: true, writeIfTargetIsNotEmpty: false }
+
+    expect(resolveWriteIfTargetIsNotEmpty(marked)).toBe(false)
+    expect(resolveWriteIfTargetIsNotEmpty({ [WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED]: true })).toBe(true)
+  })
+})
+
+describe('withWriteIfTargetIsNotEmpty', () => {
+  it('writes its own marker alongside the new value, and neither key of the other option', () => {
+    expect(withWriteIfTargetIsNotEmpty({ fieldName: 'csField' }, false)).toEqual({
+      fieldName: 'csField',
+      [WRITE_IF_TARGET_IS_NOT_EMPTY_CONFIGURED]: true,
+      writeIfTargetIsNotEmpty: false
+    })
   })
 })
