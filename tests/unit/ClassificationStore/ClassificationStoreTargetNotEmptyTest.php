@@ -417,6 +417,47 @@ class ClassificationStoreTargetNotEmptyTest extends Unit
     }
 
     /**
+     * AC12. The same of the variant slot the entry names, which states no exception to the inheritance
+     * rule: the qualified read walks the ancestors only while the ambient flag is on
+     * ({@see ClassificationstoreModel::getQualifiedItems()}) and it is off in an ordinary import, so the
+     * decision has to pin it from the class as the unqualified read does.
+     */
+    public function testAnInheritedVariantValueCountsAsHeldWhereTheClassAllowsInheritance(): void
+    {
+        $parent = $this->element(self::CLASS_NAME_INHERIT);
+        $this->singleKeyTarget([], self::KEY_VARIANT, null, null, '#' . self::VARIANT_METRIC)
+            ->assignData($parent, self::PRESET);
+        $parent->save();
+
+        foreach ([[false, [self::PRESET], []], [true, [self::IMPORTED], [self::IMPORTED]]] as [$write, $read, $own]) {
+            $child = $this->element(self::CLASS_NAME_INHERIT);
+            $child->setParent($parent);
+
+            $this->singleKeyTarget($this->decided($write), self::KEY_VARIANT, null, null, '#' . self::VARIANT_METRIC)
+                ->assignData($child, self::IMPORTED);
+
+            // the child's OWN variant slot, with inheritance suppressed: a skipped write leaves it empty,
+            // and reading it with inheritance on would answer the parent's value either way
+            static::assertSame(
+                $own,
+                DataObjectService::useInheritedValues(
+                    false,
+                    fn (): array => $this->variantValues(self::VARIANT_METRIC, $child)
+                ),
+                'the child\'s own variant slot, writeIfTargetIsNotEmpty ' . var_export($write, true)
+            );
+            static::assertSame(
+                $read,
+                DataObjectService::useInheritedValues(
+                    true,
+                    fn (): array => $this->variantValues(self::VARIANT_METRIC, $child)
+                ),
+                'what the child reads for the variant, writeIfTargetIsNotEmpty ' . var_export($write, true)
+            );
+        }
+    }
+
+    /**
      * The settings of an entry the control has been decided for: the switch's position and the marker
      * that puts it in force. A stored value without the marker is not in force, which
      * {@see self::testAStoredSettingWithoutItsMarkerImportsAsBefore()} covers.

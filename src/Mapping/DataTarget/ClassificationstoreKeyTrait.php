@@ -377,6 +377,18 @@ trait ClassificationstoreKeyTrait
      * relation key whose elements are all unpublished holds them, whatever the context the import runs
      * in hides, and the entry asked for that value to be kept.
      *
+     * Read with inherited values counting where the object's class allows inheritance and not read where
+     * it does not, which is the split
+     * {@see \Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\StoreGroupCheck::savedValue()} makes for
+     * the same question. Pinned here rather than per read, because both slots the question is asked of
+     * answer it from the ambient flag and neither may answer it from the request the import happens to
+     * run in: the unqualified read walks the chain in
+     * {@see ClassificationstoreModel::getLocalizedKeyValue()}, the qualified one in
+     * {@see ClassificationstoreModel::getQualifiedItems()}, and the flag defaults to off - so a variant
+     * left to it would judge an inherited value 'holds nothing' on a class that does inherit, and would
+     * reach the parent's value inside a request that has switched inheritance on for a class that does
+     * not.
+     *
      * @throws \Exception
      */
     private function keyHoldsAValue(
@@ -389,7 +401,10 @@ trait ClassificationstoreKeyTrait
         DataObject::setHideUnpublished(false);
 
         try {
-            return $this->slotHoldsAValue($element, $classificationStore, $slot, $language);
+            return DataObjectService::useInheritedValues(
+                $element instanceof Concrete && $element->getClass()->getAllowInherit(),
+                fn (): bool => $this->slotHoldsAValue($classificationStore, $slot, $language)
+            );
         } finally {
             DataObject::setHideUnpublished($hideUnpublished);
         }
@@ -401,7 +416,6 @@ trait ClassificationstoreKeyTrait
      * @throws \Exception
      */
     private function slotHoldsAValue(
-        ElementInterface $element,
         ClassificationstoreModel $classificationStore,
         ClassificationstoreKeySlot $slot,
         ?string $language
@@ -425,7 +439,7 @@ trait ClassificationstoreKeyTrait
             }
         }
 
-        $value = $this->unqualifiedKeyValue($element, $classificationStore, $slot, $language);
+        $value = $this->unqualifiedKeyValue($classificationStore, $slot, $language);
 
         return !$this->isEmptyKeyValue($value, $slot);
     }
@@ -433,17 +447,14 @@ trait ClassificationstoreKeyTrait
     /**
      * The value the unqualified slot holds: the one the write addresses, with the fallback language and
      * the default language both suppressed, as {@see \Pimcore\Bundle\DataImporterBundle\AdHocImport\FieldAccess::read()}
-     * reads a store key. Inherited values count where the object's class allows inheritance and are not
-     * read where it does not, which is the split
-     * {@see \Pimcore\Bundle\DataImporterBundle\AdHocImport\DryRun\StoreGroupCheck::savedValue()} makes for
-     * the same question.
+     * reads a store key. Inheritance is the read context {@see self::keyHoldsAValue()} pins, not this
+     * getter's own business.
      *
-     * One getter answers it for both: reading the items of a non-inheriting class instead would answer a
-     * different question of the same stored value, because the items carry a relation key as the stored
-     * descriptor until something resolves it, while the getter resolves it into its elements - so the
-     * same key would be judged held on one class and empty on another. Inheritance is switched off around
-     * the getter rather than left to the class flag, so that a class whose flag is set elsewhere cannot
-     * reach the parent's value through this read either.
+     * One getter answers it for both an inheriting and a non-inheriting class: reading the items of a
+     * non-inheriting class instead would answer a different question of the same stored value, because
+     * the items carry a relation key as the stored descriptor until something resolves it, while the
+     * getter resolves it into its elements - so the same key would be judged held on one class and empty
+     * on another.
      *
      * One consequence of reading the way a reader reads: a `calculatedValue` key is judged on its computed
      * value, as it is for `Direct`, which reads the current value of a class attribute through the plain
@@ -452,23 +463,18 @@ trait ClassificationstoreKeyTrait
      * @throws \Exception
      */
     private function unqualifiedKeyValue(
-        ElementInterface $element,
         ClassificationstoreModel $classificationStore,
         ClassificationstoreKeySlot $slot,
         ?string $language
     ): mixed {
         $language = ($language === null || $language === '') ? self::DEFAULT_LANGUAGE : $language;
-        $inheritValues = $element instanceof Concrete && $element->getClass()->getAllowInherit();
 
-        return DataObjectService::useInheritedValues(
-            $inheritValues,
-            static fn (): mixed => $classificationStore->getLocalizedKeyValue(
-                $slot->groupId,
-                $slot->keyId,
-                $language,
-                true,
-                true
-            )
+        return $classificationStore->getLocalizedKeyValue(
+            $slot->groupId,
+            $slot->keyId,
+            $language,
+            true,
+            true
         );
     }
 
