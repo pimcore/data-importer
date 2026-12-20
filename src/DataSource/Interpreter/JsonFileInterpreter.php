@@ -19,6 +19,7 @@ use JsonMachine\Exception\JsonMachineException;
 use JsonMachine\Items;
 use JsonMachine\JsonDecoder\ExtJsonDecoder;
 use Pimcore\Bundle\DataImporterBundle\Exception\InvalidConfigurationException;
+use Pimcore\Bundle\DataImporterBundle\Exception\InvalidInputException;
 use Pimcore\Bundle\DataImporterBundle\PimcoreDataImporterBundle;
 use Pimcore\Bundle\DataImporterBundle\Preview\Model\PreviewData;
 
@@ -39,7 +40,15 @@ class JsonFileInterpreter extends AbstractInterpreter
     {
         $content = file_get_contents($path);
 
-        return json_decode($this->prepareContent($content), true);
+        $data = json_decode($this->prepareContent($content), true);
+        if (!is_array($data)) {
+            // malformed JSON decodes to null and a JSON scalar to a string, number or bool: none of them holds records
+            throw new InvalidInputException(
+                json_last_error() !== JSON_ERROR_NONE ? json_last_error_msg() : 'The JSON document is not an array or object.'
+            );
+        }
+
+        return $data;
     }
 
     protected function loadData(string $path): array
@@ -51,10 +60,26 @@ class JsonFileInterpreter extends AbstractInterpreter
         }
 
         if (!empty($this->path)) {
-            return $this->getValueFromPath($data);
+            return $this->selectRecords($data);
         }
 
         return $data;
+    }
+
+    /**
+     * Applies the configured JMESPath expression. It yields null when the document lacks the selected key, and a
+     * scalar when it selects a single value; neither is a list of records.
+     *
+     * @throws InvalidInputException
+     */
+    private function selectRecords(array $data): array
+    {
+        $records = $this->getValueFromPath($data);
+        if (!is_array($records)) {
+            throw new InvalidInputException(sprintf('The JMESPath expression `%s` does not select an array.', $this->path));
+        }
+
+        return $records;
     }
 
     protected function doInterpretFileAndCallProcessRow(string $path): void
@@ -122,20 +147,24 @@ class JsonFileInterpreter extends AbstractInterpreter
             return $this->validateStreamed($path);
         }
 
-        $data = $this->loadDataRaw($path);
-
-        if (json_last_error() === JSON_ERROR_NONE) {
-            $this->cachedContent = $data;
-            $this->cachedFilePath = $path;
-
-            return true;
-        } else {
-            $this->applicationLogger->error('Reading file ERROR: ' . json_last_error_msg(), [
+        try {
+            $data = $this->loadDataRaw($path);
+            if (!empty($this->path)) {
+                // refuse a document the configured path reads no records from, as a malformed file is refused
+                $this->selectRecords($data);
+            }
+        } catch (InvalidInputException $exception) {
+            $this->applicationLogger->error('Reading file ERROR: ' . $exception->getMessage(), [
                 'component' => PimcoreDataImporterBundle::LOGGER_COMPONENT_PREFIX . $this->configName
             ]);
 
             return false;
         }
+
+        $this->cachedContent = $data;
+        $this->cachedFilePath = $path;
+
+        return true;
     }
 
     public function previewData(string $path, int $recordNumber = 0, array $mappedColumns = []): PreviewData
