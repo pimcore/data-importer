@@ -28,6 +28,10 @@ class JsonInvalidSourceTest extends Unit
 {
     use StubbedImportKernelTrait;
 
+    private const LOG_SYNTAX_ERROR = 'Reading file ERROR: Syntax error';
+
+    private const LOG_NOT_AN_ARRAY = 'Reading file ERROR: The JSON document is not an array or object.';
+
     private array $tempFiles = [];
 
     protected function _after(): void
@@ -67,13 +71,21 @@ class JsonInvalidSourceTest extends Unit
     private static function invalidSourceProvider(): array
     {
         return [
-            'malformed JSON' => ['[*]', '[{"sku":"A1",', 'Reading file ERROR: Syntax error'],
-            'empty file' => ['[*]', '', 'Reading file ERROR: Syntax error'],
-            'JSON string' => ['[*]', '"not a list"', 'Reading file ERROR: The JSON document is not an array or object.'],
-            'JSON null' => ['[*]', 'null', 'Reading file ERROR: The JSON document is not an array or object.'],
-            'JSON number' => ['[*]', '5', 'Reading file ERROR: The JSON document is not an array or object.'],
-            'path selects a missing key' => ['items[*]', '{"error":"rate limited"}', 'Reading file ERROR: The JMESPath expression `items[*]` does not select an array.'],
-            'path selects a scalar' => ["[?sku=='A1'] | [0].sku", '[{"sku":"A1"}]', "Reading file ERROR: The JMESPath expression `[?sku=='A1'] | [0].sku` does not select an array."],
+            'malformed JSON' => ['[*]', '[{"sku":"A1",', self::LOG_SYNTAX_ERROR],
+            'empty file' => ['[*]', '', self::LOG_SYNTAX_ERROR],
+            'JSON string' => ['[*]', '"not a list"', self::LOG_NOT_AN_ARRAY],
+            'JSON null' => ['[*]', 'null', self::LOG_NOT_AN_ARRAY],
+            'JSON number' => ['[*]', '5', self::LOG_NOT_AN_ARRAY],
+            'path selects a missing key' => [
+                'items[*]',
+                '{"error":"rate limited"}',
+                'Reading file ERROR: The JMESPath expression `items[*]` does not select an array.',
+            ],
+            'path selects a scalar' => [
+                "[?sku=='A1'] | [0].sku",
+                '[{"sku":"A1"}]',
+                "Reading file ERROR: The JMESPath expression `[?sku=='A1'] | [0].sku` does not select an array.",
+            ],
         ];
     }
 
@@ -121,7 +133,8 @@ class JsonInvalidSourceTest extends Unit
 
             $this->assertTrue($interpreter->fileValid($path), $case);
             $this->assertSame([], $this->loggedErrors, $case);
-            $this->assertSame($expectedRows, (new \ReflectionMethod($interpreter, 'loadData'))->invoke($interpreter, $path), $case);
+            $rows = (new \ReflectionMethod($interpreter, 'loadData'))->invoke($interpreter, $path);
+            $this->assertSame($expectedRows, $rows, $case);
         }
     }
 }

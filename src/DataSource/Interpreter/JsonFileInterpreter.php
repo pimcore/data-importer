@@ -42,10 +42,13 @@ class JsonFileInterpreter extends AbstractInterpreter
 
         $data = json_decode($this->prepareContent($content), true);
         if (!is_array($data)) {
-            // malformed JSON decodes to null and a JSON scalar to a string, number or bool: none of them holds records
-            throw new InvalidInputException(
-                json_last_error() !== JSON_ERROR_NONE ? json_last_error_msg() : 'The JSON document is not an array or object.'
-            );
+            // malformed JSON decodes to null and a JSON scalar to a string, number or bool:
+            // none of them holds records
+            $reason = json_last_error() !== JSON_ERROR_NONE
+                ? json_last_error_msg()
+                : 'The JSON document is not an array or object.';
+
+            throw new InvalidInputException($reason);
         }
 
         return $data;
@@ -76,7 +79,9 @@ class JsonFileInterpreter extends AbstractInterpreter
     {
         $records = $this->getValueFromPath($data);
         if (!is_array($records)) {
-            throw new InvalidInputException(sprintf('The JMESPath expression `%s` does not select an array.', $this->path));
+            throw new InvalidInputException(
+                sprintf('The JMESPath expression `%s` does not select an array.', $this->path)
+            );
         }
 
         return $records;
