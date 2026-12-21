@@ -32,6 +32,7 @@ use Symfony\Contracts\Service\Attribute\Required;
 final class LoadDataObject extends AbstractOperator
 {
     use MappingApplicationScopeAwareTrait;
+    use PreviewElementPermissionTrait;
 
     private const LOAD_STRATEGY_ID = 'id';
 
@@ -130,12 +131,16 @@ final class LoadDataObject extends AbstractOperator
 
             $referencedObject = $this->lookupDataObject($data);
             if ($referencedObject !== null) {
-                $objects[] = $referencedObject;
+                array_push($objects, ...$this->referenceInPreview($referencedObject, $dryRun));
 
                 continue;
             }
 
             [$object, $logMessage, $data] = $this->loadByStrategy($data);
+            if ($object instanceof DataObject && !$this->isElementAllowedInPreview($object, $dryRun)) {
+                $object = null;
+            }
+
             if ($object instanceof DataObject) {
                 $objects[] = $object;
             } elseif (!$dryRun && !empty($data)) {

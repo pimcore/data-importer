@@ -66,7 +66,7 @@ final readonly class TransformationService implements TransformationServiceInter
         int $recordNumber,
         ?PreviewScope $scope = null
     ): TransformationResultPreviewsResponse {
-        $this->previewAccess->authorize(
+        $authorized = $this->previewAccess->authorize(
             $name,
             PermissionConstants::PLUGIN_DATA_IMPORTER_PERMISSION_READ,
             $scope
@@ -76,7 +76,7 @@ final readonly class TransformationService implements TransformationServiceInter
 
         $preparedConfig = $this->configurationPreparationService->prepareConfiguration(
             $name,
-            $currentConfig
+            $this->previewAccess->previewConfiguration($name, $authorized, $currentConfig)
         );
 
         $previewFilePath = $this->previewService->getLocalPreviewFile($name, $user, $scope);
