@@ -20,7 +20,7 @@ jest.mock('@pimcore/studio-ui-bundle/components', () => {
   return {
     Form: antd.Form,
     Input: antd.Input,
-    Select: () => null,
+    Select: ({ placeholder }: { placeholder?: string }) => <select aria-label={ placeholder } />,
     IconTextButton: ({ children, disabled, onClick }: { children?: React.ReactNode, disabled?: boolean, onClick?: () => void }) => (
       <antd.Button
         disabled={ disabled }
@@ -39,7 +39,9 @@ jest.mock('@pimcore/studio-ui-bundle/app', () => ({ useTranslation: () => ({ t: 
 jest.mock('../mapping-step.styles', () => ({ useStyles: () => ({ styles: {} }) }))
 jest.mock('./arrow-column/arrow-column', () => ({ ArrowColumn: () => null }))
 
-const renderRow = (readOnly: boolean, onOpenAdvanced = jest.fn(), onRemove = jest.fn()): void => {
+const DESTINATION_SELECT = 'data-importer.mapping.item.destination-placeholder'
+
+const renderRow = (readOnly: boolean, onOpenAdvanced = jest.fn(), onRemove = jest.fn(), destinationLabel?: string): void => {
   render(
     <ConfigEditorModeProvider readOnly={ readOnly }>
       <Form disabled={ readOnly }>
@@ -47,6 +49,7 @@ const renderRow = (readOnly: boolean, onOpenAdvanced = jest.fn(), onRemove = jes
           attributeOptions={ [] }
           columnHeaderOptions={ [{ value: 'sku', label: 'SKU' }] }
           dataSourceIndex={ ['sku'] }
+          destinationLabel={ destinationLabel }
           fieldIndex={ 0 }
           isAdvanced={ false }
           isInProgressState={ false }
@@ -88,5 +91,18 @@ describe('MappingItemContent', () => {
     fireEvent.click(screen.getByRole('button', { name: 'trash' }))
     expect(onRemove).toHaveBeenCalledTimes(1)
     expect(screen.getByPlaceholderText('data-importer.mapping.item.label').hasAttribute('disabled')).toBe(false)
+  })
+
+  it('offers the class field select for a target that writes a class field', () => {
+    renderRow(false)
+
+    expect(screen.getByRole('combobox', { name: DESTINATION_SELECT })).toBeTruthy()
+  })
+
+  it('shows the destination a target describes in place of the class field select', () => {
+    renderRow(false, jest.fn(), jest.fn(), 'Property: externalCode')
+
+    expect(screen.getByText('Property: externalCode')).toBeTruthy()
+    expect(screen.queryByRole('combobox', { name: DESTINATION_SELECT })).toBeNull()
   })
 })
