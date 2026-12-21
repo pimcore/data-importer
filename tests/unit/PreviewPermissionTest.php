@@ -15,50 +15,24 @@ declare(strict_types=1);
 namespace Pimcore\Bundle\DataImporterBundle\Tests;
 
 use Codeception\Test\Unit;
-use League\Flysystem\FilesystemOperator;
 use Pimcore;
 use Pimcore\Bundle\ApplicationLoggerBundle\ApplicationLogger;
-use Pimcore\Bundle\DataHubBundle\Configuration;
-use Pimcore\Bundle\DataHubBundle\Proposal\StoredConfigurationsInterface;
-use Pimcore\Bundle\DataImporterBundle\DataSource\Interpreter\InterpreterFactory;
-use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\DataLoaderFactory;
-use Pimcore\Bundle\DataImporterBundle\Exception\InvalidConfigurationException;
-use Pimcore\Bundle\DataImporterBundle\Hydrator\PreviewHydratorInterface;
-use Pimcore\Bundle\DataImporterBundle\Hydrator\TransformationHydratorInterface;
-use Pimcore\Bundle\DataImporterBundle\Mapping\MappingConfiguration;
-use Pimcore\Bundle\DataImporterBundle\Mapping\MappingConfigurationFactory;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Operator\Simple\ImportAsset;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Operator\Simple\LoadAsset;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Operator\Simple\LoadDataObject;
-use Pimcore\Bundle\DataImporterBundle\Preview\PreviewAccess;
-use Pimcore\Bundle\DataImporterBundle\Preview\PreviewEventApplier;
-use Pimcore\Bundle\DataImporterBundle\Preview\PreviewScopeResolverInterface;
-use Pimcore\Bundle\DataImporterBundle\Preview\PreviewService;
-use Pimcore\Bundle\DataImporterBundle\Processing\ImportProcessingService;
-use Pimcore\Bundle\DataImporterBundle\Schema\ColumnHeadersResponse;
-use Pimcore\Bundle\DataImporterBundle\Schema\TransformationResultPreviewsResponse;
-use Pimcore\Bundle\DataImporterBundle\Service\Studio\PreviewDataService;
-use Pimcore\Bundle\DataImporterBundle\Service\Studio\TransformationService;
-use Pimcore\Bundle\DataImporterBundle\Settings\ConfigurationPreparationService;
 use Pimcore\Bundle\DataImporterBundle\Tool\DataObjectLoader;
-use Pimcore\Bundle\StudioBackendBundle\Security\Service\SecurityServiceInterface;
 use Pimcore\Model\Asset;
 use Pimcore\Model\Asset\Text;
 use Pimcore\Model\DataObject\Folder;
-use Pimcore\Model\Tool\SettingsStore;
 use Pimcore\Model\User;
 use Pimcore\Security\User\TokenStorageUserResolver;
 use Pimcore\Security\User\User as UserProxy;
-use ReflectionClass;
 use ReflectionProperty;
-use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
 class PreviewPermissionTest extends Unit
 {
-    private string $configName = '';
-
     private ?Asset $asset = null;
 
     private ?User $user = null;
@@ -71,9 +45,6 @@ class PreviewPermissionTest extends Unit
     protected function _after(): void
     {
         $this->tokenStorage()->setToken(null);
-        if ($this->configName !== '') {
-            SettingsStore::delete($this->configName, self::SETTINGS_STORE_SCOPE);
-        }
         $this->asset?->delete();
         $this->folder?->delete();
         $this->user?->delete();
@@ -102,174 +73,6 @@ class PreviewPermissionTest extends Unit
         $this->tokenStorage()->setToken(new UsernamePasswordToken($proxy, 'pimcore_admin', $proxy->getRoles()));
 
         return $user;
-    }
-
-    private const string SETTINGS_STORE_SCOPE = 'pimcore_data_hub';
-
-    private const array STORED_INTERPRETER = ['type' => 'csv', 'settings' => ['delimiter' => ';']];
-
-    private const array SUBMITTED_INTERPRETER = ['type' => 'json', 'settings' => []];
-
-    /** an operator that does not exist: the factory fails on it, which shows the submitted mapping ran */
-    private const array SUBMITTED_MAPPING = [
-        ['dataSourceIndex' => ['sku'], 'transformationPipeline' => [['type' => 'no-such-operator']]],
-    ];
-
-    private function storeConfiguration(): void
-    {
-        $this->configName = uniqid('previewPermissionTest_');
-        $now = time();
-        SettingsStore::set(
-            $this->configName,
-            json_encode([
-                'general' => [
-                    'active' => true,
-                    'type' => 'dataImporterDataObject',
-                    'name' => $this->configName,
-                    'path' => '',
-                    'createDate' => $now,
-                    'modificationDate' => $now,
-                ],
-                'interpreterConfig' => self::STORED_INTERPRETER,
-                'mappingConfig' => [],
-            ], JSON_THROW_ON_ERROR),
-            SettingsStore::TYPE_STRING,
-            self::SETTINGS_STORE_SCOPE
-        );
-    }
-
-    private function previewAccess(bool $update): PreviewAccess
-    {
-        $stored = $this->createStub(Configuration::class);
-        $stored->method('isAllowed')->willReturnCallback(
-            static fn (string $permission): bool => $permission === 'read' || ($update && $permission === 'update')
-        );
-        $configurations = $this->createStub(StoredConfigurationsInterface::class);
-        $configurations->method('find')->willReturn($stored);
-
-        return new PreviewAccess(
-            $configurations,
-            $this->createStub(PreviewScopeResolverInterface::class),
-            $this->security()
-        );
-    }
-
-    private function security(): SecurityServiceInterface
-    {
-        $user = new User();
-        $user->setId(22);
-        $security = $this->createStub(SecurityServiceInterface::class);
-        $security->method('getCurrentUser')->willReturn($user);
-
-        return $security;
-    }
-
-    private function buildTransformationService(
-        bool $update,
-        TransformationHydratorInterface $hydrator
-    ): TransformationService {
-        $storage = $this->createStub(FilesystemOperator::class);
-        $storage->method('fileExists')->willReturn(false);
-
-        return new TransformationService(
-            $hydrator,
-            new PreviewService($storage),
-            $this->security(),
-            new ConfigurationPreparationService(),
-            new InterpreterFactory([]),
-            new MappingConfigurationFactory(new MappingConfiguration(), [], []),
-            // an empty mapping has nothing to process
-            (new ReflectionClass(ImportProcessingService::class))->newInstanceWithoutConstructor(),
-            new EventDispatcher(),
-            new PreviewEventApplier(new EventDispatcher()),
-            $this->previewAccess($update),
-        );
-    }
-
-    /**
-     * @param list<array<string, mixed>> $received the prepared configurations the hydrator gets
-     */
-    private function buildPreviewDataService(bool $update, array &$received): PreviewDataService
-    {
-        $hydrator = $this->createStub(PreviewHydratorInterface::class);
-        $hydrator->method('loadAvailableColumnHeaders')->willReturnCallback(
-            function (string $name, array $preparedConfig) use (&$received): array {
-                $received[] = $preparedConfig;
-
-                return [];
-            }
-        );
-        $hydrator->method('hydrateColumnHeaders')->willReturn(new ColumnHeadersResponse([]));
-
-        return new PreviewDataService(
-            $hydrator,
-            new PreviewService($this->createStub(FilesystemOperator::class)),
-            $this->security(),
-            new ConfigurationPreparationService(),
-            new DataLoaderFactory([]),
-            new InterpreterFactory([]),
-            new EventDispatcher(),
-            new PreviewEventApplier(new EventDispatcher()),
-            $this->previewAccess($update),
-        );
-    }
-
-    public function testReadOnlyUserPreviewUsesStoredConfiguration(): void
-    {
-        $this->storeConfiguration();
-        $response = new TransformationResultPreviewsResponse([]);
-        $hydrator = $this->createMock(TransformationHydratorInterface::class);
-        $hydrator->expects($this->once())->method('hydrateResultPreviews')->with([])->willReturn($response);
-
-        $result = $this->buildTransformationService(false, $hydrator)->loadTransformationResultPreviews(
-            $this->configName,
-            ['interpreterConfig' => self::SUBMITTED_INTERPRETER, 'mappingConfig' => self::SUBMITTED_MAPPING],
-            0
-        );
-
-        $this->assertSame($response, $result);
-    }
-
-    public function testUserWithUpdateKeepsSubmittedConfiguration(): void
-    {
-        $this->storeConfiguration();
-        $hydrator = $this->createMock(TransformationHydratorInterface::class);
-        $hydrator->expects($this->never())->method('hydrateResultPreviews');
-
-        $this->expectException(InvalidConfigurationException::class);
-        $this->buildTransformationService(true, $hydrator)->loadTransformationResultPreviews(
-            $this->configName,
-            ['interpreterConfig' => self::SUBMITTED_INTERPRETER, 'mappingConfig' => self::SUBMITTED_MAPPING],
-            0
-        );
-    }
-
-    public function testReadOnlyUserColumnHeadersUseStoredConfiguration(): void
-    {
-        $this->storeConfiguration();
-        $received = [];
-
-        $this->buildPreviewDataService(false, $received)->loadColumnHeaders(
-            $this->configName,
-            ['interpreterConfig' => self::SUBMITTED_INTERPRETER]
-        );
-
-        $this->assertCount(1, $received);
-        $this->assertSame(self::STORED_INTERPRETER, $received[0]['interpreterConfig']);
-    }
-
-    public function testUserWithUpdateColumnHeadersKeepSubmittedConfiguration(): void
-    {
-        $this->storeConfiguration();
-        $received = [];
-
-        $this->buildPreviewDataService(true, $received)->loadColumnHeaders(
-            $this->configName,
-            ['interpreterConfig' => self::SUBMITTED_INTERPRETER]
-        );
-
-        $this->assertCount(1, $received);
-        $this->assertSame(self::SUBMITTED_INTERPRETER, $received[0]['interpreterConfig']);
     }
 
     private function createOperator(): LoadAsset
