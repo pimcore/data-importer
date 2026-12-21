@@ -7,13 +7,10 @@ description: Breaking changes and migration steps per release.
 
 ## Upgrade to 2026.4.1
 
-- [Classification Store] Changed: `Write If Source Is Empty` now also recognises an empty source value that is an
-  object or an array whose members are all blank, so a blank source cell no longer overwrites a stored
-  `inputQuantityValue`, image gallery, hotspot image, external image, geo or range value on an entry that asks it
-  not to. A blank `[value, unit]` pair in a `Classification Store Batch` entry follows the setting too, where it
-  used to clear the key whatever the entry said. A blank cell that an operator turns into a real value — a
-  `quantityValue` of `0` and the opaque black of an `rgbaColor` — is indistinguishable from an imported one and is
-  still written.
+- [Classification Store] Changed: `Write If Source Is Empty` now also reads an object holding nothing, and an
+  array whose members are all blank, as an empty source value — so a blank cell no longer overwrites a stored
+  value on an entry that asks it not to, and a blank `[value, unit]` pair in a `Classification Store Batch` entry
+  follows the setting instead of always clearing the key.
 
 ## Upgrade to 2026.4.0
 
