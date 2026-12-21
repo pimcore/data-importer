@@ -74,6 +74,24 @@ export const useStyles = createStyles(({ css, token }) => {
       flex: 1;
     `,
 
+    classificationStoreWriteSettings: css`
+      /* one row of the fields container holding the switch rows, whose own gap it keeps */
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+
+      & > * {
+        min-width: 0;
+      }
+    `,
+
+    classificationStoreSwitchLabel: css`
+      font-size: 12px;
+      /* the label wraps inside the column rather than pushing its row past the column edge */
+      min-width: 0;
+      white-space: normal;
+    `,
+
     rightColumn: css`
       flex: 0 0 calc(50% - 4px);
       min-width: 0;
