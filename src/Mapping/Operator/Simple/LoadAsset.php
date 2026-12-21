@@ -26,6 +26,7 @@ use Pimcore\Model\Asset;
 final class LoadAsset extends AbstractAssetOperator
 {
     use MappingApplicationScopeAwareTrait;
+    use PreviewElementPermissionTrait;
 
     private const LOAD_STRATEGY_ID = 'id';
 
@@ -62,7 +63,7 @@ final class LoadAsset extends AbstractAssetOperator
 
             $referencedAsset = $this->lookupAsset($cleanData);
             if ($referencedAsset !== null) {
-                $assets[] = $referencedAsset;
+                array_push($assets, ...$this->referenceInPreview($referencedAsset, $dryRun));
 
                 continue;
             }
@@ -78,6 +79,10 @@ final class LoadAsset extends AbstractAssetOperator
             }
 
             $asset = $this->visibleReference($asset);
+            if ($asset instanceof Asset && !$this->isElementAllowedInPreview($asset, $dryRun)) {
+                $asset = null;
+            }
+
             if ($asset instanceof Asset) {
                 $assets[] = $asset;
             } elseif (!$dryRun && !empty($data)) {
