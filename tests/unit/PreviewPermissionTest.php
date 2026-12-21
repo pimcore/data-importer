@@ -25,6 +25,9 @@ use Pimcore\Bundle\DataImporterBundle\DataSource\Loader\DataLoaderFactory;
 use Pimcore\Bundle\DataImporterBundle\Exception\InvalidConfigurationException;
 use Pimcore\Bundle\DataImporterBundle\Hydrator\PreviewHydratorInterface;
 use Pimcore\Bundle\DataImporterBundle\Hydrator\TransformationHydratorInterface;
+use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\MappingApplicationScope;
+use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\ReferenceLookupInterface;
+use Pimcore\Bundle\DataImporterBundle\Mapping\Apply\ReferenceQuery;
 use Pimcore\Bundle\DataImporterBundle\Mapping\MappingConfiguration;
 use Pimcore\Bundle\DataImporterBundle\Mapping\MappingConfigurationFactory;
 use Pimcore\Bundle\DataImporterBundle\Mapping\Operator\Simple\ImportAsset;
@@ -45,6 +48,7 @@ use Pimcore\Bundle\StudioBackendBundle\Security\Service\SecurityServiceInterface
 use Pimcore\Model\Asset;
 use Pimcore\Model\Asset\Text;
 use Pimcore\Model\DataObject\Folder;
+use Pimcore\Model\Element\ElementInterface;
 use Pimcore\Model\Tool\SettingsStore;
 use Pimcore\Model\User;
 use Pimcore\Security\User\TokenStorageUserResolver;
@@ -376,5 +380,84 @@ class PreviewPermissionTest extends Unit
 
         $this->assertInstanceOf(Asset::class, $result);
         $this->assertSame($asset->getId(), $result->getId());
+    }
+
+    /**
+     * Runs $callback with $operator applied without saving, with a reference lookup that always returns $element.
+     */
+    private function withReferenceLookup(LoadAsset|LoadDataObject $operator, ElementInterface $element, callable $callback): mixed
+    {
+        $scope = new MappingApplicationScope();
+        $operator->setMappingApplicationScope($scope);
+        $lookup = new class($element) implements ReferenceLookupInterface {
+            public function __construct(private readonly ElementInterface $element)
+            {
+            }
+
+            public function find(ReferenceQuery $query): ?ElementInterface
+            {
+                return $this->element;
+            }
+        };
+
+        return $scope->run($lookup, static fn () => $callback($operator));
+    }
+
+    public function testLoadAssetPreviewHidesReferencedAssetWithoutViewPermission(): void
+    {
+        $asset = $this->createAsset();
+        $this->login('previewNoViewRef');
+
+        $result = $this->withReferenceLookup(
+            $this->createOperator(),
+            $asset,
+            static fn (LoadAsset $operator): array => $operator->process([(string)$asset->getId()], true)
+        );
+
+        $this->assertSame([], $result);
+    }
+
+    public function testLoadAssetPreviewKeepsUnsavedReferencedAsset(): void
+    {
+        $this->login('previewNoViewRefNew');
+        $unsaved = new Text();
+        $unsaved->setFilename('preview-permission-test-' . uniqid() . '.txt');
+        $unsaved->setParentId(1);
+
+        $result = $this->withReferenceLookup(
+            $this->createOperator(),
+            $unsaved,
+            static fn (LoadAsset $operator): array => $operator->process(['1'], true)
+        );
+
+        $this->assertSame([$unsaved], $result);
+    }
+
+    public function testLoadDataObjectPreviewHidesReferencedObjectWithoutViewPermission(): void
+    {
+        $folder = $this->createFolder();
+        $this->login('previewNoViewObjectRef');
+
+        $result = $this->withReferenceLookup(
+            $this->createLoadDataObjectOperator(),
+            $folder,
+            static fn (LoadDataObject $operator): array => $operator->process([(string)$folder->getId()], true)
+        );
+
+        $this->assertSame([], $result);
+    }
+
+    public function testLoadDataObjectImportKeepsReferencedObjectOutsidePreview(): void
+    {
+        $folder = $this->createFolder();
+        $this->login('previewNoViewObjectRefImport');
+
+        $result = $this->withReferenceLookup(
+            $this->createLoadDataObjectOperator(),
+            $folder,
+            static fn (LoadDataObject $operator): array => $operator->process([(string)$folder->getId()], false)
+        );
+
+        $this->assertSame([$folder], $result);
     }
 }

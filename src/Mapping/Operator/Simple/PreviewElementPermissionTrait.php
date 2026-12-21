@@ -50,4 +50,17 @@ trait PreviewElementPermissionTrait
 
         return $element->isAllowed('view', $user);
     }
+
+    /**
+     * An element from a reference lookup may be unsaved: it was built by the same import and holds only import data.
+     * A saved element is an existing one and needs the same view check as an element the operator loads itself.
+     */
+    private function isReferenceAllowedInPreview(ElementInterface $element, bool $dryRun): bool
+    {
+        if ($element->getId() === null) {
+            return true;
+        }
+
+        return $this->isElementAllowedInPreview($element, $dryRun);
+    }
 }
