@@ -553,6 +553,12 @@ data-importer.ad-hoc-import.transformations.split.delimiter: Skilletegn
 data-importer.ad-hoc-import.transformations.load.strategy: Finn etter
 data-importer.ad-hoc-import.transformations.load.strategy.id: ID
 data-importer.ad-hoc-import.transformations.load.strategy.path: Full sti
+data-importer.ad-hoc-import.transformations.load.strategy.attribute: Felt
+data-importer.ad-hoc-import.transformations.load.class: Klasse
+data-importer.ad-hoc-import.transformations.load.field: Felt
+data-importer.ad-hoc-import.transformations.load.field.key: Nøkkel
+data-importer.ad-hoc-import.transformations.load.language: Språk
+data-importer.ad-hoc-import.transformations.load.field-missing: Velg feltet objektene skal finnes etter.
 data-importer.ad-hoc-import.transformations.step-error: Denne transformasjonen kan ikke ta imot verdiene fra den foregående.
 data-importer.ad-hoc-import.transformations.does-not-fit: 'Verdiene kan ikke gå inn i {{field}} ennå. Legg til en transformasjon som fører dit, eller velg et annet felt.'
 data-importer.ad-hoc-import.transformations.conversion.numeric: Konvertert til et tall for feltet.
@@ -567,6 +573,8 @@ data-importer.ad-hoc-import.transformations.conversion-short.gallery: 'galleri'
 data-importer.ad-hoc-import.transformations.conversion-short.boolean: 'ja / nei'
 data-importer.ad-hoc-import.transformations.empty: (tom)
 data-importer.ad-hoc-import.transformations.failed: Kan ikke konverteres
+data-importer.ad-hoc-import.transformations.not-found: Ikke funnet
+data-importer.ad-hoc-import.transformations.not-all-found: '(ikke alle funnet)'
 data-importer.ad-hoc-import.check.object-id: Dataobjekt-ID
 data-importer.ad-hoc-import.check.key: Nøkkel
 data-importer.ad-hoc-import.check.column.row: Rad

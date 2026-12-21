@@ -553,6 +553,12 @@ data-importer.ad-hoc-import.transformations.split.delimiter: Skiljetecken
 data-importer.ad-hoc-import.transformations.load.strategy: Hitta via
 data-importer.ad-hoc-import.transformations.load.strategy.id: ID
 data-importer.ad-hoc-import.transformations.load.strategy.path: Full sökväg
+data-importer.ad-hoc-import.transformations.load.strategy.attribute: Fält
+data-importer.ad-hoc-import.transformations.load.class: Klass
+data-importer.ad-hoc-import.transformations.load.field: Fält
+data-importer.ad-hoc-import.transformations.load.field.key: Nyckel
+data-importer.ad-hoc-import.transformations.load.language: Språk
+data-importer.ad-hoc-import.transformations.load.field-missing: Välj fältet som objekten ska hittas via.
 data-importer.ad-hoc-import.transformations.step-error: Den här transformationen kan inte ta emot värdena från den föregående.
 data-importer.ad-hoc-import.transformations.does-not-fit: 'Värdena kan inte gå till {{field}} än. Lägg till en transformation som leder dit, eller välj ett annat fält.'
 data-importer.ad-hoc-import.transformations.conversion.numeric: Konverteras till ett tal för fältet.
@@ -567,6 +573,8 @@ data-importer.ad-hoc-import.transformations.conversion-short.gallery: 'galleri'
 data-importer.ad-hoc-import.transformations.conversion-short.boolean: 'ja / nej'
 data-importer.ad-hoc-import.transformations.empty: (tomt)
 data-importer.ad-hoc-import.transformations.failed: Kan inte konverteras
+data-importer.ad-hoc-import.transformations.not-found: Hittades inte
+data-importer.ad-hoc-import.transformations.not-all-found: '(alla hittades inte)'
 data-importer.ad-hoc-import.check.object-id: Dataobjekt-ID
 data-importer.ad-hoc-import.check.key: Nyckel
 data-importer.ad-hoc-import.check.column.row: Rad

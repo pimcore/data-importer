@@ -553,6 +553,12 @@ data-importer.ad-hoc-import.transformations.split.delimiter: Séparateur
 data-importer.ad-hoc-import.transformations.load.strategy: Rechercher par
 data-importer.ad-hoc-import.transformations.load.strategy.id: Id
 data-importer.ad-hoc-import.transformations.load.strategy.path: Chemin complet
+data-importer.ad-hoc-import.transformations.load.strategy.attribute: Champ
+data-importer.ad-hoc-import.transformations.load.class: Classe
+data-importer.ad-hoc-import.transformations.load.field: Champ
+data-importer.ad-hoc-import.transformations.load.field.key: Clé
+data-importer.ad-hoc-import.transformations.load.language: Langue
+data-importer.ad-hoc-import.transformations.load.field-missing: Choisissez le champ par lequel rechercher les objets.
 data-importer.ad-hoc-import.transformations.step-error: Cette transformation ne peut pas prendre les valeurs de la précédente.
 data-importer.ad-hoc-import.transformations.does-not-fit: 'Les valeurs ne peuvent pas encore aller dans {{field}}. Ajoutez une transformation qui y mène, ou choisissez un autre champ.'
 data-importer.ad-hoc-import.transformations.conversion.numeric: Converti en nombre pour le champ.
@@ -567,6 +573,8 @@ data-importer.ad-hoc-import.transformations.conversion-short.gallery: 'galerie'
 data-importer.ad-hoc-import.transformations.conversion-short.boolean: 'oui / non'
 data-importer.ad-hoc-import.transformations.empty: (vide)
 data-importer.ad-hoc-import.transformations.failed: Conversion impossible
+data-importer.ad-hoc-import.transformations.not-found: Introuvable
+data-importer.ad-hoc-import.transformations.not-all-found: '(pas tous trouvés)'
 data-importer.ad-hoc-import.check.object-id: ID d'objet de données
 data-importer.ad-hoc-import.check.key: Clé
 data-importer.ad-hoc-import.check.column.row: Ligne

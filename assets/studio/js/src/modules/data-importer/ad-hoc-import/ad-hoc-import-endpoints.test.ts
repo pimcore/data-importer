@@ -112,6 +112,18 @@ describe('the ad hoc import endpoints', () => {
     }])
   })
 
+  it('ask what a relation field can find objects by', async () => {
+    await store.dispatch(api.endpoints.bundleDataImporterAdHocImportLoadByFieldOptions.initiate({
+      classId: 'CAR',
+      field: 'manufacturer'
+    }))
+
+    expect(sent).toEqual([{
+      url: '/pimcore-studio/api/bundle/data-importer/ad-hoc-import/load-by-field',
+      params: { classId: 'CAR', field: 'manufacturer' }
+    }])
+  })
+
   it('get the configurations to map with', async () => {
     await store.dispatch(api.endpoints.bundleDataImporterAdHocImportListConfigurations.initiate())
 

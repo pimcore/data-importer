@@ -15,13 +15,17 @@ import { useStyles } from './column-panel.styles'
 import { FieldPanel } from './field-panel'
 import { type Mapping, type MappingField, type MappingRow, type TransformationStep } from './mapping-state'
 import {
-  cellText,
   firstValueRow,
+  hasSameOperators,
+  isPending,
+  type TransformationCell,
   type TransformationPreview,
   TransformationsEditor,
   type TransformationSource,
   useTransformationPreview
 } from './transformations-editor'
+import { useSteadyLoading } from './use-steady-loading'
+import { cellText } from './cell-text'
 
 const PANEL = 'data-importer.ad-hoc-import.mapping.panel'
 const DIALOG = '[role="dialog"]'
@@ -32,16 +36,30 @@ export type ColumnPanelTab = 'field' | 'transformations'
 interface ValueChainProps {
   row: MappingRow
   field: MappingField | undefined
+  steps: TransformationStep[]
   preview: TransformationPreview
 }
 
 // the way of the column's first value: as it is in the file, after each step, in the field
-const ValueChain = ({ row, field, preview: { answer } }: ValueChainProps): React.JSX.Element => {
+const ValueChain = ({ row, field, steps, preview }: ValueChainProps): React.JSX.Element => {
   const { t } = useTranslation()
   const { styles } = useStyles()
+  // one chip per step as it stands; an answer for other operators has no value for them
+  const answer = hasSameOperators(preview, steps) ? preview.answer : null
+  const loading = isPending(preview, steps)
+  const dimmed = useSteadyLoading(loading)
+  // what was shown before, dimmed while the value for the changed steps is under way
+  const pending = (className: string): string => dimmed ? `${className} ${styles.pending}` : className
   const valueRow = firstValueRow(answer)
   const result = answer?.results[valueRow]
-  const steps = answer?.steps ?? []
+  const chip = (cell: TransformationCell | undefined): React.JSX.Element => {
+    if (cell === undefined) {
+      // a step that failed as a whole has no value
+      return loading ? <span className={ styles.chipLoading } /> : <span className={ styles.chip }>–</span>
+    }
+
+    return <span className={ pending(styles.chip) }>{ cellText(t, cell) }</span>
+  }
   const fieldName = row.choice?.language === null || row.choice?.language === undefined
     ? field?.title
     : `${field?.title} (${row.choice.language.toUpperCase()})`
@@ -50,23 +68,23 @@ const ValueChain = ({ row, field, preview: { answer } }: ValueChainProps): React
     <div className={ styles.chain }>
       <Text type="secondary">{ t(`${PANEL}.first-value`, { value: row.sample ?? '', interpolation: { escapeValue: false } }) }</Text>
       { /* a step of the answer has no identity but its place in the chain */ }
-      { React.Children.toArray(steps.map((step) => (
+      { React.Children.toArray(steps.map((_, position) => (
         <React.Fragment>
           <span aria-hidden>→</span>
-          <span className={ styles.chip }>{ cellText(t, step.values[valueRow]) }</span>
+          { chip(answer?.steps[position]?.values[valueRow]) }
         </React.Fragment>
       ))) }
       { answer?.conversion !== null && answer?.conversion !== undefined && field !== undefined && (
         <>
           <span aria-hidden>→</span>
-          <span className={ styles.chipConversion }>{ t(`data-importer.ad-hoc-import.transformations.conversion-short.${answer.conversion}`) }</span>
+          <span className={ pending(styles.chipConversion) }>{ t(`data-importer.ad-hoc-import.transformations.conversion-short.${answer.conversion}`) }</span>
         </>
       ) }
       <span aria-hidden>→</span>
       { field === undefined
         ? <span className={ styles.chipOpen }>{ t(`${PANEL}.choose-field`) }</span>
         : (
-          <span className={ result?.failed === true || answer?.fits === false ? styles.chipFailed : styles.chipResult }>
+          <span className={ pending(result?.failed === true || result?.notFound === true || answer?.fits === false ? styles.chipFailed : styles.chipResult) }>
             { result === undefined ? fieldName : `${fieldName}: ${cellText(t, result)}` }
           </span>
           ) }
@@ -210,6 +228,7 @@ export const ColumnPanel = ({
             field={ field }
             preview={ preview }
             row={ row }
+            steps={ steps }
           />
         </div>
         <Tabs
@@ -236,6 +255,7 @@ export const ColumnPanel = ({
               children: transformable
                 ? (
                   <TransformationsEditor
+                    classId={ source.classId }
                     field={ field }
                     onChange={ onSteps }
                     preview={ preview }

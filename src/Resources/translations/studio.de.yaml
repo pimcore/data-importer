@@ -553,6 +553,12 @@ data-importer.ad-hoc-import.transformations.split.delimiter: Trennzeichen
 data-importer.ad-hoc-import.transformations.load.strategy: Suchen nach
 data-importer.ad-hoc-import.transformations.load.strategy.id: ID
 data-importer.ad-hoc-import.transformations.load.strategy.path: Voller Pfad
+data-importer.ad-hoc-import.transformations.load.strategy.attribute: Feld
+data-importer.ad-hoc-import.transformations.load.class: Klasse
+data-importer.ad-hoc-import.transformations.load.field: Feld
+data-importer.ad-hoc-import.transformations.load.field.key: Schlüssel
+data-importer.ad-hoc-import.transformations.load.language: Sprache
+data-importer.ad-hoc-import.transformations.load.field-missing: Wählen Sie das Feld, nach dem die Objekte gesucht werden.
 data-importer.ad-hoc-import.transformations.step-error: Diese Transformation kann die Werte der vorherigen nicht übernehmen.
 data-importer.ad-hoc-import.transformations.does-not-fit: 'Die Werte können noch nicht in {{field}} übernommen werden. Fügen Sie eine Transformation hinzu, die dorthin führt, oder wählen Sie ein anderes Feld.'
 data-importer.ad-hoc-import.transformations.conversion.numeric: Für das Feld in eine Zahl umgewandelt.
@@ -567,6 +573,8 @@ data-importer.ad-hoc-import.transformations.conversion-short.gallery: 'Galerie'
 data-importer.ad-hoc-import.transformations.conversion-short.boolean: 'ja / nein'
 data-importer.ad-hoc-import.transformations.empty: (leer)
 data-importer.ad-hoc-import.transformations.failed: Kann nicht umgewandelt werden
+data-importer.ad-hoc-import.transformations.not-found: Nicht gefunden
+data-importer.ad-hoc-import.transformations.not-all-found: '(nicht alle gefunden)'
 data-importer.ad-hoc-import.check.object-id: Datenobjekt-ID
 data-importer.ad-hoc-import.check.key: Schlüssel
 data-importer.ad-hoc-import.check.column.row: Zeile

@@ -354,6 +354,16 @@ const injectedRtkApi = api
                     }),
                     providesTags: ["Bundle Data Importer"],
                 }),
+            bundleDataImporterAdHocImportLoadByFieldOptions: build.query<
+                BundleDataImporterAdHocImportLoadByFieldOptionsApiResponse,
+                BundleDataImporterAdHocImportLoadByFieldOptionsApiArg
+            >({
+                query: (queryArg) => ({
+                    url: `/pimcore-studio/api/bundle/data-importer/ad-hoc-import/load-by-field`,
+                    params: { classId: queryArg.classId, field: queryArg.field },
+                }),
+                providesTags: ["Bundle Data Importer"],
+            }),
             bundleDataImporterAdHocImportPreviewTransformations: build.mutation<
                 BundleDataImporterAdHocImportPreviewTransformationsApiResponse,
                 BundleDataImporterAdHocImportPreviewTransformationsApiArg
@@ -724,6 +734,14 @@ export type BundleDataImporterAdHocImportLoadClassificationStoreKeysApiArg = {
     start?: number;
     /** Maximum number of results */
     limit?: number;
+};
+export type BundleDataImporterAdHocImportLoadByFieldOptionsApiResponse =
+    /** status 200 The classes with their fields, and the languages */ BundleDataImporterAdHocImportLoadByFieldResponse;
+export type BundleDataImporterAdHocImportLoadByFieldOptionsApiArg = {
+    /** The ID of the data object class imported into */
+    classId: string;
+    /** The relation field the column goes into */
+    field: string;
 };
 export type BundleDataImporterAdHocImportListConfigurationsApiResponse =
     /** status 200 The configurations, by name */ BundleDataImporterAdHocImportConfigurationsResponse;
@@ -1311,6 +1329,24 @@ export type BundleDataImporterAdHocImportStoredValuesResponse = {
     /** Per column asked for, in its order: its values after its transformations and the conversion */
     items: BundleDataImporterAdHocImportTransformationResponse[];
 };
+export type BundleDataImporterAdHocImportLoadByFieldResponse = {
+    /** The classes whose objects the field takes, with the fields to find an object by */
+    classes: {
+        /** Class ID */
+        id: string;
+        /** Class name */
+        name: string;
+        /** The fields to find an object by */
+        fields: {
+            key: string;
+            title: string;
+            /** The field holds a value per language */
+            localized: boolean;
+        }[];
+    }[];
+    /** The languages a localized field can be matched in */
+    languages: string[];
+};
 export type BundleDataImporterAdHocImportTransformationParameters = {
     /** The ID of the data object class to import into */
     classId: string;
@@ -1341,6 +1377,8 @@ export type BundleDataImporterAdHocImportTransformationCell = {
     items: string[];
     /** Whether a step failed on this row's value */
     failed: boolean;
+    /** Whether a load found fewer elements than the value names, or one the user may not see */
+    notFound: boolean;
 };
 export type BundleDataImporterAdHocImportTransformationResponse = {
     /** The column's values in the first rows of the file */
@@ -1654,6 +1692,7 @@ export const {
     useBundleDataImporterAdHocImportLoadMatchFieldsQuery,
     useBundleDataImporterAdHocImportLoadMappingMutation,
     useBundleDataImporterAdHocImportLoadClassificationStoreKeysQuery,
+    useBundleDataImporterAdHocImportLoadByFieldOptionsQuery,
     useBundleDataImporterAdHocImportListConfigurationsQuery,
     useBundleDataImporterAdHocImportPreviewTransformationsMutation,
     useBundleDataImporterAdHocImportPreviewStoredValuesMutation,

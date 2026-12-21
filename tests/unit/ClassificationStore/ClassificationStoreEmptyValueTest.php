@@ -22,6 +22,16 @@ use Pimcore\Bundle\DataImporterBundle\Mapping\DataTarget\ClassificationstoreBatc
 use Pimcore\Bundle\DataImporterBundle\Tests\Fixture\ClassificationStoreFixture;
 use Pimcore\Model\DataObject\Classificationstore as ClassificationstoreModel;
 use Pimcore\Model\DataObject\Concrete;
+use Pimcore\Model\DataObject\Data\ExternalImage;
+use Pimcore\Model\DataObject\Data\Geobounds;
+use Pimcore\Model\DataObject\Data\GeoCoordinates;
+use Pimcore\Model\DataObject\Data\Hotspotimage;
+use Pimcore\Model\DataObject\Data\ImageGallery;
+use Pimcore\Model\DataObject\Data\InputQuantityValue;
+use Pimcore\Model\DataObject\Data\NumericRange;
+use Pimcore\Model\DataObject\Data\QuantityValue;
+use Pimcore\Model\DataObject\Data\QuantityValueRange;
+use Pimcore\Model\DataObject\Data\RgbaColor;
 use Pimcore\Tests\Support\Util\TestHelper;
 
 /**
@@ -44,6 +54,10 @@ class ClassificationStoreEmptyValueTest extends Unit
     private const PRESET = 'preset';
 
     private const IMPORTED = 'imported';
+
+    private const SINGLE_TARGET = 'single key target';
+
+    private const BATCH_TARGET = 'batch target';
 
     /**
      * The seven values the shared empty test treats as empty. `0` among them is the known wart,
@@ -89,12 +103,12 @@ class ClassificationStoreEmptyValueTest extends Unit
             $single = $this->singleKeyTarget([self::MARKER => true, 'writeIfSourceIsEmpty' => false]);
             $element = $this->objectWithPresetValue();
             $single->assignData($element, $value);
-            static::assertSame(self::PRESET, $this->keyValue($element), 'single key target, ' . $label);
+            static::assertSame(self::PRESET, $this->keyValue($element), self::SINGLE_TARGET . ', ' . $label);
 
             $batch = $this->batchTarget([self::MARKER => true, 'writeIfSourceIsEmpty' => false]);
             $element = $this->objectWithPresetValue();
             $batch->assignData($element, [$this->batchKey() => $value]);
-            static::assertSame(self::PRESET, $this->keyValue($element), 'batch target, ' . $label);
+            static::assertSame(self::PRESET, $this->keyValue($element), self::BATCH_TARGET . ', ' . $label);
         }
     }
 
@@ -104,13 +118,89 @@ class ClassificationStoreEmptyValueTest extends Unit
             $single = $this->singleKeyTarget([self::MARKER => true]);
             $element = $this->objectWithPresetValue();
             $single->assignData($element, $value);
-            static::assertNotSame(self::PRESET, $this->keyValue($element), 'single key target, ' . $label);
+            static::assertNotSame(self::PRESET, $this->keyValue($element), self::SINGLE_TARGET . ', ' . $label);
 
             $batch = $this->batchTarget([self::MARKER => true]);
             $element = $this->objectWithPresetValue();
             $batch->assignData($element, [$this->batchKey() => $value]);
-            static::assertNotSame(self::PRESET, $this->keyValue($element), 'batch target, ' . $label);
+            static::assertNotSame(self::PRESET, $this->keyValue($element), self::BATCH_TARGET . ', ' . $label);
         }
+    }
+
+    /**
+     * A value object whose contents are absent is as empty as the blank cell it was built from.
+     * Every clause of the shared empty test was a strict identity against a scalar, so every
+     * object answered "not empty" and a blank cell overwrote stored data.
+     */
+    public function testMarkedEntryDoesNotWriteAnObjectHoldingNothingWhenTheSettingIsOff(): void
+    {
+        foreach ($this->objectsHoldingNothing() as $label => $make) {
+            $single = $this->singleKeyTarget([self::MARKER => true, 'writeIfSourceIsEmpty' => false]);
+            $element = $this->objectWithPresetValue();
+            $single->assignData($element, $make());
+            static::assertSame(self::PRESET, $this->keyValue($element), self::SINGLE_TARGET . ', ' . $label);
+
+            $batch = $this->batchTarget([self::MARKER => true, 'writeIfSourceIsEmpty' => false]);
+            $element = $this->objectWithPresetValue();
+            $batch->assignData($element, [$this->batchKey() => $make()]);
+            static::assertSame(self::PRESET, $this->keyValue($element), self::BATCH_TARGET . ', ' . $label);
+        }
+    }
+
+    /**
+     * The other side of that test, and the reason it is decided per model class rather than
+     * through the key's own `isEmpty()`: an object that holds something is still written, a
+     * measured `0` and an opaque black among them.
+     */
+    public function testMarkedEntryWritesAnObjectHoldingSomethingWhenTheSettingIsOff(): void
+    {
+        foreach ($this->objectsHoldingSomething() as $label => $make) {
+            $single = $this->singleKeyTarget([self::MARKER => true, 'writeIfSourceIsEmpty' => false]);
+            $element = $this->objectWithPresetValue();
+            $single->assignData($element, $make());
+            static::assertNotSame(self::PRESET, $this->keyValue($element), self::SINGLE_TARGET . ', ' . $label);
+
+            $batch = $this->batchTarget([self::MARKER => true, 'writeIfSourceIsEmpty' => false]);
+            $element = $this->objectWithPresetValue();
+            $batch->assignData($element, [$this->batchKey() => $make()]);
+            static::assertNotSame(self::PRESET, $this->keyValue($element), self::BATCH_TARGET . ', ' . $label);
+        }
+    }
+
+    /**
+     * Both targets ask the same question of an array: it holds nothing when every member holds
+     * nothing, which is the rule the batch target's own filter has always applied to the members
+     * of an entry. The shared test called an array empty only when it was literally `[]`, so a
+     * `['', '']` - the pair shape a two-column mapping produces - overwrote stored data.
+     */
+    public function testBothTargetsReadAnArrayOfEmptyMembersAsEmpty(): void
+    {
+        $single = $this->singleKeyTarget([self::MARKER => true, 'writeIfSourceIsEmpty' => false]);
+        $element = $this->objectWithPresetValue();
+        $single->assignData($element, ['', '']);
+        static::assertSame(self::PRESET, $this->keyValue($element), self::SINGLE_TARGET);
+
+        $batch = $this->batchTarget([self::MARKER => true, 'writeIfSourceIsEmpty' => false]);
+        $element = $this->objectWithPresetValue();
+        $batch->assignData($element, [$this->batchKey() => ['', '']]);
+        static::assertSame(self::PRESET, $this->keyValue($element), self::BATCH_TARGET);
+    }
+
+    /**
+     * One member that holds something makes the array a value, in both targets. Without this the
+     * test above would be satisfied by calling every array empty.
+     */
+    public function testBothTargetsWriteAnArrayWithOneMemberThatHoldsSomething(): void
+    {
+        $single = $this->singleKeyTarget([self::MARKER => true, 'writeIfSourceIsEmpty' => false]);
+        $element = $this->objectWithPresetValue();
+        $single->assignData($element, ['a', '']);
+        static::assertSame(['a', ''], $this->keyValue($element), self::SINGLE_TARGET);
+
+        $batch = $this->batchTarget([self::MARKER => true, 'writeIfSourceIsEmpty' => false]);
+        $element = $this->objectWithPresetValue();
+        $batch->assignData($element, [$this->batchKey() => ['a', '']]);
+        static::assertSame(['a', ''], $this->keyValue($element), self::BATCH_TARGET);
     }
 
     public function testMarkedEntryWritesANonEmptyValueWhateverTheSettingSays(): void
@@ -243,6 +333,63 @@ class ClassificationStoreEmptyValueTest extends Unit
             'fieldName' => ClassificationStoreFixture::FIELD_NON_LOCALIZED,
             'keyId' => '1-2-3',
         ]);
+    }
+
+    /**
+     * Value objects whose contents are absent, each the shape an operator builds for a key of that
+     * type. Built per case rather than held in a constant, so that one target cannot hand the next
+     * an object it has bound to an owner.
+     *
+     * @return array<string, callable(): object>
+     */
+    private function objectsHoldingNothing(): array
+    {
+        return [
+            'quantity value with no quantity' => static fn (): QuantityValue => new QuantityValue(null, null),
+            'input quantity value with no value' => static fn (): InputQuantityValue
+                => new InputQuantityValue(null, null),
+            'input quantity value with a blank value' => static fn (): InputQuantityValue
+                => new InputQuantityValue('', null),
+            'quantity value range with neither bound' => static fn (): QuantityValueRange
+                => new QuantityValueRange(null, null, null),
+            'image gallery with no items' => static fn (): ImageGallery => new ImageGallery([]),
+            'hotspot image with no image' => static fn (): Hotspotimage => new Hotspotimage(),
+            'external image with no url' => static fn (): ExternalImage => new ExternalImage(''),
+            'geo coordinates with neither coordinate' => static fn (): GeoCoordinates => new GeoCoordinates(),
+            'geobounds whose corners carry no coordinates' => static fn (): Geobounds => new Geobounds(
+                new GeoCoordinates(),
+                new GeoCoordinates()
+            ),
+            'numeric range with neither bound' => static fn (): NumericRange => new NumericRange(null, null),
+        ];
+    }
+
+    /**
+     * The controls: value objects that hold something and are written.
+     *
+     * `0` is among them twice, which is the one place this test departs from the scalar set above:
+     * a quantity of zero and a coordinate of zero are measurements. The opaque black is the scope
+     * limit of the object test - core reads a colour built from nothing as `0, 0, 0, 255`, which is
+     * exactly what importing `#000000` produces, so nothing after the operator can tell a blank
+     * cell from a black one and the colour is written.
+     *
+     * @return array<string, callable(): object>
+     */
+    private function objectsHoldingSomething(): array
+    {
+        return [
+            'quantity value of a measured zero' => static fn (): QuantityValue => new QuantityValue(0.0, null),
+            'quantity value of 12.5' => static fn (): QuantityValue => new QuantityValue(12.5, null),
+            'input quantity value of a non-numeric reading' => static fn (): InputQuantityValue
+                => new InputQuantityValue('seven-ish', null),
+            'quantity value range with a zero lower bound' => static fn (): QuantityValueRange
+                => new QuantityValueRange(0, null, null),
+            'external image with a url' => static fn (): ExternalImage
+                => new ExternalImage('https://example.com/image.png'),
+            'geo coordinates at zero' => static fn (): GeoCoordinates => new GeoCoordinates(0.0, 0.0),
+            'numeric range with a zero lower bound' => static fn (): NumericRange => new NumericRange(0.0, null),
+            'colour built from nothing, which is opaque black' => static fn (): RgbaColor => new RgbaColor(),
+        ];
     }
 
     /**

@@ -14,12 +14,15 @@ declare(strict_types=1);
 namespace Pimcore\Bundle\DataImporterBundle\AdHocImport\Run;
 
 use Pimcore\Bundle\DataImporterBundle\Event\DataObject\PostSaveEvent;
+use Pimcore\Bundle\GenericDataIndexBundle\Service\SearchIndex\IndexQueue\SynchronousProcessingServiceInterface;
+use Pimcore\Model\DataObject\Concrete;
 use Pimcore\Model\User;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Saves each row right away, as the user. What was saved stays when a later row fails.
+ * Each object is in the search index once it is saved, so a folder reloaded after the run lists every row.
  *
  * @internal
  */
@@ -28,6 +31,7 @@ final readonly class DirectRowWriter implements RowWriterInterface
     public function __construct(
         private EventDispatcherInterface $eventDispatcher,
         private LoggerInterface $logger,
+        private SynchronousProcessingServiceInterface $searchIndex,
     ) {
     }
 
@@ -45,7 +49,7 @@ final readonly class DirectRowWriter implements RowWriterInterface
         if ($write->isNew) {
             $object->setUserOwner($userId);
         }
-        $object->save();
+        $this->saveIndexed($object);
 
         try {
             $this->eventDispatcher->dispatch(new PostSaveEvent(RowImporter::CONFIG_NAME, $write->row, $object));
@@ -55,6 +59,21 @@ final readonly class DirectRowWriter implements RowWriterInterface
                 $object->getId(),
                 $throwable->getMessage()
             ));
+        }
+    }
+
+    private function saveIndexed(Concrete $object): void
+    {
+        // the worker runs other messages after this one: they keep the queued index updates they had
+        $wasSynchronous = $this->searchIndex->isEnabled();
+        $this->searchIndex->enable();
+
+        try {
+            $object->save();
+        } finally {
+            if (!$wasSynchronous) {
+                $this->searchIndex->disable();
+            }
         }
     }
 

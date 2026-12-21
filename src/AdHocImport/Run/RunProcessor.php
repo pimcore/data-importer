@@ -52,6 +52,7 @@ final class RunProcessor implements AdHocRowProcessorInterface // NOSONAR php:S1
         private readonly RunMessages $messages,
         private readonly CurrentUser $currentUser,
         private readonly LoggerInterface $logger,
+        private readonly SearchIndexRefreshInterface $searchIndex,
         private readonly ?BranchMergeInterface $branchMerge = null,
     ) {
     }
@@ -208,6 +209,7 @@ final class RunProcessor implements AdHocRowProcessorInterface // NOSONAR php:S1
             });
         }
 
+        $this->searchIndex->refresh($run);
         $run = $run->finished(time());
         $this->runs->save($run);
         $this->forgetPlan();

@@ -16,7 +16,7 @@ import { type TransformationAnswer, type TransformationSource } from './transfor
 
 jest.mock('@pimcore/studio-ui-bundle/app', () => ({
   ...jest.requireActual<object>('../../../../../test/support/ad-hoc-import'),
-  createStyles: () => () => ({ styles: { chipFailed: 'failed', chipResult: 'result' } })
+  createStyles: () => () => ({ styles: { chipFailed: 'failed', chipResult: 'result', chipConversion: 'conversion', pending: 'pending' } })
 }))
 jest.mock('@pimcore/studio-ui-bundle/components', () => jest.requireActual<{ components: object }>('../../../../../test/support/ad-hoc-import').components)
 jest.mock('@pimcore/studio-ui-bundle/modules/app', () => ({
@@ -35,12 +35,12 @@ const row: MappingRow = { column: 'Bezeichnung', label: 'Bezeichnung', sample: '
 const source: TransformationSource = { fileId: 'file-1', classId: 'PROD', settings: { hasHeaderRow: true } }
 
 const answer = (given: Partial<TransformationAnswer> = {}): TransformationAnswer => ({
-  values: [{ items: ['Jacke'], failed: false }],
-  steps: [{ type: 'trim', resultType: 'default', error: null, values: [{ items: ['Jacke'], failed: false }] }],
+  values: [{ items: ['Jacke'], failed: false, notFound: false }],
+  steps: [{ type: 'trim', resultType: 'default', error: null, values: [{ items: ['Jacke'], failed: false, notFound: false }] }],
   conversion: null,
   resultType: 'default',
   fits: true,
-  results: [{ items: ['Jacke'], failed: false }],
+  results: [{ items: ['Jacke'], failed: false, notFound: false }],
   offered: ['trim'],
   ...given
 })
@@ -104,7 +104,7 @@ describe('the side panel of a column', () => {
 
   it('joins the items of a list and shows values that cannot be converted as failed', async () => {
     mockPreview.mockResolvedValue({
-      data: answer({ results: [{ items: ['red', 'blue'], failed: false }] })
+      data: answer({ results: [{ items: ['red', 'blue'], failed: false, notFound: false }] })
     })
     renderPanel()
     await settle()
@@ -112,11 +112,19 @@ describe('the side panel of a column', () => {
     expect(screen.getByText('Name (DE): red, blue')).toBeTruthy()
     cleanup()
 
-    mockPreview.mockResolvedValue({ data: answer({ results: [{ items: [], failed: true }] }) })
+    mockPreview.mockResolvedValue({ data: answer({ results: [{ items: [], failed: true, notFound: false }] }) })
     renderPanel()
     await settle()
 
     expect(screen.getByText('Name (DE): Cannot be converted').className).toBe('failed')
+  })
+
+  it('shows a value a load does not find as failed, not as a result', async () => {
+    mockPreview.mockResolvedValue({ data: answer({ results: [{ items: [], failed: false, notFound: true }] }) })
+    renderPanel()
+    await settle()
+
+    expect(screen.getByText('Name (DE): Not found').className).toBe('failed')
   })
 
   it('shows a step without a value for the first row as empty', async () => {
@@ -213,13 +221,13 @@ describe('the side panel of a column', () => {
   })
 
   it('describes one row at both ends of the chain, the first with a value', async () => {
-    const empty = { items: [], failed: false }
-    const red = { items: ['Red'], failed: false }
+    const empty = { items: [], failed: false, notFound: false }
+    const red = { items: ['Red'], failed: false, notFound: false }
     mockPreview.mockResolvedValue({
       data: answer({
         values: [empty, red],
-        steps: [{ type: 'trim', resultType: 'default', error: null, values: [empty, { items: ['RED'], failed: false }] }],
-        results: [empty, { items: ['Rot'], failed: false }]
+        steps: [{ type: 'trim', resultType: 'default', error: null, values: [empty, { items: ['RED'], failed: false, notFound: false }] }],
+        results: [empty, { items: ['Rot'], failed: false, notFound: false }]
       })
     })
     renderPanel({ row: { ...row, sample: 'Red' } })
@@ -231,7 +239,7 @@ describe('the side panel of a column', () => {
   })
 
   it('names the conversion into the field\'s type between the steps and the field', async () => {
-    mockPreview.mockResolvedValue({ data: answer({ conversion: 'numeric', results: [{ items: ['12.5'], failed: false }] }) })
+    mockPreview.mockResolvedValue({ data: answer({ conversion: 'numeric', results: [{ items: ['12.5'], failed: false, notFound: false }] }) })
     renderPanel()
     await settle()
 
@@ -239,6 +247,21 @@ describe('the side panel of a column', () => {
       .map(({ textContent }) => textContent)
     expect(chips.indexOf('number')).toBeGreaterThan(chips.indexOf('Jacke'))
     expect(chips.indexOf('number')).toBeLessThan(chips.indexOf('Name (DE): 12.5'))
+  })
+
+  it('dims the conversion with the rest of the last answer while a slow one for changed settings is under way', async () => {
+    mockPreview.mockResolvedValueOnce({ data: answer({ conversion: 'numeric', results: [{ items: ['12.5'], failed: false, notFound: false }] }) })
+    const container = document.body.appendChild(document.createElement('div'))
+    renderPanel({}, container)
+    await settle()
+    expect(screen.getByText('number').className).toBe('conversion')
+
+    mockPreview.mockReturnValueOnce(new Promise(() => {}))
+    renderPanel({ row: { ...row, transformations: [{ type: 'trim', settings: { mode: 'left' } }] } }, container)
+    await settle()
+
+    expect(screen.getByText('number').className).toBe('conversion pending')
+    expect(screen.getByText('Name (DE): 12.5').className).toBe('result pending')
   })
 
   it('names no conversion when the value fits the field as it is', async () => {

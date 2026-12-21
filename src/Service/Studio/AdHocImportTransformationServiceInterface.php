@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Pimcore\Bundle\DataImporterBundle\Service\Studio;
 
+use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportLoadByFieldResponse;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportStoredValuesParameters;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportStoredValuesResponse;
 use Pimcore\Bundle\DataImporterBundle\Schema\AdHocImportTransformationParameters;
@@ -49,4 +50,13 @@ interface AdHocImportTransformationServiceInterface
         string $fileId,
         AdHocImportStoredValuesParameters $parameters
     ): AdHocImportStoredValuesResponse;
+
+    /**
+     * What a column going into the field can find a data object by: the classes the field takes, with the fields of
+     * each an object can be found by, and the languages of a localized one.
+     *
+     * @throws ForbiddenException if the user may not create objects of that class
+     * @throws NotFoundHttpException if the mapping offers no such field
+     */
+    public function loadByFieldOptions(string $classId, string $field): AdHocImportLoadByFieldResponse;
 }

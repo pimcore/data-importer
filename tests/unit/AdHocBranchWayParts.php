@@ -66,7 +66,7 @@ final readonly class AdHocBranchWayParts
         $dryRun = $tester->grabService(AdHocImportDryRunServiceInterface::class);
 
         $writer = (new WriteWay(
-            new DirectRowWriter($dispatcher, $logger),
+            new DirectRowWriter($dispatcher, $logger, AdHocRunFixtures::searchIndex()),
             new ObjectChanges(),
             $objects,
             $runs,
@@ -84,6 +84,7 @@ final readonly class AdHocBranchWayParts
             new LockFactory(new InMemoryStore()),
             $logger,
             new WorkerMemory($tester->grabService(LongRunningHelper::class)),
+            AdHocRunFixtures::searchIndexRefresh(),
             $branches
         );
 
@@ -105,6 +106,7 @@ final readonly class AdHocBranchWayParts
             $messages,
             new CurrentUser(new UserResolver()),
             $logger,
+            AdHocRunFixtures::searchIndexRefresh(),
             $merge
         );
         $this->service = new AdHocImportRunService(

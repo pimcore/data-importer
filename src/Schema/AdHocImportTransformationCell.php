@@ -25,7 +25,7 @@ use OpenApi\Attributes\Schema;
 #[Schema(
     schema: 'BundleDataImporterAdHocImportTransformationCell',
     title: 'Bundle Data Importer Ad Hoc Import Transformation Cell',
-    required: ['items', 'failed'],
+    required: ['items', 'failed', 'notFound'],
     type: 'object'
 )]
 final readonly class AdHocImportTransformationCell
@@ -42,6 +42,12 @@ final readonly class AdHocImportTransformationCell
         private array $items = [],
         #[Property(description: 'Whether a step failed on this row\'s value', type: 'boolean', example: false)]
         private bool $failed = false,
+        #[Property(
+            description: 'Whether a load found fewer elements than the value names, or one the user may not see',
+            type: 'boolean',
+            example: false
+        )]
+        private bool $notFound = false,
     ) {
     }
 
@@ -56,5 +62,10 @@ final readonly class AdHocImportTransformationCell
     public function getFailed(): bool
     {
         return $this->failed;
+    }
+
+    public function getNotFound(): bool
+    {
+        return $this->notFound;
     }
 }

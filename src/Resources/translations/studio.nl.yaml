@@ -553,6 +553,12 @@ data-importer.ad-hoc-import.transformations.split.delimiter: Scheidingsteken
 data-importer.ad-hoc-import.transformations.load.strategy: Zoeken op
 data-importer.ad-hoc-import.transformations.load.strategy.id: ID
 data-importer.ad-hoc-import.transformations.load.strategy.path: Volledig pad
+data-importer.ad-hoc-import.transformations.load.strategy.attribute: Veld
+data-importer.ad-hoc-import.transformations.load.class: Klasse
+data-importer.ad-hoc-import.transformations.load.field: Veld
+data-importer.ad-hoc-import.transformations.load.field.key: Sleutel
+data-importer.ad-hoc-import.transformations.load.language: Taal
+data-importer.ad-hoc-import.transformations.load.field-missing: Kies het veld waarop de objecten worden gezocht.
 data-importer.ad-hoc-import.transformations.step-error: Deze transformatie kan de waarden van de vorige niet verwerken.
 data-importer.ad-hoc-import.transformations.does-not-fit: 'De waarden passen nog niet in {{field}}. Voeg een transformatie toe die daarheen leidt, of kies een ander veld.'
 data-importer.ad-hoc-import.transformations.conversion.numeric: Voor het veld omgezet naar een getal.
@@ -567,6 +573,8 @@ data-importer.ad-hoc-import.transformations.conversion-short.gallery: 'galerij'
 data-importer.ad-hoc-import.transformations.conversion-short.boolean: 'ja / nee'
 data-importer.ad-hoc-import.transformations.empty: (leeg)
 data-importer.ad-hoc-import.transformations.failed: Kan niet worden omgezet
+data-importer.ad-hoc-import.transformations.not-found: Niet gevonden
+data-importer.ad-hoc-import.transformations.not-all-found: '(niet alle gevonden)'
 data-importer.ad-hoc-import.check.object-id: Gegevensobject-ID
 data-importer.ad-hoc-import.check.key: Sleutel
 data-importer.ad-hoc-import.check.column.row: Rij

@@ -13,6 +13,13 @@ description: Breaking changes and migration steps per release.
   migrations (`bin/console doctrine:migrations:migrate`) to create it, then grant it to the users or roles that may
   import files into folders.
 
+## Upgrade to 2026.4.1
+
+- [Classification Store] Changed: `Write If Source Is Empty` now also reads an object holding nothing, and an
+  array whose members are all blank, as an empty source value — so a blank cell no longer overwrites a stored
+  value on an entry that asks it not to, and a blank `[value, unit]` pair in a `Classification Store Batch` entry
+  follows the setting instead of always clearing the key.
+
 ## Upgrade to 2026.4.0
 
 - `LoadAsset` no longer extends `ImportAsset`; both extend the new `AbstractAssetOperator`. A check for

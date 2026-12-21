@@ -12,8 +12,10 @@ import React from 'react'
 import { useTranslation } from '@pimcore/studio-ui-bundle/app'
 import { Flex, Form, Input, Segmented, Select, Text } from '@pimcore/studio-ui-bundle/components'
 import { type TransformationStep } from './mapping-state'
+import { LoadObjectSettings, loadFieldMissing, type LoadTarget } from './load-object-settings'
 
 const TEXT_WIDTH = 200
+const PREFIX = 'data-importer.ad-hoc-import.transformations'
 const PAIRED = { flex: '1 1 0', minWidth: 0, marginBottom: 0 }
 
 // what a step starts with; the server knows the same operators and settings
@@ -31,6 +33,15 @@ export const mapListsDiffer = ({ type, settings }: TransformationStep): boolean 
   type === 'conditionalConversion' &&
   (settings.original ?? '').split('|').length !== (settings.converted ?? '').split('|').length
 
+// what a step's error says, by what the step lacks
+export const stepErrorKey = (step: TransformationStep): string => {
+  if (mapListsDiffer(step)) {
+    return `${PREFIX}.map.unequal`
+  }
+
+  return loadFieldMissing(step) ? `${PREFIX}.load.field-missing` : `${PREFIX}.step-error`
+}
+
 const TRIM_MODES = ['both', 'left', 'right']
 const LOAD_STRATEGIES = ['id', 'path']
 
@@ -39,9 +50,11 @@ export interface TransformationSettingsProps {
   // tells the fields of one step from those of another
   id: string
   onChange: (settings: Record<string, string>) => void
+  // the class and field the column goes into, which a load by a field finds objects for
+  target?: LoadTarget
 }
 
-export const TransformationSettings = ({ step, id, onChange }: TransformationSettingsProps): React.JSX.Element | null => {
+export const TransformationSettings = ({ step, id, target, onChange }: TransformationSettingsProps): React.JSX.Element | null => {
   const { t } = useTranslation()
   const { type, settings } = step
 
@@ -64,20 +77,18 @@ export const TransformationSettings = ({ step, id, onChange }: TransformationSet
     </Form.Item>
   )
 
-  const prefix = 'data-importer.ad-hoc-import.transformations'
-
   switch (type) {
     case 'trim':
       return (
         <Form.Item
           htmlFor={ `${id}-mode` }
-          label={ t(`${prefix}.trim.mode`) }
+          label={ t(`${PREFIX}.trim.mode`) }
         >
           <Select
-            aria-label={ t(`${prefix}.trim.mode`) }
+            aria-label={ t(`${PREFIX}.trim.mode`) }
             id={ `${id}-mode` }
             onChange={ (value: string) => { set('mode', value) } }
-            options={ TRIM_MODES.map((mode) => ({ value: mode, label: t(`${prefix}.trim.mode.${mode}`) })) }
+            options={ TRIM_MODES.map((mode) => ({ value: mode, label: t(`${PREFIX}.trim.mode.${mode}`) })) }
             style={ { width: TEXT_WIDTH } }
             value={ settings.mode ?? 'both' }
           />
@@ -86,8 +97,8 @@ export const TransformationSettings = ({ step, id, onChange }: TransformationSet
     case 'stringReplace':
       return (
         <Flex gap="small">
-          { text('search', t(`${prefix}.replace.search`), true) }
-          { text('replace', t(`${prefix}.replace.replace`), true) }
+          { text('search', t(`${PREFIX}.replace.search`), true) }
+          { text('replace', t(`${PREFIX}.replace.replace`), true) }
         </Flex>
       )
     case 'conditionalConversion':
@@ -97,21 +108,29 @@ export const TransformationSettings = ({ step, id, onChange }: TransformationSet
           vertical
         >
           <Flex gap="small">
-            { text('original', t(`${prefix}.map.original`), true) }
-            { text('converted', t(`${prefix}.map.converted`), true) }
+            { text('original', t(`${PREFIX}.map.original`), true) }
+            { text('converted', t(`${PREFIX}.map.converted`), true) }
           </Flex>
-          <Text type="secondary">{ t(`${prefix}.map.hint`) }</Text>
+          <Text type="secondary">{ t(`${PREFIX}.map.hint`) }</Text>
         </Flex>
       )
     case 'explode':
-      return text('delimiter', t(`${prefix}.split.delimiter`))
+      return text('delimiter', t(`${PREFIX}.split.delimiter`))
     case 'loadDataObject':
+      return (
+        <LoadObjectSettings
+          id={ id }
+          onChange={ onChange }
+          settings={ settings }
+          target={ target }
+        />
+      )
     case 'loadAsset':
       return (
-        <Form.Item label={ t(`${prefix}.load.strategy`) }>
+        <Form.Item label={ t(`${PREFIX}.load.strategy`) }>
           <Segmented
             onChange={ (value) => { set('loadStrategy', String(value)) } }
-            options={ LOAD_STRATEGIES.map((strategy) => ({ value: strategy, label: t(`${prefix}.load.strategy.${strategy}`) })) }
+            options={ LOAD_STRATEGIES.map((strategy) => ({ value: strategy, label: t(`${PREFIX}.load.strategy.${strategy}`) })) }
             value={ settings.loadStrategy ?? 'id' }
           />
         </Form.Item>
