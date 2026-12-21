@@ -16,7 +16,7 @@ import { ConditionalConversionTransformerForm } from './conditional-conversion-t
 @injectable()
 export class DynamicTypeTransformerConditionalConversion extends DynamicTypeTransformerAbstract {
   readonly id = 'conditionalConversion'
-  readonly label = 'Conditional Conversion'
+  readonly label = 'data-importer.mapping.advanced-modal.transformer.type.conditionalConversion'
   readonly group = 'dataManipulation' as const
 
   renderSettings (

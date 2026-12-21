@@ -16,7 +16,7 @@ import { TrimTransformerForm } from './trim-transformer-form'
 @injectable()
 export class DynamicTypeTransformerTrim extends DynamicTypeTransformerAbstract {
   readonly id = 'trim'
-  readonly label = 'Trim'
+  readonly label = 'data-importer.mapping.advanced-modal.transformer.type.trim'
   readonly group = 'dataManipulation' as const
 
   renderSettings (

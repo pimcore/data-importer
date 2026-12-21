@@ -16,7 +16,7 @@ import { ObjectFieldTransformerForm } from './object-field-transformer-form'
 @injectable()
 export class DynamicTypeTransformerObjectField extends DynamicTypeTransformerAbstract {
   readonly id = 'objectField'
-  readonly label = 'Object Field'
+  readonly label = 'data-importer.mapping.advanced-modal.transformer.type.objectField'
   readonly group = 'dataManipulation' as const
 
   renderSettings (
