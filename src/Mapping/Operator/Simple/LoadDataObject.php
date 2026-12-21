@@ -131,9 +131,7 @@ final class LoadDataObject extends AbstractOperator
 
             $referencedObject = $this->lookupDataObject($data);
             if ($referencedObject !== null) {
-                if ($this->isReferenceAllowedInPreview($referencedObject, $dryRun)) {
-                    $objects[] = $referencedObject;
-                }
+                array_push($objects, ...$this->referenceInPreview($referencedObject, $dryRun));
 
                 continue;
             }

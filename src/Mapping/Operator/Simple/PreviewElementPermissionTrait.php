@@ -54,13 +54,19 @@ trait PreviewElementPermissionTrait
     /**
      * An element from a reference lookup may be unsaved: it was built by the same import and holds only import data.
      * A saved element is an existing one and needs the same view check as an element the operator loads itself.
+     *
+     * @template T of ElementInterface
+     *
+     * @param T $element
+     *
+     * @return list<T> the element, or nothing if the preview must not show it
      */
-    private function isReferenceAllowedInPreview(ElementInterface $element, bool $dryRun): bool
+    private function referenceInPreview(ElementInterface $element, bool $dryRun): array
     {
-        if ($element->getId() === null) {
-            return true;
+        if ($element->getId() !== null && !$this->isElementAllowedInPreview($element, $dryRun)) {
+            return [];
         }
 
-        return $this->isElementAllowedInPreview($element, $dryRun);
+        return [$element];
     }
 }

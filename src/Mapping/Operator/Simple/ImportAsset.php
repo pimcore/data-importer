@@ -92,12 +92,9 @@ class ImportAsset extends AbstractAssetOperator implements WritesElementsInterfa
                 }
             }
 
-            $asset = null;
-            if ($this->useExisting) {
-                $asset = Asset::getByPath($this->parentFolderPath . '/' . $filename);
-                if ($asset instanceof Asset && !$this->isElementAllowedInPreview($asset, $dryRun)) {
-                    continue;
-                }
+            $asset = $this->findExistingAsset($filename);
+            if ($asset !== null && !$this->isElementAllowedInPreview($asset, $dryRun)) {
+                continue;
             }
             if ($this->overwriteExisting || $asset === null) {
                 $options = [
@@ -168,6 +165,17 @@ class ImportAsset extends AbstractAssetOperator implements WritesElementsInterfa
      * server into an asset. PHP picks the wrapper by the part before "://", so the
      * same prefix check decides which wrapper file_get_contents() uses.
      */
+    private function findExistingAsset(string $filename): ?Asset
+    {
+        if (!$this->useExisting) {
+            return null;
+        }
+
+        $asset = Asset::getByPath($this->parentFolderPath . '/' . $filename);
+
+        return $asset instanceof Asset ? $asset : null;
+    }
+
     private function isHttpUrl(string $url): bool
     {
         return preg_match('~^https?://~i', $url) === 1;

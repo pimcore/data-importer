@@ -63,9 +63,7 @@ final class LoadAsset extends AbstractAssetOperator
 
             $referencedAsset = $this->lookupAsset($cleanData);
             if ($referencedAsset !== null) {
-                if ($this->isReferenceAllowedInPreview($referencedAsset, $dryRun)) {
-                    $assets[] = $referencedAsset;
-                }
+                array_push($assets, ...$this->referenceInPreview($referencedAsset, $dryRun));
 
                 continue;
             }
