@@ -8,7 +8,7 @@
  *  @license    Pimcore Open Core License (POCL)
  */
 
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { type ColumnDef } from '@tanstack/react-table'
 import { useTranslation } from '@pimcore/studio-ui-bundle/app'
 import { Flex, Grid, Pagination, Skeleton, Switch } from '@pimcore/studio-ui-bundle/components'
@@ -26,6 +26,7 @@ import {
 } from './preview-state'
 import { ROW_ERROR_MARK, ROW_WARNING_MARK, useStyles } from './preview-step.styles'
 import { useFormatCount } from '../format-count'
+import { useSteadyLoading } from '../mapping-step/use-steady-loading'
 import { CellText, RowMessageFrame } from './preview-cells'
 
 // every field in a column of its own; the grid scrolls sideways once they pass the tab's width
@@ -58,6 +59,16 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
     { fileId, errorsOnly, page, pageSize },
     { skip: summary === undefined, refetchOnMountOrArgChange: true }
   )
+
+  // the rows of this check stay while its next page loads; those of a check before never show
+  const shownCheck = useRef<CheckSummary>()
+  useEffect(() => {
+    if (!isFetching && rows !== undefined) {
+      shownCheck.current = summary
+    }
+  }, [isFetching, rows, summary])
+  const kept = isFetching && shownCheck.current === summary ? lastRows : undefined
+  const isSlow = useSteadyLoading(kept !== undefined)
 
   const columns = useMemo<Array<ColumnDef<CheckRow>>>(() => {
     if (summary === undefined) {
@@ -231,13 +242,16 @@ export const PreviewStep = ({ fileId, summary, errorMode }: PreviewStepProps): R
       { rowsError === undefined
         ? (
           <RowMessageFrame>
-            <div className={ styles.table }>
+            <div
+              aria-busy={ isFetching }
+              className={ isSlow ? `${styles.table} ${styles.pending}` : styles.table }
+            >
               <Grid
                 autoWidth
                 className={ styles.grid }
                 columns={ columns }
-                data={ rows?.items ?? [] }
-                isLoading={ isFetching }
+                data={ (kept ?? rows)?.items ?? [] }
+                isLoading={ isFetching && kept === undefined }
                 resizable
                 setRowId={ rowId }
                 size="small"

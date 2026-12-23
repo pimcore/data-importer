@@ -17,9 +17,25 @@ import { type TransformationAnswer, type TransformationPreview, type Transformat
 // a pause in changes before the values are run again
 const STORED_DELAY = 300
 
+// what the columns were stored as when the step was last open, per import, as several can be open in tabs: shown until
+// they are asked for again
+const remembered = new Map<string, Map<string, TransformationAnswer | null>>()
+const REMEMBERED_IMPORTS = 10
+
+const rememberedFor = (sourceKey: string): Map<string, TransformationAnswer | null> => {
+  const answers = remembered.get(sourceKey) ?? new Map<string, TransformationAnswer | null>()
+  // the import used last goes to the end, the one unused longest is dropped
+  remembered.delete(sourceKey)
+  remembered.set(sourceKey, answers)
+  if (remembered.size > REMEMBERED_IMPORTS) {
+    remembered.delete([...remembered.keys()][0])
+  }
+
+  return answers
+}
+
 const NOTHING: TransformationPreview = { answer: null, isLoading: false }
 
-// the field a row's values are shown stored in: none for the match column, a classification store key or no field
 // the answers for the columns asked for, in their order; none for all of them when the server gave none
 const withAnswers = (
   previous: Map<string, TransformationAnswer | null>,
@@ -31,10 +47,14 @@ const withAnswers = (
   return next
 }
 
+// the field a row's values are shown stored in: none for the match column, a classification store key or no field
 export const storedField = (row: MappingRow, fields: MappingField[]): MappingField | undefined =>
   row.isMatch || row.skipped || row.choice === undefined || row.choice.key !== undefined
     ? undefined
     : fields.find(({ key }) => key === row.choice?.field)
+
+// the last answer for a column in a field, whatever its steps were
+const placeOf = (row: MappingRow, field: MappingField): string => JSON.stringify([row.column, field.key])
 
 const keyOf = (row: MappingRow, field: MappingField): string => JSON.stringify([row.column, field.key, row.transformations])
 
@@ -50,10 +70,13 @@ export const useStoredValues = (
   // answers hold for one file read one way into one class
   const sourceKey = source === null ? '' : JSON.stringify([source.fileId, source.classId, source.settings])
   const generation = useRef(sourceKey)
+  // while a column is asked for again its value stays, by its place
+  const last = useRef(new Map<string, TransformationAnswer | null>())
 
   useEffect(() => {
     generation.current = sourceKey
     asked.current = new Set()
+    last.current = rememberedFor(sourceKey)
     setAnswers(new Map())
   }, [sourceKey])
 
@@ -67,18 +90,20 @@ export const useStoredValues = (
   const missing = wanted.filter(({ key }) => !answers.has(key) && !asked.current.has(key))
   const missingKey = missing.map(({ key }) => key).join('\n')
 
-  const store = (keys: string[], items: Parameters<typeof withAnswers>[2]): void => {
-    setAnswers((previous) => withAnswers(previous, keys, items))
+  const store = (batch: Wanted[], items: Parameters<typeof withAnswers>[2]): void => {
+    batch.forEach(({ row, field }, index) => { last.current.set(placeOf(row, field), items?.[index] ?? null) })
+    setAnswers((previous) => withAnswers(previous, batch.map(({ key }) => key), items))
   }
 
   useEffect(() => {
     if (source === null || missing.length === 0) {
       return
     }
+    // the first values are asked for at once: nothing was changed yet that a pause could follow
+    const delay = asked.current.size === 0 ? 0 : STORED_DELAY
     const timer = setTimeout(() => {
       const batch = missing.filter(({ key }) => !asked.current.has(key))
-      const keys = batch.map(({ key }) => key)
-      keys.forEach((key) => asked.current.add(key))
+      batch.forEach(({ key }) => asked.current.add(key))
       const askedFor = sourceKey
       void preview({
         fileId: source.fileId,
@@ -96,9 +121,9 @@ export const useStoredValues = (
           trackError(new ApiError(result.error))
         }
         const items = failed ? null : result.data.items
-        store(keys, items)
+        store(batch, items)
       })
-    }, STORED_DELAY)
+    }, delay)
 
     return () => { clearTimeout(timer) }
   }, [missingKey, sourceKey])
@@ -110,6 +135,8 @@ export const useStoredValues = (
     }
     const key = keyOf(row, field)
 
-    return answers.has(key) ? { answer: answers.get(key) ?? null, isLoading: false } : { answer: null, isLoading: true }
+    return answers.has(key)
+      ? { answer: answers.get(key) ?? null, isLoading: false }
+      : { answer: last.current.get(placeOf(row, field)) ?? null, isLoading: true }
   }
 }

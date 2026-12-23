@@ -17,7 +17,7 @@ import { type TransformationAnswer, type TransformationSource } from './transfor
 
 jest.mock('@pimcore/studio-ui-bundle/app', () => ({
   ...jest.requireActual<object>('../../../../../test/support/ad-hoc-import'),
-  createStyles: () => () => ({ styles: { value: 'value', failed: 'failed' } })
+  createStyles: () => () => ({ styles: { value: 'value', failed: 'failed', pending: 'pending' } })
 }))
 jest.mock('@pimcore/studio-ui-bundle/components', () => jest.requireActual<{ components: object }>('../../../../../test/support/ad-hoc-import').components)
 jest.mock('@pimcore/studio-ui-bundle/modules/app', () => ({
@@ -187,7 +187,7 @@ describe('what a column is stored as', () => {
 describe('many mapped columns', () => {
   const columns = Array.from({ length: 12 }, (_, index) => ({ ...row, column: `Preis ${index}`, label: `Preis ${index}` }))
 
-  it('asks the server once for all of them, and shows a skeleton until it answers', async () => {
+  it('asks the server once for all of them, and shows each value of the file, muted, until it answers', async () => {
     let answerNow: () => void = () => {}
     mockPreview.mockImplementation(async () => await new Promise((resolve) => {
       answerNow = () => { resolve({ data: { items: columns.map(() => answer()) } }) }
@@ -198,10 +198,64 @@ describe('many mapped columns', () => {
     expect(mockPreview).toHaveBeenCalledTimes(1)
     expect(mockPreview.mock.calls[0][0].bundleDataImporterAdHocImportStoredValuesParameters.columns).toHaveLength(12)
     expect(container.querySelectorAll('[aria-busy="true"]')).toHaveLength(12)
+    expect(screen.getAllByText('1.189,90').map(({ className }) => className)).toEqual(columns.map(() => 'value pending'))
 
     await act(async () => { answerNow(); await Promise.resolve(); await Promise.resolve() })
 
     expect(screen.getAllByText('1189.9')).toHaveLength(12)
+  })
+
+  it('keeps a value while its column is asked for again, and mutes it only once that takes a while', async () => {
+    const { rerender } = render(<Rows rows={ [row] } />)
+    await settle()
+    let answerNow: () => void = () => {}
+    mockPreview.mockImplementation(async () => await new Promise((resolve) => {
+      answerNow = () => { resolve({ data: { items: [answer({ results: [{ items: ['1190'], failed: false, notFound: false }], values: [{ items: ['1190'], failed: false, notFound: false }] })] } }) }
+    }))
+    rerender(<Rows rows={ [{ ...row, transformations: [{ type: 'trim', settings: { mode: 'both' } }] }] } />)
+
+    expect(screen.getByText('1189.9').className).toBe('value')
+    await settle()
+    expect(screen.getByText('1189.9').className).toBe('value pending')
+
+    await act(async () => { answerNow(); await Promise.resolve(); await Promise.resolve() })
+    expect(screen.getByText('1190').className).toBe('value')
+  })
+
+  it('shows what it knew as the step opens again, and asks for it anew', async () => {
+    const from = { ...source, fileId: 'file-again' }
+    render(<Rows
+      from={ from }
+      rows={ [row] }
+           />)
+    await settle()
+    cleanup()
+    render(<Rows
+      from={ from }
+      rows={ [row] }
+           />)
+
+    expect(screen.getByText('1189.9')).toBeTruthy()
+    await settle()
+    expect(mockPreview).toHaveBeenCalledTimes(2)
+  })
+
+  it('still shows what it knew after another import was open in between', async () => {
+    const show = (fileId: string): void => {
+      cleanup()
+      render(<Rows
+        from={ { ...source, fileId } }
+        rows={ [row] }
+             />)
+    }
+    show('file-tab-a')
+    await settle()
+    show('file-tab-b')
+    expect(screen.queryByText('1189.9')).toBeNull()
+    await settle()
+
+    show('file-tab-a')
+    expect(screen.getByText('1189.9')).toBeTruthy()
   })
 
   it('asks again only for the column whose transformations changed', async () => {

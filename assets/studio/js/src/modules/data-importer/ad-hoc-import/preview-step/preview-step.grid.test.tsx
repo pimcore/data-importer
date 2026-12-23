@@ -127,16 +127,17 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('the preview step in Studio\'s grid', () => {
-  it('leaves no placeholder rows behind when the next page or only the rows with errors have loaded', () => {
+  it('keeps the rows until the next page or only the rows with errors have loaded', () => {
     const { rerender } = render(<PreviewStep
       errorMode="skip"
       fileId="file-1"
       summary={ summary }
                                 />)
     const step = (change: () => void): void => {
+      const before = bodyRows().map((shown) => shown.textContent)
       loading = true
       change()
-      expect(bodyRows()).toHaveLength(5)
+      expect(bodyRows().map((shown) => shown.textContent)).toEqual(before)
       loading = false
       rerender(<PreviewStep
         errorMode="skip"
@@ -155,6 +156,31 @@ describe('the preview step in Studio\'s grid', () => {
     step(() => { fireEvent.click(screen.getByLabelText('Errors only')) })
     expect(bodyRows()).toHaveLength(1)
     expect(bodyRows()[0].textContent).toContain('NH-1003')
+  })
+
+  it('shows placeholder rows, not those of the check before, while a new check\'s rows load, and leaves none behind', () => {
+    const { rerender } = render(<PreviewStep
+      errorMode="skip"
+      fileId="file-1"
+      summary={ summary }
+                                />)
+    const checkedAgain = { ...summary }
+    const show = (): void => {
+      rerender(<PreviewStep
+        errorMode="skip"
+        fileId="file-1"
+        summary={ checkedAgain }
+               />)
+    }
+
+    loading = true
+    show()
+    expect(bodyRows()).toHaveLength(5)
+    expect(bodyRows()[0].textContent).not.toContain('NH-0')
+
+    loading = false
+    show()
+    expect(bodyRows()).toHaveLength(100)
   })
 
   it('names the action of a row anew when the rows with errors are imported without their invalid values', () => {

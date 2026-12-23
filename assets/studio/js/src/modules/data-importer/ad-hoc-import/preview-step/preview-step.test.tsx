@@ -349,7 +349,7 @@ describe('the preview step', () => {
     expect(screen.getByText('1 / 1')).toBeTruthy()
   })
 
-  it('shows no rows of the page before while the next one loads, and keeps the total and the pager', () => {
+  it('keeps the rows of the page before while the next one loads, the total and the pager too', () => {
     const many = Array.from({ length: 150 }, (_, index) => row({ row: index + 2, matchValue: `NH-${index}` }))
     serve(many, ({ page }) => page === 2)
     render(<PreviewStep
@@ -361,8 +361,8 @@ describe('the preview step', () => {
     fireEvent.click(screen.getByRole('button', { name: 'next page' }))
 
     expect(lastArg()).toEqual({ fileId: 'file-1', errorsOnly: false, page: 2, pageSize: 100 })
-    expect(cells()).toHaveLength(0)
-    expect(screen.getByRole('table').getAttribute('aria-busy')).toBe('true')
+    expect(cells()).toHaveLength(100)
+    expect(screen.getByRole('table').closest('[aria-busy="true"]')).not.toBeNull()
     expect(screen.getByText('Total 150 items')).toBeTruthy()
     expect(screen.getByText('2 / 2')).toBeTruthy()
   })
