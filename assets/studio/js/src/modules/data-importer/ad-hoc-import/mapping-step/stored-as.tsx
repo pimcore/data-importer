@@ -10,7 +10,6 @@
 
 import React from 'react'
 import { createStyles, useTranslation } from '@pimcore/studio-ui-bundle/app'
-import { Skeleton } from '@pimcore/studio-ui-bundle/components'
 import { fitsField, type MappingField, type MappingRow } from './mapping-state'
 import {
   firstValueRow,
@@ -18,6 +17,7 @@ import {
   type TransformationPreview
 } from './transformations-editor'
 import { cellText } from './cell-text'
+import { useSteadyLoading } from './use-steady-loading'
 
 const CONVERSION = 'data-importer.ad-hoc-import.transformations.conversion-short'
 const NEEDS_TRANSFORMATION = 'data-importer.ad-hoc-import.mapping.needs-transformation'
@@ -43,6 +43,11 @@ const useStyles = createStyles(({ token, css }) => ({
     font-weight: ${token.fontWeightStrong};
     white-space: nowrap;
     text-overflow: ellipsis;
+    transition: color ${token.motionDurationMid};
+  `,
+  // not checked yet: the column's own value, or the one before the change
+  pending: css`
+    color: ${token.colorTextQuaternary};
   `,
   failed: css`
     color: ${token.colorError};
@@ -105,6 +110,8 @@ export interface StoredAsProps {
 export const StoredAs = ({ row, field, preview: { answer, isLoading } }: StoredAsProps): React.JSX.Element | null => {
   const { t } = useTranslation()
   const { styles } = useStyles()
+  // the value before a change stays plain for a moment: a quick answer only blinks otherwise
+  const isSlow = useSteadyLoading(isLoading && answer !== null)
   // the match column names the objects it finds or creates: no field, but plain to see what it becomes
   if (row.isMatch && row.matchesKey === true && row.sample !== undefined) {
     return (
@@ -116,13 +123,15 @@ export const StoredAs = ({ row, field, preview: { answer, isLoading } }: StoredA
   }
   // a classification store key has no type the server knows here, and the match column goes into no field
   const runs = field !== undefined && !row.isMatch && row.choice?.key === undefined
-  if (runs && isLoading) {
+  // nearly every value is stored as it is in the file, so that one stands in for it until the server answers
+  if (runs && isLoading && answer === null) {
     return (
-      <Skeleton
-        active
-        paragraph={ false }
-        title={ { width: '80%', style: { margin: 0 } } }
-      />
+      <span
+        aria-busy
+        className={ styles.cell }
+      >
+        <span className={ `${styles.value} ${styles.pending}` }>{ row.sample }</span>
+      </span>
     )
   }
   const stored = storedValueOf(t, answer)
@@ -142,10 +151,15 @@ export const StoredAs = ({ row, field, preview: { answer, isLoading } }: StoredA
   }
   const value = shownValue(t, stored, reachesNothing, fits)
 
+  const tone = isSlow ? styles.pending : value.failed ? styles.failed : undefined
+
   return (
-    <span className={ styles.cell }>
+    <span
+      aria-busy={ isLoading }
+      className={ styles.cell }
+    >
       <span
-        className={ value.failed ? `${styles.value} ${styles.failed}` : styles.value }
+        className={ tone === undefined ? styles.value : `${styles.value} ${tone}` }
         title={ value.title }
       >
         { value.text }
