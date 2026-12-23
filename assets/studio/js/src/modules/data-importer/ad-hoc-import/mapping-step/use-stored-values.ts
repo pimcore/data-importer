@@ -17,8 +17,22 @@ import { type TransformationAnswer, type TransformationPreview, type Transformat
 // a pause in changes before the values are run again
 const STORED_DELAY = 300
 
-// what the columns were stored as when the step was last open: shown until they are asked for again
-let remembered: { sourceKey: string, answers: Map<string, TransformationAnswer | null> } = { sourceKey: '', answers: new Map() }
+// what the columns were stored as when the step was last open, per import, as several can be open in tabs: shown until
+// they are asked for again
+const remembered = new Map<string, Map<string, TransformationAnswer | null>>()
+const REMEMBERED_IMPORTS = 10
+
+const rememberedFor = (sourceKey: string): Map<string, TransformationAnswer | null> => {
+  const answers = remembered.get(sourceKey) ?? new Map<string, TransformationAnswer | null>()
+  // the import used last goes to the end, the one unused longest is dropped
+  remembered.delete(sourceKey)
+  remembered.set(sourceKey, answers)
+  if (remembered.size > REMEMBERED_IMPORTS) {
+    remembered.delete([...remembered.keys()][0])
+  }
+
+  return answers
+}
 
 const NOTHING: TransformationPreview = { answer: null, isLoading: false }
 
@@ -62,8 +76,7 @@ export const useStoredValues = (
   useEffect(() => {
     generation.current = sourceKey
     asked.current = new Set()
-    last.current = new Map(remembered.sourceKey === sourceKey ? remembered.answers : [])
-    remembered = { sourceKey, answers: last.current }
+    last.current = rememberedFor(sourceKey)
     setAnswers(new Map())
   }, [sourceKey])
 

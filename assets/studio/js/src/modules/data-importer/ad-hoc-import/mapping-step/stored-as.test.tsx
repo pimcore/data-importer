@@ -240,6 +240,24 @@ describe('many mapped columns', () => {
     expect(mockPreview).toHaveBeenCalledTimes(2)
   })
 
+  it('still shows what it knew after another import was open in between', async () => {
+    const show = (fileId: string): void => {
+      cleanup()
+      render(<Rows
+        from={ { ...source, fileId } }
+        rows={ [row] }
+             />)
+    }
+    show('file-tab-a')
+    await settle()
+    show('file-tab-b')
+    expect(screen.queryByText('1189.9')).toBeNull()
+    await settle()
+
+    show('file-tab-a')
+    expect(screen.getByText('1189.9')).toBeTruthy()
+  })
+
   it('asks again only for the column whose transformations changed', async () => {
     mockPreview.mockImplementation(async (request: { bundleDataImporterAdHocImportStoredValuesParameters: { columns: unknown[] } }) =>
       await Promise.resolve({ data: { items: request.bundleDataImporterAdHocImportStoredValuesParameters.columns.map(() => answer()) } }))
