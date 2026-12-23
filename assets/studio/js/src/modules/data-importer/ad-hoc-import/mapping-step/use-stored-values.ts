@@ -22,7 +22,6 @@ let remembered: { sourceKey: string, answers: Map<string, TransformationAnswer |
 
 const NOTHING: TransformationPreview = { answer: null, isLoading: false }
 
-// the field a row's values are shown stored in: none for the match column, a classification store key or no field
 // the answers for the columns asked for, in their order; none for all of them when the server gave none
 const withAnswers = (
   previous: Map<string, TransformationAnswer | null>,
@@ -34,6 +33,7 @@ const withAnswers = (
   return next
 }
 
+// the field a row's values are shown stored in: none for the match column, a classification store key or no field
 export const storedField = (row: MappingRow, fields: MappingField[]): MappingField | undefined =>
   row.isMatch || row.skipped || row.choice === undefined || row.choice.key !== undefined
     ? undefined
@@ -77,8 +77,9 @@ export const useStoredValues = (
   const missing = wanted.filter(({ key }) => !answers.has(key) && !asked.current.has(key))
   const missingKey = missing.map(({ key }) => key).join('\n')
 
-  const store = (keys: string[], items: Parameters<typeof withAnswers>[2]): void => {
-    setAnswers((previous) => withAnswers(previous, keys, items))
+  const store = (batch: Wanted[], items: Parameters<typeof withAnswers>[2]): void => {
+    batch.forEach(({ row, field }, index) => { last.current.set(placeOf(row, field), items?.[index] ?? null) })
+    setAnswers((previous) => withAnswers(previous, batch.map(({ key }) => key), items))
   }
 
   useEffect(() => {
@@ -89,8 +90,7 @@ export const useStoredValues = (
     const delay = asked.current.size === 0 ? 0 : STORED_DELAY
     const timer = setTimeout(() => {
       const batch = missing.filter(({ key }) => !asked.current.has(key))
-      const keys = batch.map(({ key }) => key)
-      keys.forEach((key) => asked.current.add(key))
+      batch.forEach(({ key }) => asked.current.add(key))
       const askedFor = sourceKey
       void preview({
         fileId: source.fileId,
@@ -108,8 +108,7 @@ export const useStoredValues = (
           trackError(new ApiError(result.error))
         }
         const items = failed ? null : result.data.items
-        batch.forEach(({ row, field }, index) => { last.current.set(placeOf(row, field), items?.[index] ?? null) })
-        store(keys, items)
+        store(batch, items)
       })
     }, delay)
 

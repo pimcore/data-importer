@@ -99,6 +99,14 @@ const shownValue = (t: ReturnType<typeof useTranslation>['t'], stored: StoredVal
   return { text: stored.text, title: fits ? stored.text : t(NEEDS_TRANSFORMATION), failed: true }
 }
 
+const toneOf = (isSlow: boolean, failed: boolean, styles: { pending: string, failed: string }): string | undefined => {
+  if (isSlow) {
+    return styles.pending
+  }
+
+  return failed ? styles.failed : undefined
+}
+
 export interface StoredAsProps {
   row: MappingRow
   field: MappingField | undefined
@@ -151,7 +159,7 @@ export const StoredAs = ({ row, field, preview: { answer, isLoading } }: StoredA
   }
   const value = shownValue(t, stored, reachesNothing, fits)
 
-  const tone = isSlow ? styles.pending : value.failed ? styles.failed : undefined
+  const tone = toneOf(isSlow, value.failed, styles)
 
   return (
     <span
