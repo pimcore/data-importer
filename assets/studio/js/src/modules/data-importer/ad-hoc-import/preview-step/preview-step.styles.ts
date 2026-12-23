@@ -96,6 +96,11 @@ export const useStyles = createStyles(({ token, css }) => ({
     flex: 1 1 auto;
     min-width: 0;
     overflow: auto;
+    transition: opacity ${token.motionDurationMid};
+  `,
+  // the rows shown while the next page loads
+  pending: css`
+    opacity: 0.45;
   `,
   pointer: css`
     position: absolute;
