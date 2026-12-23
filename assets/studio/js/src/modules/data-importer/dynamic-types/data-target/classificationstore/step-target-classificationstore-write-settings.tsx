@@ -16,7 +16,9 @@ import { type DataTargetConfig } from '../../../types'
 import {
   type ClassificationStoreTargetId,
   resolveWriteIfSourceIsEmpty,
-  withWriteIfSourceIsEmpty
+  resolveWriteIfTargetIsNotEmpty,
+  withWriteIfSourceIsEmpty,
+  withWriteIfTargetIsNotEmpty
 } from './classification-store-write-settings'
 
 export interface StepTargetClassificationstoreWriteSettingsProps {
@@ -34,15 +36,29 @@ export function StepTargetClassificationstoreWriteSettings ({
   const { styles } = useStyles()
 
   return (
-    <>
+    <div className={ styles.classificationStoreWriteSettings }>
       <div className={ styles.overwriteLabel }>
         {t('data-importer.mapping.advanced-modal.step-target.overwrite')}
       </div>
 
       <Switch
+        checked={ resolveWriteIfTargetIsNotEmpty(settings) }
+        labelRight={
+          <span className={ styles.classificationStoreSwitchLabel }>
+            {t('data-importer.mapping.advanced-modal.write-if-target-not-empty')}
+          </span>
+                }
+        onChange={ (checked) => {
+          onChange(withWriteIfTargetIsNotEmpty(settings, checked))
+        } }
+        size="small"
+        tooltip={ t('data-importer.mapping.advanced-modal.step-target.write-if-target-not-empty.tooltip') }
+      />
+
+      <Switch
         checked={ resolveWriteIfSourceIsEmpty(settings, target) }
         labelRight={
-          <span className={ styles.switchLabel }>
+          <span className={ styles.classificationStoreSwitchLabel }>
             {t('data-importer.mapping.advanced-modal.write-if-source-empty')}
           </span>
                 }
@@ -52,6 +68,6 @@ export function StepTargetClassificationstoreWriteSettings ({
         size="small"
         tooltip={ t('data-importer.mapping.advanced-modal.step-target.write-if-source-empty.tooltip') }
       />
-    </>
+    </div>
   )
 }

@@ -7,6 +7,8 @@ description: Breaking changes and migration steps per release.
 
 ## Upgrade to 2027.1.0
 
+- [Classification Store] Added: `Write If Target Is Not Empty` on both classification store data targets, enabled by
+  default, so nothing changes for an existing mapping entry.
 - The [ad hoc import](../08_Ad_Hoc_Import.md) adds the `plugin_data_importer_ad_hoc_import` permission. Run the
   migrations (`bin/console doctrine:migrations:migrate`) to create it, then grant it to the users or roles that may
   import files into folders.
