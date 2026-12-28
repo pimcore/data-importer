@@ -7,6 +7,9 @@ description: Breaking changes and migration steps per release.
 
 ## Upgrade to 2026.4.1
 
+- [Resolver] Fixed: **As Variant** of the `Find Parent` strategy now takes effect when it is switched on in Pimcore
+  Studio. Check it under **Element Location Update** before the next import: an existing object below the parent that
+  is found becomes a variant, and one that would have to move to that parent fails with an error.
 - [Classification Store] Changed: `Write If Source Is Empty` now also reads an object holding nothing, and an
   array whose members are all blank, as an empty source value — so a blank cell no longer overwrites a stored
   value on an entry that asks it not to, and a blank `[value, unit]` pair in a `Classification Store Batch` entry
