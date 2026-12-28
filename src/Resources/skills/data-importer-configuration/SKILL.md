@@ -73,7 +73,7 @@ listed for the type: the import ignores any other key. Credentials are entered b
 | `createLocationStrategy.type` and `locationUpdateStrategy.type` | `settings` |
 |---|---|
 | `staticPath` | `path` |
-| `findParent` | `dataSourceIndex`, `findStrategy` (`id`, `path` or `attribute`), `fallbackPath`, `asVariant` (`"on"`); for `attribute` also `attributeDataObjectClassId`, `attributeName`, `attributeLanguage` |
+| `findParent` | `dataSourceIndex`, `findStrategy` (`id`, `path` or `attribute`), `fallbackPath`, `asVariant` (`true`, or `"on"` in older configurations); for `attribute` also `attributeDataObjectClassId`, `attributeName`, `attributeLanguage` |
 | `findOrCreateFolder` | `dataSourceIndex`, `fallbackPath` |
 | `noChange`, `doNotCreate` | none |
 

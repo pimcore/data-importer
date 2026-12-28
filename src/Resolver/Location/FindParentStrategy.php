@@ -13,6 +13,7 @@
 namespace Pimcore\Bundle\DataImporterBundle\Resolver\Location;
 
 use Exception;
+use function in_array;
 use Pimcore\Bundle\DataImporterBundle\Exception\InvalidConfigurationException;
 use Pimcore\Bundle\DataImporterBundle\Exception\InvalidInputException;
 use Pimcore\Bundle\DataImporterBundle\Resolver\SourceColumn;
@@ -67,7 +68,7 @@ final class FindParentStrategy implements LocationStrategyInterface
             throw new InvalidConfigurationException('Empty find strategy.');
         }
 
-        $this->saveAsVariant = isset($settings['asVariant']) && $settings['asVariant'] === 'on';
+        $this->saveAsVariant = in_array($settings['asVariant'] ?? null, [true, 'on'], true);
 
         $this->findStrategy = $settings['findStrategy'];
 
