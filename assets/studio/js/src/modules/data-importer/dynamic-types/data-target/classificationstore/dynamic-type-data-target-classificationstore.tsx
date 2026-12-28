@@ -35,6 +35,10 @@ export class DynamicTypeDataTargetClassificationstore extends DynamicTypeDataTar
     }
   }
 
+  usesClassFieldName (): boolean {
+    return false
+  }
+
   renderSettings (props: DynamicTypeDataTargetRenderProps): React.ReactNode {
     return <DataTargetClassificationstoreSettings { ...props } />
   }

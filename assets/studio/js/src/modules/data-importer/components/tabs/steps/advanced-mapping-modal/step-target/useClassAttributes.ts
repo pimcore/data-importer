@@ -9,6 +9,9 @@
  */
 
 import { useEffect, useMemo } from 'react'
+import { container } from '@pimcore/studio-ui-bundle'
+import { bundleServiceIds } from '../../../../../../../config/service-ids'
+import { type DynamicTypeDataTargetRegistry } from '../../../../../dynamic-types/data-target/dynamic-type-data-target-registry'
 import { useResultPreviewContext } from '../result-preview/result-preview-context'
 import { resolveAttrMapKey } from '../../../../../types'
 import { type StepTargetProps } from './step-target'
@@ -33,16 +36,19 @@ export function useClassAttributes ({
     [attributes, dataTarget?.settings?.fieldName]
   )
 
+  const usesClassFieldName = useMemo(
+    () => container.get<DynamicTypeDataTargetRegistry>(bundleServiceIds['DataImporter/DynamicTypes/DataTarget/Registry'])
+      .getDynamicType(dataTarget?.type ?? '', false)
+      ?.usesClassFieldName?.() ?? true,
+    [dataTarget?.type]
+  )
+
   // Reset fieldName when it no longer exists in the loaded attributes or when type calculation failed.
-  // Classification-store targets manage their own field (a classification store attribute) via
-  // useClassificationStoreSettings — it is not an object class field and must not be reset based on
-  // the result-type-compatible class attributes, otherwise switching the transformation result type
-  // would wrongly clear the selected classification store field.
+  // A target whose fieldName is not a result-type-compatible class field (e.g. a classification store
+  // field) opts out, otherwise switching the transformation result type would wrongly clear it.
   useEffect(() => {
-    const targetType = dataTarget?.type
-    const isClassificationStoreTarget = targetType === 'classificationstore' || targetType === 'classificationstoreBatch'
     const currentFieldName = dataTarget?.settings?.fieldName
-    if (isClassificationStoreTarget || isFetchingAttributes || currentFieldName === undefined) {
+    if (!usesClassFieldName || isFetchingAttributes || currentFieldName === undefined) {
       return
     }
 
@@ -56,7 +62,7 @@ export function useClassAttributes ({
         }
       })
     }
-  }, [classFieldOptions, isFetchingAttributes])
+  }, [classFieldOptions, isFetchingAttributes, usesClassFieldName])
 
   return { classFieldOptions, isLocalized }
 }

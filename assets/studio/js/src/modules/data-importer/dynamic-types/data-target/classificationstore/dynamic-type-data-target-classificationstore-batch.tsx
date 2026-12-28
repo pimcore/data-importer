@@ -40,6 +40,10 @@ export class DynamicTypeDataTargetClassificationstoreBatch extends DynamicTypeDa
     }
   }
 
+  usesClassFieldName (): boolean {
+    return false
+  }
+
   renderSettings (props: DynamicTypeDataTargetRenderProps): React.ReactNode {
     return <DataTargetClassificationstoreBatchSettings { ...props } />
   }

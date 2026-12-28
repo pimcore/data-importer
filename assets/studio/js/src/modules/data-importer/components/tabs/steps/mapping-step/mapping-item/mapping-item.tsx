@@ -25,6 +25,7 @@ import { DND_TYPE } from '../sources-panel/sources-panel'
 import { findMappingIndexById } from '../utils/mapping-identity'
 import { MappingItemContent } from './mapping-item-content'
 import { MappingItemTitle } from './mapping-item-title'
+import { areMappingItemPropsEqual } from './mapping-item-props-equal'
 import { mappingWarningOf } from './mapping-warning'
 import { PreviewRow } from './preview-row/preview-row'
 
@@ -48,6 +49,7 @@ export interface MappingItemProps {
   dataSourceIndex: string[] | undefined
   transformationResultType: string | undefined
   dataTargetType: string | undefined
+  destinationLabel: string | undefined
   selectedFieldName: string | undefined
   language: string | undefined
   attributesMap: Record<string, ClassAttribute[]>
@@ -66,6 +68,7 @@ const MappingItemComponent = ({
   dataSourceIndex,
   transformationResultType,
   dataTargetType,
+  destinationLabel,
   selectedFieldName,
   language,
   attributesMap
@@ -98,7 +101,7 @@ const MappingItemComponent = ({
     transformationResultType !== '' &&
     transformationResultType !== 'default'
 
-  const warning = mappingWarningOf(dataSourceIndex, selectedFieldName)
+  const warning = mappingWarningOf(dataSourceIndex, destinationLabel ?? selectedFieldName)
   const isInProgressState = warning === 'advanced-setup'
 
   const getCurrentIndexByMappingId = useCallback((): number => {
@@ -195,6 +198,7 @@ const MappingItemComponent = ({
               attributeOptions={ attributeOptions }
               columnHeaderOptions={ columnHeaderOptions }
               dataSourceIndex={ dataSourceIndex }
+              destinationLabel={ destinationLabel }
               fieldIndex={ fieldIndex }
               isAdvanced={ isAdvanced }
               isInProgressState={ isInProgressState }
@@ -247,50 +251,6 @@ const MappingItemComponent = ({
         />
       ) }
     </Droppable>
-  )
-}
-
-function areMappingItemPropsEqual (prev: MappingItemProps, next: MappingItemProps): boolean {
-  const bothCollapsed = !prev.expanded && !next.expanded
-
-  if (bothCollapsed) {
-    return (
-      prev.expanded === next.expanded &&
-      prev.fieldIndex === next.fieldIndex &&
-      prev.mappingId === next.mappingId &&
-      prev.itemLabel === next.itemLabel &&
-      // a drop on a collapsed mapping changes its warning (title icon, Preview row)
-      mappingWarningOf(prev.dataSourceIndex, prev.selectedFieldName) === mappingWarningOf(next.dataSourceIndex, next.selectedFieldName) &&
-      prev.onToggle === next.onToggle &&
-      prev.onRemoveItem === next.onRemoveItem &&
-      prev.remove === next.remove
-    )
-  }
-
-  const prevSrc = prev.dataSourceIndex
-  const nextSrc = next.dataSourceIndex
-  const dataSourceIndexEqual =
-    prevSrc === nextSrc ||
-    (prevSrc !== undefined &&
-      prevSrc.length === nextSrc?.length &&
-      prevSrc.every((v, i) => v === nextSrc[i]))
-
-  return (
-    prev.fieldIndex === next.fieldIndex &&
-    prev.mappingId === next.mappingId &&
-    prev.remove === next.remove &&
-    prev.onRemoveItem === next.onRemoveItem &&
-    prev.columnHeaderOptions === next.columnHeaderOptions &&
-    prev.classId === next.classId &&
-    prev.expanded === next.expanded &&
-    prev.onToggle === next.onToggle &&
-    prev.itemLabel === next.itemLabel &&
-    dataSourceIndexEqual &&
-    prev.transformationResultType === next.transformationResultType &&
-    prev.dataTargetType === next.dataTargetType &&
-    prev.selectedFieldName === next.selectedFieldName &&
-    prev.language === next.language &&
-    prev.attributesMap === next.attributesMap
   )
 }
 

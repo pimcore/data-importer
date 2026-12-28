@@ -113,6 +113,26 @@ loaderRegistry.registerDynamicType(container.get('DataImporter/DynamicTypes/Load
 The order of registration determines the order of the options in the UI.
 To replace a shipped type with your own, call `overrideDynamicType()` instead of `registerDynamicType()`.
 
+### Data Targets That Do Not Write a Class Field
+
+The mapping step shows `settings.fieldName` as a mapping's destination and offers the class fields to pick from. A data
+target that writes somewhere else, such as an element property, describes its destination with two optional methods:
+
+```tsx
+getDestinationLabel (settings: DataTargetConfig['settings']): string | undefined {
+  return settings?.propertyName === undefined ? '' : `Property: ${settings.propertyName}`
+}
+
+usesClassFieldName (): boolean {
+  return false
+}
+```
+
+- `getDestinationLabel()` replaces the class field select with this text. An empty string marks the destination as
+  missing, so the mapping is flagged until the target's own settings set it.
+- `usesClassFieldName()` returning `false` stops the mapping modal from clearing `settings.fieldName` when it is not a
+  class field. Return `false` when your target keeps something else there.
+
 ### Resolver Strategies
 
 All resolver strategies share one registry. A resolver type differs from the other extension points in three

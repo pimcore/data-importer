@@ -8,8 +8,11 @@
  *  @license    Pimcore Open Core License (POCL)
  */
 
-import React, { useRef } from 'react'
+import React, { useMemo, useRef } from 'react'
+import { container } from '@pimcore/studio-ui-bundle'
 import { Form } from '@pimcore/studio-ui-bundle/components'
+import { bundleServiceIds } from '../../../../../../../config/service-ids'
+import { type DynamicTypeDataTargetRegistry } from '../../../../../dynamic-types/data-target/dynamic-type-data-target-registry'
 import { type DataImporterFormValues, type MappingConfigItem } from '../../../../../types'
 import { useMappingItemContext } from '../mapping-item-context'
 import { useStyles } from '../mapping-step.styles'
@@ -68,6 +71,10 @@ export const MappingItemWithFilter = React.memo(({
   const { styles, cx } = useStyles()
 
   const form = Form.useFormInstance()
+  const targetRegistry = useMemo(
+    () => container.get<DynamicTypeDataTargetRegistry>(bundleServiceIds['DataImporter/DynamicTypes/DataTarget/Registry']),
+    []
+  )
 
   // `fieldIndex` shifts whenever a mapping is inserted or removed above this one, but
   // `Form.useWatch` registers its watcher exactly once — rc-field-form explicitly does not
@@ -88,6 +95,9 @@ export const MappingItemWithFilter = React.memo(({
     (form.getFieldValue(['mappingConfig', fieldIndex]) as MappingConfigItem | undefined) ?? {}
 
   const dataSourceIndex = item.dataSourceIndex
+  const destinationLabel = targetRegistry
+    .getDynamicType(item.dataTarget?.type ?? '', false)
+    ?.getDestinationLabel?.(item.dataTarget?.settings)
   const isHidden = activeFilter !== null && !(dataSourceIndex ?? []).includes(activeFilter)
 
   return (
@@ -106,6 +116,7 @@ export const MappingItemWithFilter = React.memo(({
           columnHeaderOptions={ columnHeaderOptions }
           dataSourceIndex={ dataSourceIndex }
           dataTargetType={ item.dataTarget?.type }
+          destinationLabel={ destinationLabel }
           expanded={ expanded }
           fieldIndex={ fieldIndex }
           itemLabel={ item.label }

@@ -8,4 +8,7 @@
  *  @license    Pimcore Open Core License (POCL)
  */
 
-export {}
+// no data target is registered, so every target behaves as the default
+export const container = {
+  get: () => ({ getDynamicType: () => undefined })
+}
