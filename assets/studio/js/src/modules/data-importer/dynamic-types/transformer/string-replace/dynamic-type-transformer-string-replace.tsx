@@ -16,7 +16,7 @@ import { StringReplaceTransformerForm } from './string-replace-transformer-form'
 @injectable()
 export class DynamicTypeTransformerStringReplace extends DynamicTypeTransformerAbstract {
   readonly id = 'stringReplace'
-  readonly label = 'String Replace'
+  readonly label = 'data-importer.mapping.advanced-modal.transformer.type.stringReplace'
   readonly group = 'dataManipulation' as const
 
   renderSettings (

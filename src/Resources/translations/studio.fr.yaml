@@ -286,6 +286,38 @@ data-importer.mapping.advanced-modal.transformer.edit-source: Modifier les attri
 data-importer.mapping.advanced-modal.transformer.group.data-manipulation: Manipulation des données
 data-importer.mapping.advanced-modal.transformer.group.data-types: Types de données
 data-importer.mapping.advanced-modal.transformer.group.load-import: Chargement / Import
+data-importer.mapping.advanced-modal.transformer.type.asArray: En tableau
+data-importer.mapping.advanced-modal.transformer.type.asColor: En couleur
+data-importer.mapping.advanced-modal.transformer.type.asCountries: En pays
+data-importer.mapping.advanced-modal.transformer.type.asExternalImage: En image externe
+data-importer.mapping.advanced-modal.transformer.type.asGeobounds: En limites géographiques
+data-importer.mapping.advanced-modal.transformer.type.asGeopoint: En point géographique
+data-importer.mapping.advanced-modal.transformer.type.asGeopolygon: En polygone géographique
+data-importer.mapping.advanced-modal.transformer.type.asGeopolyline: En polyligne géographique
+data-importer.mapping.advanced-modal.transformer.type.asNumericRange: En plage numérique
+data-importer.mapping.advanced-modal.transformer.type.boolean: Booléen
+data-importer.mapping.advanced-modal.transformer.type.combine: Combiner
+data-importer.mapping.advanced-modal.transformer.type.conditionalConversion: Conversion conditionnelle
+data-importer.mapping.advanced-modal.transformer.type.date: Date
+data-importer.mapping.advanced-modal.transformer.type.explode: Scinder
+data-importer.mapping.advanced-modal.transformer.type.flattenArray: Aplatir le tableau
+data-importer.mapping.advanced-modal.transformer.type.gallery: Galerie
+data-importer.mapping.advanced-modal.transformer.type.htmlDecode: Décoder le HTML
+data-importer.mapping.advanced-modal.transformer.type.imageAdvanced: Image avancée
+data-importer.mapping.advanced-modal.transformer.type.importAsset: 'Importer l''Asset'
+data-importer.mapping.advanced-modal.transformer.type.inputQuantityValue: Valeur de quantité (saisie)
+data-importer.mapping.advanced-modal.transformer.type.inputQuantityValueArray: Tableau de valeurs de quantité (saisie)
+data-importer.mapping.advanced-modal.transformer.type.loadAsset: 'Charger l''Asset'
+data-importer.mapping.advanced-modal.transformer.type.loadDataObject: Charger le Data Object
+data-importer.mapping.advanced-modal.transformer.type.numeric: Numérique
+data-importer.mapping.advanced-modal.transformer.type.objectField: 'Champ d''objet'
+data-importer.mapping.advanced-modal.transformer.type.quantityValue: Valeur de quantité
+data-importer.mapping.advanced-modal.transformer.type.quantityValueArray: Tableau de valeurs de quantité
+data-importer.mapping.advanced-modal.transformer.type.quantityValueRange: Plage de valeurs de quantité
+data-importer.mapping.advanced-modal.transformer.type.reduceArrayKeyValuePairs: Réduire le tableau en paires clé-valeur
+data-importer.mapping.advanced-modal.transformer.type.staticText: Texte statique
+data-importer.mapping.advanced-modal.transformer.type.stringReplace: Remplacer la chaîne
+data-importer.mapping.advanced-modal.transformer.type.trim: Rogner
 data-importer.mapping.advanced-modal.recalculate-result-type: Recalculer le type de résultat de la transformation
 data-importer.mapping.advanced-modal.step-source.label: Attribut(s) source
 data-importer.mapping.advanced-modal.step-source.description: Choisir dans la liste ou ajouter une nouvelle source

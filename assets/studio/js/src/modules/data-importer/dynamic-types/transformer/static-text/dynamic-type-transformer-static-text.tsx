@@ -16,7 +16,7 @@ import { StaticTextTransformerForm } from './static-text-transformer-form'
 @injectable()
 export class DynamicTypeTransformerStaticText extends DynamicTypeTransformerAbstract {
   readonly id = 'staticText'
-  readonly label = 'Static Text'
+  readonly label = 'data-importer.mapping.advanced-modal.transformer.type.staticText'
   readonly group = 'dataManipulation' as const
 
   renderSettings (

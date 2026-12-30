@@ -16,7 +16,7 @@ import { DateTransformerForm } from './date-transformer-form'
 @injectable()
 export class DynamicTypeTransformerDate extends DynamicTypeTransformerAbstract {
   readonly id = 'date'
-  readonly label = 'Date'
+  readonly label = 'data-importer.mapping.advanced-modal.transformer.type.date'
   readonly group = 'dataTypes' as const
 
   renderSettings (

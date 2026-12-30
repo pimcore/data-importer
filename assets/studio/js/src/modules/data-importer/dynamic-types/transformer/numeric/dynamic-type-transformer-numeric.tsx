@@ -16,7 +16,7 @@ import { NumericTransformerForm } from './numeric-transformer-form'
 @injectable()
 export class DynamicTypeTransformerNumeric extends DynamicTypeTransformerAbstract {
   readonly id = 'numeric'
-  readonly label = 'Numeric'
+  readonly label = 'data-importer.mapping.advanced-modal.transformer.type.numeric'
   readonly group = 'dataTypes' as const
 
   renderSettings (

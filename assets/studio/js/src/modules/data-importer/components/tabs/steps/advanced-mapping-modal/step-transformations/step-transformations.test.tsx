@@ -14,12 +14,14 @@ import { type TransformationPipelineItem } from '../../../../../types'
 import { ConfigEditorModeProvider } from '../../../../config-editor-mode'
 import { StepTransformations } from './step-transformations'
 
-jest.mock('@pimcore/studio-ui-bundle/app', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
+jest.mock('@pimcore/studio-ui-bundle/app', () => ({
+  useTranslation: () => ({ t: (key: string) => key === 'transformer.type.trim' ? 'Trim' : key })
+}))
 jest.mock('@pimcore/studio-ui-bundle', () => ({
   container: {
     get: () => ({
-      getDynamicTypes: () => [{ id: 'trim', label: 'Trim', group: 'dataManipulation' }],
-      getDynamicType: () => ({ label: 'Trim', renderSettings: (settings: { mode: string }) => <output>{ settings.mode }</output> })
+      getDynamicTypes: () => [{ id: 'trim', label: 'transformer.type.trim', group: 'dataManipulation' }],
+      getDynamicType: () => ({ label: 'transformer.type.trim', renderSettings: (settings: { mode: string }) => <output>{ settings.mode }</output> })
     })
   }
 }))

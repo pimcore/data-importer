@@ -66,7 +66,7 @@ export const TransformersDndList = ({
               index={ index }
               item={ item }
               key={ item._id }
-              label={ transformerType?.label ?? itemType }
+              label={ transformerType === undefined ? itemType : t(transformerType.label) }
               onRemove={ onRemove }
               removeTooltip={ t('data-importer.mapping.advanced-modal.transformer.remove') }
             >
@@ -89,7 +89,7 @@ export const TransformersDndList = ({
             <div className={ styles.transformerCardOverlay }>
               <CardContent
                 index={ activeIndex }
-                label={ transformerType?.label ?? activeItemType }
+                label={ transformerType === undefined ? activeItemType : t(transformerType.label) }
                 onRemove={ onRemove }
                 removeTooltip={ t('data-importer.mapping.advanced-modal.transformer.remove') }
               >

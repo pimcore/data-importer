@@ -37,8 +37,8 @@ function makeQuantityValueTransformer (id: string, label: string, defaultUnitSou
 }
 
 // The default unit source of each operator is its behaviour before the options existed
-export const DynamicTypeTransformerQuantityValue = makeQuantityValueTransformer('quantityValue', 'Quantity Value', 'id')
-export const DynamicTypeTransformerQuantityValueArray = makeQuantityValueTransformer('quantityValueArray', 'Quantity Value Array', 'id')
-export const DynamicTypeTransformerInputQuantityValue = makeQuantityValueTransformer('inputQuantityValue', 'Input Quantity Value', 'abbr')
-export const DynamicTypeTransformerInputQuantityValueArray = makeQuantityValueTransformer('inputQuantityValueArray', 'Input Quantity Value Array', 'id')
-export const DynamicTypeTransformerQuantityValueRange = makeQuantityValueTransformer('quantityValueRange', 'Quantity Value Range', 'id')
+export const DynamicTypeTransformerQuantityValue = makeQuantityValueTransformer('quantityValue', 'data-importer.mapping.advanced-modal.transformer.type.quantityValue', 'id')
+export const DynamicTypeTransformerQuantityValueArray = makeQuantityValueTransformer('quantityValueArray', 'data-importer.mapping.advanced-modal.transformer.type.quantityValueArray', 'id')
+export const DynamicTypeTransformerInputQuantityValue = makeQuantityValueTransformer('inputQuantityValue', 'data-importer.mapping.advanced-modal.transformer.type.inputQuantityValue', 'abbr')
+export const DynamicTypeTransformerInputQuantityValueArray = makeQuantityValueTransformer('inputQuantityValueArray', 'data-importer.mapping.advanced-modal.transformer.type.inputQuantityValueArray', 'id')
+export const DynamicTypeTransformerQuantityValueRange = makeQuantityValueTransformer('quantityValueRange', 'data-importer.mapping.advanced-modal.transformer.type.quantityValueRange', 'id')

@@ -16,7 +16,7 @@ import { ImportAssetTransformerForm } from './import-asset-transformer-form'
 @injectable()
 export class DynamicTypeTransformerImportAsset extends DynamicTypeTransformerAbstract {
   readonly id = 'importAsset'
-  readonly label = 'Import Asset'
+  readonly label = 'data-importer.mapping.advanced-modal.transformer.type.importAsset'
   readonly group = 'loadImport' as const
 
   renderSettings (

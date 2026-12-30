@@ -16,7 +16,7 @@ import { ExplodeTransformerForm } from './explode-transformer-form'
 @injectable()
 export class DynamicTypeTransformerExplode extends DynamicTypeTransformerAbstract {
   readonly id = 'explode'
-  readonly label = 'Explode'
+  readonly label = 'data-importer.mapping.advanced-modal.transformer.type.explode'
   readonly group = 'dataManipulation' as const
 
   renderSettings (
